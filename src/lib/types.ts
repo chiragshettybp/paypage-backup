@@ -47,6 +47,89 @@ export interface PlatformSettings {
   updated_at: string
 }
 
+/**
+ * The storefront is a single ordered list of draggable "components". This is
+ * the ONE component model used by BOTH the builder and the public page — it is
+ * the shared contract. There is no second/parallel storefront system.
+ *
+ * The model is stored inline inside `StorefrontConfig.components` (which lives
+ * in `creator_storefront.config` jsonb), so publishing/show-hide/reorder are
+ * pure client-side edits to that one jsonb blob — no competing table.
+ */
+export type StorefrontComponent =
+  | { kind: 'profile'; visible: boolean }
+  | { kind: 'stats'; visible: boolean }
+  | { kind: 'badges'; visible: boolean; badges: StorefrontBadgeConfig[] }
+  | { kind: 'categories'; visible: boolean }
+  | { kind: 'products'; visible: boolean }
+  | { kind: 'sessions'; visible: boolean }
+  | { kind: 'testimonials'; visible: boolean }
+  | { kind: 'custom_card'; visible: boolean; card: CustomCardContent }
+  | { kind: 'text'; visible: boolean; text: TextContent }
+  | { kind: 'button'; visible: boolean; button: ButtonContent }
+  | { kind: 'testimonial_cta'; visible: boolean; cta: TextContent }
+  | { kind: 'footer'; visible: boolean }
+
+export interface StorefrontBadgeConfig {
+  label: string
+  icon: string
+  kind: 'accent' | 'outline' | 'gold'
+}
+
+export interface CustomCardContent {
+  title: string
+  description: string
+  icon: string
+  linkUrl: string | null
+  linkLabel: string | null
+}
+
+export interface TextContent {
+  content: string
+  align: 'left' | 'center' | 'right'
+}
+
+export interface ButtonContent {
+  label: string
+  url: string
+}
+
+/**
+ * Component types the builder may add via the "Add component" picker, in
+ * insertion order. `profile`, `stats`, `footer` are always present (created on
+ * storefront init) and cannot be removed — but can be hidden.
+ */
+export const STOREFRONT_COMPONENT_TYPES = [
+  'testimonials',
+  'categories',
+  'products',
+  'sessions',
+  'custom_card',
+  'text',
+  'button',
+  'testimonial_cta',
+] as const
+
+export interface StorefrontTheme {
+  headerBackground: string
+  headerText: string
+  pageBackground: string
+  primaryText: string
+  secondaryText: string
+  accent: string
+  buttonBackground: string
+  buttonText: string
+  cardBackground: string
+  cardBorder: string
+  badgeBackground: string
+  badgeText: string
+  tabActiveBackground: string
+  tabActiveText: string
+  tabInactiveBackground: string
+  tabInactiveText: string
+  fontFamily: string
+}
+
 export interface StorefrontConfig {
   heroTitle: string
   tagline: string
@@ -55,6 +138,8 @@ export interface StorefrontConfig {
   bannerText: string
   showProducts: boolean
   showSessions: boolean
+  components: StorefrontComponent[]
+  theme: StorefrontTheme
 }
 
 export interface CreatorStorefront {
