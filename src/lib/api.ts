@@ -801,6 +801,20 @@ export async function createWithdrawal(input: CreateWithdrawalInput): Promise<Cr
   return callFunction<CreateWithdrawalResult>('create-withdrawal', input)
 }
 
+export interface CheckPayoutStatusResult {
+  withdrawal_id: string
+  status: string
+  amount: number
+  failure_reason: string | null
+  payout_status_details: Record<string, unknown> | null
+  created_at: string
+  completed_at: string | null
+}
+
+export async function checkPayoutStatus(razorpayPayoutId: string): Promise<CheckPayoutStatusResult> {
+  return callFunction<CheckPayoutStatusResult>('check-payout-status', { razorpay_payout_id: razorpayPayoutId })
+}
+
 export async function fetchCheckoutItem(
   type: 'product' | 'session',
   id: string,

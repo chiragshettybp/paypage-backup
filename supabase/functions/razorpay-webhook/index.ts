@@ -5,7 +5,13 @@
 // so replays can never double-credit.
 //
 // Payment events: payment.captured, payment.failed, payment.refunded
-// Payout events:  payout.initiated, payout.processed, payout.failed, payout.reversed
+// Payout events (per https://razorpay.com/docs/webhooks/payouts):
+//   payout.pending, payout.rejected, payout.queued, payout.initiated,
+//   payout.processed, payout.updated, payout.reversed, payout.failed,
+//   payout.downtime.started, payout.downtime.resolved
+//
+// IMPORTANT: Payout webhooks must be configured in the RazorpayX Dashboard
+// (https://x.razorpay.com), NOT the main Razorpay Payment Gateway dashboard.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/http.ts'
@@ -40,9 +46,11 @@ Deno.serve(async (req) => {
   const payload = (event.payload as Record<string, unknown> | undefined) ?? {}
 
   const headerEventId = req.headers.get('x-razorpay-event-id') ?? ''
+  const entityId = typeof payload.payment?.entity?.id === 'string' ? payload.payment.entity.id :
+                   typeof payload.payout?.entity?.id === 'string' ? payload.payout.entity.id : 'unknown'
   const eventId =
     headerEventId ||
-    `${eventType}:${typeof payload.payment?.entity?.id === 'string' ? payload.payment.entity.id : typeof payload.payout?.entity?.id === 'string' ? payload.payout.entity.id : 'unknown'}:${
+    `${eventType}:${entityId}:${
       typeof event.created_at === 'string' || typeof event.created_at === 'number'
         ? event.created_at
         : ''
@@ -61,20 +69,35 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Payment events
     if (eventType === 'payment.captured') {
       await handlePaymentCaptured(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.failed') {
       await handlePaymentFailed(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.refunded') {
       await handlePaymentRefunded(service, payload.payment?.entity as Record<string, unknown> | undefined)
+    }
+    // Payout events (per https://razorpay.com/docs/webhooks/payouts)
+    else if (eventType === 'payout.pending') {
+      await handlePayoutPending(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.rejected') {
+      await handlePayoutRejected(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.queued') {
+      await handlePayoutQueued(service, payload.payout?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payout.initiated') {
       await handlePayoutInitiated(service, payload.payout?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payout.processed') {
       await handlePayoutProcessed(service, payload.payout?.entity as Record<string, unknown> | undefined)
-    } else if (eventType === 'payout.failed') {
-      await handlePayoutFailed(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.updated') {
+      await handlePayoutUpdated(service, payload.payout?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payout.reversed') {
       await handlePayoutReversed(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.failed') {
+      await handlePayoutFailed(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.downtime.started') {
+      await handlePayoutDowntimeStarted(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.downtime.resolved') {
+      await handlePayoutDowntimeResolved(service, payload.payout?.entity as Record<string, unknown> | undefined)
     }
     return json({ ok: true })
   } catch (error) {
@@ -85,7 +108,7 @@ Deno.serve(async (req) => {
   }
 })
 
-// --- Payment handlers (unchanged) ---
+// --- Payment handlers ---
 
 async function handlePaymentCaptured(
   service: ReturnType<typeof createClient>,
@@ -152,7 +175,60 @@ async function handlePaymentRefunded(
   if (error) throw new Error(error.message)
 }
 
-// --- Payout handlers (new for Phase 8) ---
+// --- Payout handlers (per https://razorpay.com/docs/webhooks/payouts) ---
+
+async function handlePayoutPending(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'pending',
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
+}
+
+async function handlePayoutRejected(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout rejected by team.'
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'rejected',
+    p_failure_reason: failureReason,
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
+}
+
+async function handlePayoutQueued(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'queued',
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
+}
 
 async function handlePayoutInitiated(
   service: ReturnType<typeof createClient>,
@@ -160,17 +236,15 @@ async function handlePayoutInitiated(
 ) {
   if (!entity) return
   const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
   if (!payoutId) return
 
-  // Update withdrawal status to processing
   const { error } = await service.rpc('handle_payout_event', {
     p_razorpay_payout_id: payoutId,
-    p_status: 'processing',
+    p_status: 'initiated',
+    p_status_details: statusDetails,
   })
-  if (error) {
-    console.error('handle_payout_event (initiated) failed:', error.message)
-    throw new Error(error.message)
-  }
+  if (error) throw new Error(error.message)
 }
 
 async function handlePayoutProcessed(
@@ -179,36 +253,32 @@ async function handlePayoutProcessed(
 ) {
   if (!entity) return
   const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
   if (!payoutId) return
 
   const { error } = await service.rpc('handle_payout_event', {
     p_razorpay_payout_id: payoutId,
     p_status: 'processed',
+    p_status_details: statusDetails,
   })
-  if (error) {
-    console.error('handle_payout_event (processed) failed:', error.message)
-    throw new Error(error.message)
-  }
+  if (error) throw new Error(error.message)
 }
 
-async function handlePayoutFailed(
+async function handlePayoutUpdated(
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
   if (!entity) return
   const payoutId = typeof entity.id === 'string' ? entity.id : ''
-  const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout failed at Razorpay.'
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
   if (!payoutId) return
 
   const { error } = await service.rpc('handle_payout_event', {
     p_razorpay_payout_id: payoutId,
-    p_status: 'failed',
-    p_failure_reason: failureReason,
+    p_status: 'updated',
+    p_status_details: statusDetails,
   })
-  if (error) {
-    console.error('handle_payout_event (failed) failed:', error.message)
-    throw new Error(error.message)
-  }
+  if (error) throw new Error(error.message)
 }
 
 async function handlePayoutReversed(
@@ -217,6 +287,7 @@ async function handlePayoutReversed(
 ) {
   if (!entity) return
   const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
   const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout reversed by Razorpay.'
   if (!payoutId) return
 
@@ -224,9 +295,62 @@ async function handlePayoutReversed(
     p_razorpay_payout_id: payoutId,
     p_status: 'reversed',
     p_failure_reason: failureReason,
+    p_status_details: statusDetails,
   })
-  if (error) {
-    console.error('handle_payout_event (reversed) failed:', error.message)
-    throw new Error(error.message)
-  }
+  if (error) throw new Error(error.message)
+}
+
+async function handlePayoutFailed(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout failed at Razorpay.'
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'failed',
+    p_failure_reason: failureReason,
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
+}
+
+async function handlePayoutDowntimeStarted(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  if (!payoutId) return
+
+  // Informational: bank downtime started. We store status_details for audit.
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'downtime_started',
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
+}
+
+async function handlePayoutDowntimeResolved(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const statusDetails = (entity.status_details as Record<string, unknown> | undefined) ?? null
+  if (!payoutId) return
+
+  // Informational: bank downtime resolved
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'downtime_resolved',
+    p_status_details: statusDetails,
+  })
+  if (error) throw new Error(error.message)
 }

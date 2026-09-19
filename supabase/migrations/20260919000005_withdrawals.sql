@@ -41,7 +41,16 @@ comment on column public.ledger_entries.razorpay_payout_id is
   'Razorpay payout ID for withdrawal / withdrawal_reversal entries (audit trail).';
 
 -- ----------------------------------------------------------------------------
--- 4. RPC: create_withdrawal_reservation
+-- 4. Add payout_status_details to withdrawals for storing Razorpay status_details
+-- ----------------------------------------------------------------------------
+alter table public.withdrawals
+  add column if not exists payout_status_details jsonb;
+
+comment on column public.withdrawals.payout_status_details is
+  'Razorpay payout status_details object (contains reason for queued/failed/reversed states).';
+
+-- ----------------------------------------------------------------------------
+-- 5. RPC: create_withdrawal_reservation
 --     Atomically validates available balance, creates withdrawal row (pending),
 --     and writes a 'withdrawal' ledger entry debiting the amount.
 --     Returns withdrawal_id on success, or error if insufficient balance.
@@ -156,15 +165,30 @@ comment on function public.create_withdrawal_reservation(uuid, numeric, text) is
   'Atomically creates a withdrawal request with ledger debit. Validates available NET balance, minimum amount, whole rupees. Idempotent via idempotency_key.';
 
 -- ----------------------------------------------------------------------------
--- 5. RPC: handle_payout_event
---     Processes Razorpay payout webhook events (initiated, processed, failed).
---     Idempotent via razorpay_payout_id. On failure, writes withdrawal_reversal
---     ledger entry to restore the NET amount to available balance.
+-- 6. RPC: handle_payout_event
+--     Processes Razorpay payout webhook events per official documentation:
+--     https://razorpay.com/docs/webhooks/payouts
+--     
+--     Supported events:
+--     - payout.pending      -> withdrawal status: pending (awaiting approval)
+--     - payout.rejected     -> withdrawal status: failed (rejected by team)
+--     - payout.queued       -> withdrawal status: pending (insufficient funds/bank down)
+--     - payout.initiated    -> withdrawal status: processing (payout created)
+--     - payout.processed    -> withdrawal status: completed (bank processed)
+--     - payout.updated      -> withdrawal status: processing (UTR received, etc.)
+--     - payout.reversed     -> withdrawal status: failed + reversal ledger entry
+--     - payout.failed       -> withdrawal status: failed + reversal ledger entry
+--     - payout.downtime.started  -> informational (bank down)
+--     - payout.downtime.resolved -> informational (bank recovered)
+--
+--     Idempotent via razorpay_payout_id. On failure/reversed, writes
+--     withdrawal_reversal ledger entry restoring NET balance.
 -- ----------------------------------------------------------------------------
 create or replace function public.handle_payout_event(
   p_razorpay_payout_id text,
-  p_status text,              -- 'processing' | 'processed' | 'failed' | 'reversed'
-  p_failure_reason text default null
+  p_status text,              -- Razorpay payout status (pending, rejected, queued, initiated, processed, updated, reversed, failed)
+  p_failure_reason text default null,
+  p_status_details jsonb default null
 )
 returns jsonb
 language plpgsql
@@ -176,6 +200,7 @@ declare
   v_balance_before numeric(12,2);
   v_balance_after numeric(12,2);
   v_ledger_amount numeric(12,2);
+  v_new_status text;
 begin
   -- Find withdrawal by razorpay_payout_id
   select * into v_withdrawal
@@ -184,10 +209,14 @@ begin
     for update;
 
   if not found then
-    -- Withdrawal not yet linked to this payout ID; may be a race.
-    -- We'll allow the webhook to update it if we find by amount+creator+status.
-    -- For now, return a signal that it's not found.
     return jsonb_build_object('ok', false, 'error', 'withdrawal_not_found');
+  end if;
+
+  -- Store status_details for audit
+  if p_status_details is not null then
+    update public.withdrawals
+      set payout_status_details = p_status_details, updated_at = now()
+      where id = v_withdrawal.id;
   end if;
 
   -- Idempotency: if already in a terminal state, return current state
@@ -200,20 +229,21 @@ begin
     );
   end if;
 
-  -- Handle status transitions
-  if p_status = 'processing' then
-    update public.withdrawals
-      set status = 'processing', updated_at = now()
-      where id = v_withdrawal.id;
-    return jsonb_build_object('ok', true, 'status', 'processing', 'withdrawal_id', v_withdrawal.id);
+  -- Map Razorpay payout status to our withdrawal status
+  v_new_status := case p_status
+    when 'pending'      then 'pending'       -- awaiting approval
+    when 'rejected'     then 'failed'        -- rejected by team
+    when 'queued'       then 'pending'       -- insufficient funds / bank down
+    when 'initiated'    then 'processing'    -- payout created, processing
+    when 'processed'    then 'completed'     -- bank processed successfully
+    when 'updated'      then 'processing'    -- status update (UTR, etc.)
+    when 'reversed'     then 'failed'        -- failed, amount returned
+    when 'failed'       then 'failed'        -- failed (bank/NPCI down)
+    else 'pending'
+  end;
 
-  elsif p_status = 'processed' then
-    update public.withdrawals
-      set status = 'completed', completed_at = now(), updated_at = now()
-      where id = v_withdrawal.id;
-    return jsonb_build_object('ok', true, 'status', 'completed', 'withdrawal_id', v_withdrawal.id);
-
-  elsif p_status in ('failed', 'reversed') then
+  -- Handle terminal failure states that require reversal
+  if p_status in ('reversed', 'failed', 'rejected') then
     -- On failure/reversal: mark withdrawal failed, write reversal ledger entry
     -- to restore the NET amount to available balance
     
@@ -227,7 +257,9 @@ begin
 
     -- Update withdrawal status
     update public.withdrawals
-      set status = 'failed', failure_reason = p_failure_reason, updated_at = now()
+      set status = 'failed', 
+          failure_reason = p_failure_reason, 
+          updated_at = now()
       where id = v_withdrawal.id;
 
     -- Append withdrawal_reversal ledger entry (positive amount restores balance)
@@ -245,26 +277,79 @@ begin
     );
   end if;
 
-  return jsonb_build_object('ok', false, 'error', 'invalid_status');
+  -- Handle non-terminal states
+  if v_new_status = 'completed' then
+    update public.withdrawals
+      set status = 'completed', completed_at = now(), updated_at = now()
+      where id = v_withdrawal.id;
+  else
+    update public.withdrawals
+      set status = v_new_status, updated_at = now()
+      where id = v_withdrawal.id;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true, 
+    'status', v_new_status, 
+    'withdrawal_id', v_withdrawal.id,
+    'razorpay_status', p_status
+  );
 end;
 $$;
 
-revoke all on function public.handle_payout_event(text, text, text) from public, anon;
-grant execute on function public.handle_payout_event(text, text, text) to authenticated, service_role;
+revoke all on function public.handle_payout_event(text, text, text, jsonb) from public, anon;
+grant execute on function public.handle_payout_event(text, text, text, jsonb) to authenticated, service_role;
 
-comment on function public.handle_payout_event(text, text, text) is
-  'Handles Razorpay payout webhook events. Idempotent via razorpay_payout_id. On failure/reversed, writes withdrawal_reversal ledger entry restoring NET balance.';
-
--- ----------------------------------------------------------------------------
--- 6. Add admin update policy for withdrawals (to allow admin to set razorpay_payout_id)
--- ----------------------------------------------------------------------------
--- Admin can already do all on withdrawals via "withdrawals_admin_all" policy
--- which was created in the init migration. No additional policy needed.
+comment on function public.handle_payout_event(text, text, text, jsonb) is
+  'Handles Razorpay payout webhook events per https://razorpay.com/docs/webhooks/payouts. Idempotent via razorpay_payout_id. On failure/reversed/rejected, writes withdrawal_reversal ledger entry restoring NET balance.';
 
 -- ----------------------------------------------------------------------------
--- 7. Grant execute permissions
+-- 7. RPC: check_payout_status (polling fallback)
+--     Allows frontend to poll payout status if webhook is delayed/missed.
+-- ----------------------------------------------------------------------------
+create or replace function public.check_payout_status(
+  p_razorpay_payout_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_withdrawal public.withdrawals%rowtype;
+begin
+  select * into v_withdrawal
+    from public.withdrawals
+    where razorpay_payout_id = p_razorpay_payout_id;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'withdrawal_not_found');
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'withdrawal_id', v_withdrawal.id,
+    'status', v_withdrawal.status,
+    'amount', v_withdrawal.amount,
+    'failure_reason', v_withdrawal.failure_reason,
+    'payout_status_details', v_withdrawal.payout_status_details,
+    'created_at', v_withdrawal.created_at,
+    'completed_at', v_withdrawal.completed_at
+  );
+end;
+$$;
+
+revoke all on function public.check_payout_status(text) from public, anon;
+grant execute on function public.check_payout_status(text) to authenticated, service_role;
+
+comment on function public.check_payout_status(text) is
+  'Polling fallback to check withdrawal/payout status by Razorpay payout ID.';
+
+-- ----------------------------------------------------------------------------
+-- 8. Grant execute permissions
 -- ----------------------------------------------------------------------------
 grant execute on function public.create_withdrawal_reservation(uuid, numeric, text) to service_role;
-grant execute on function public.handle_payout_event(text, text, text) to service_role;
+grant execute on function public.handle_payout_event(text, text, text, jsonb) to service_role;
+grant execute on function public.check_payout_status(text) to service_role;
 
 commit;
