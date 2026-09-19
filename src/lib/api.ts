@@ -194,6 +194,75 @@ export async function saveStorefront(
 }
 
 // ---------------------------------------------------------------------------
+// Testimonials (owner CRUD + public read) — Stitch carousel source
+// ---------------------------------------------------------------------------
+export async function fetchMyTestimonials(creatorId: string): Promise<Testimonial[]> {
+  const { data, error } = await supabase
+    .from('testimonials')
+    .select('*')
+    .eq('creator_id', creatorId)
+    .order('position', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as Testimonial[]
+}
+
+export async function createTestimonial(
+  creatorId: string,
+  input: Partial<Testimonial>,
+): Promise<Testimonial> {
+  const { data, error } = await supabase
+    .from('testimonials')
+    .insert({ creator_id: creatorId, ...input })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function updateTestimonial(id: string, patch: Partial<Testimonial>): Promise<Testimonial> {
+  const { data, error } = await supabase
+    .from('testimonials')
+    .update(patch)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function deleteTestimonial(id: string): Promise<void> {
+  const { data, error } = await supabase.from('testimonials').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Reorders testimonials; `ids` is the full creator-scoped order (position). */
+export async function reorderTestimonials(creatorId: string, ids: string[]): Promise<void> {
+  const rows = ids
+    .map((id, position) => ({ id, creator_id: creatorId, position }))
+    .map(({ creator_id, ...rest }) => rest)
+  const { error } = await supabase.from('testimonials').upsert(
+    rows.map((row) => ({ ...row, creator_id: creatorId })),
+    { ignoreDuplicates: false },
+  )
+  if (error) throw error
+}
+
+/** Public carousel — only published testimonials of a publicly-visible creator (RLS-driven). */
+export async function fetchPublishedTestimonialsByCreator(
+  creatorId: string,
+): Promise<StorefrontTestimonial[]> {
+  const { data, error } = await supabase
+    .from('testimonials')
+    .select('id, creator_id, customer_name, customer_designation, content, rating, is_pinned, position')
+    .eq('creator_id', creatorId)
+    .eq('is_published', true)
+    .order('is_pinned', { ascending: false })
+    .order('position', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as StorefrontTestimonial[]
+}
+
+// ---------------------------------------------------------------------------
 // Products (owner)
 // ---------------------------------------------------------------------------
 export async function fetchMyProducts(userId: string): Promise<Product[]> {
