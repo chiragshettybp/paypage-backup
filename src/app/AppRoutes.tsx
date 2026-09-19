@@ -1,0 +1,111 @@
+import { Route, Routes } from 'react-router-dom'
+import { GuestOnly, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
+import { PublicLayout } from '../components/layout/PublicLayout'
+import { AuthLayout } from '../components/layout/AuthLayout'
+import { LegalLayout } from '../components/layout/LegalLayout'
+import { CreatorLayout } from '../components/layout/CreatorLayout'
+import { AdminLayout } from '../components/layout/AdminLayout'
+import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
+import { NotFoundPage } from '../pages/errors/NotFoundPage'
+import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
+import { Placeholder } from '../pages/Placeholder'
+import { SignupPage } from '../features/auth/pages/SignupPage'
+import { LoginPage } from '../features/auth/pages/LoginPage'
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { AuthCallbackPage } from '../features/auth/pages/AuthCallbackPage'
+import { TermsPage } from '../features/legal/pages/TermsPage'
+import { PrivacyPage } from '../features/legal/pages/PrivacyPage'
+import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
+import { ProductNewPage } from '../features/products/pages/ProductNewPage'
+import { ProductEditPage } from '../features/products/pages/ProductEditPage'
+import { SessionNewPage } from '../features/sessions/pages/SessionNewPage'
+import { SessionEditPage } from '../features/sessions/pages/SessionEditPage'
+import { LandingPage } from '../features/landing/pages/LandingPage'
+import { StorefrontPage } from '../features/storefront/pages/StorefrontPage'
+import { ProductDetailPage } from '../features/storefront/pages/ProductDetailPage'
+import { SessionDetailPage } from '../features/storefront/pages/SessionDetailPage'
+import { CheckoutPage } from '../features/checkout/pages/CheckoutPage'
+import { PaymentSuccessPage } from '../features/checkout/pages/PaymentSuccessPage'
+import { PaymentFailedPage } from '../features/checkout/pages/PaymentFailedPage'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Status pages */}
+      <Route path="/403" element={<ForbiddenPage />} />
+      <Route path="/404" element={<NotFoundPage />} />
+      <Route path="/500" element={<ServerErrorPage />} />
+
+      {/* Guest-only auth flow */}
+      <Route element={<GuestOnly />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        </Route>
+      </Route>
+
+      {/* Email confirmation + password recovery run with an active session */}
+      <Route element={<AuthLayout />}>
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      </Route>
+
+      {/* Legal */}
+      <Route element={<LegalLayout />}>
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+      </Route>
+
+      {/* Public */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<LandingPage />} />
+          <Route path="/:username" element={<StorefrontPage />} />
+          <Route path="/:username/product/:productId" element={<ProductDetailPage />} />
+          <Route path="/:username/session/:sessionId" element={<SessionDetailPage />} />
+          <Route path="/checkout/:type/:id" element={<CheckoutPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+          <Route path="/payment/failed" element={<PaymentFailedPage />} />
+      </Route>
+
+      {/* Onboarding */}
+      <Route element={<RequireCreator />}>
+        <Route path="/onboarding" element={<OnboardingPage />} />
+      </Route>
+
+      {/* Creator dashboard */}
+      <Route element={<RequireCreator />}>
+        <Route element={<RequireCompleteProfile />}>
+          <Route element={<CreatorLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard/products/new" element={<ProductNewPage />} />
+            <Route path="/dashboard/products/:id" element={<ProductEditPage />} />
+            <Route path="/dashboard/sessions/new" element={<SessionNewPage />} />
+            <Route path="/dashboard/sessions/:id" element={<SessionEditPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Admin */}
+      <Route element={<RequireAdmin />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<Placeholder phase={9} title="Admin overview" />} />
+          <Route path="/admin/creators/:id" element={<Placeholder phase={9} title="Creator details" />} />
+          <Route path="/admin/orders/:id" element={<Placeholder phase={9} title="Order details" />} />
+          <Route
+            path="/admin/bookings/:id"
+            element={<Placeholder phase={9} title="Booking details" />}
+          />
+          <Route
+            path="/admin/withdrawals/:id"
+            element={<Placeholder phase={9} title="Withdrawal details" />}
+          />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}

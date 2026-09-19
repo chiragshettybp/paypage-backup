@@ -1,0 +1,147 @@
+import { useNavigate, useParams } from 'react-router-dom'
+import { Button } from '@heroui/react'
+import { PackageOpen } from 'lucide-react'
+import { Amount } from '../../../components/ui/Amount'
+import { EmptyState } from '../../../components/ui/EmptyState'
+import { ErrorState } from '../../../components/ui/ErrorState'
+import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
+import { StorefrontTheme } from '../components/StorefrontTheme'
+import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
+import { BackToStorefront, StorefrontMiniHeader } from '../components/StorefrontMiniHeader'
+import { usePublicProduct } from '../hooks/usePublicItem'
+import { useStorefrontHeader } from '../hooks/useStorefront'
+import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
+import { isUUID } from '../../../lib/validators'
+import { useAuth } from '../../../hooks/useAuth'
+import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+
+export function ProductDetailPage() {
+  const { username: rawUsername, productId: rawProductId } = useParams()
+  const username = parseUsernameParam(rawUsername)
+  const productId = rawProductId && isUUID(rawProductId) ? rawProductId : null
+  const navigate = useNavigate()
+  const { user } = useAuth()
+
+  const header = useStorefrontHeader(username)
+  const creatorId = header.data?.profile.id ?? null
+  const productQuery = usePublicProduct(creatorId, productId)
+
+  const product = productQuery.data
+  useDocumentTitle(product ? `${product.title} · @${username}` : '@PayPage')
+
+  const isLoading =
+    !username || !productId || header.isLoading || (Boolean(creatorId) && productQuery.isLoading)
+  const isError = header.isError || productQuery.isError
+
+  if (!username || !productId) return <StorefrontUnavailable username={username} />
+
+  if (isLoading) return <StorefrontSkeleton />
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <ErrorState
+          title="We couldn’t load this product"
+          description="Something went wrong on our end. Please try again."
+          onRetry={() => {
+            void header.refetch()
+            void productQuery.refetch()
+          }}
+        />
+      </div>
+    )
+  }
+
+  const profile = header.data?.profile
+  if (!profile || !profile.storefront_visible) {
+    return <StorefrontUnavailable username={username} />
+  }
+
+  const config = resolveStorefrontConfig(header.data?.config ?? null)
+
+  if (!product) {
+    return (
+      <StorefrontTheme accentColor={config.accentColor}>
+        <div className="mx-auto max-w-2xl px-4 py-16">
+          <div className="mb-6">
+            <BackToStorefront username={username} />
+          </div>
+          <EmptyState
+            icon={PackageOpen}
+            title="This product isn’t available"
+            description="It may have been unpublished or removed by the creator."
+          />
+        </div>
+      </StorefrontTheme>
+    )
+  }
+
+  const isOwn = Boolean(user && user.id === creatorId)
+
+  return (
+    <StorefrontTheme accentColor={config.accentColor}>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+        <BackToStorefront username={username} />
+        <div className="mt-4">
+          <StorefrontMiniHeader profile={profile} username={username} />
+        </div>
+
+        <div className="mt-6 grid gap-8 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface-secondary">
+            <div className="aspect-[4/3] w-full">
+              {product.thumbnail_url ? (
+                <img
+                  src={product.thumbnail_url}
+                  alt={product.title}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span className="flex size-full items-center justify-center text-muted">
+                  <PackageOpen className="size-10" aria-hidden="true" />
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-5">
+            <div className="space-y-2">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {product.title}
+              </h1>
+              <Amount value={product.price} className="text-xl font-semibold" />
+            </div>
+
+            {product.description?.trim() ? (
+              <div className="whitespace-pre-line text-sm leading-relaxed text-muted">
+                {product.description}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">This is a digital product. You’ll get access right after payment.</p>
+            )}
+
+            <div className="rounded-2xl border border-border bg-surface p-4">
+              <Button
+                fullWidth
+                size="lg"
+                variant="primary"
+                isDisabled={isOwn}
+                onPress={() => navigate(`/checkout/product/${product.id}`)}
+              >
+                Buy now
+              </Button>
+              {isOwn ? (
+                <p className="mt-2 text-xs text-muted">
+                  This is your own product, so you can’t buy it. Buyers see this button.
+                </p>
+              ) : (
+                <p className="mt-2 text-center text-xs text-muted">
+                  Secure checkout · Instant access after payment
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </StorefrontTheme>
+  )
+}

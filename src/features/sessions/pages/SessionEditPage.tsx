@@ -1,0 +1,104 @@
+import { useMemo } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, CalendarX } from 'lucide-react'
+import { Button, toast } from '@heroui/react'
+import { PageHeader } from '../../../components/ui/PageHeader'
+import { ErrorState } from '../../../components/ui/ErrorState'
+import { EmptyState } from '../../../components/ui/EmptyState'
+import { PageSkeleton } from '../../../components/ui/LoadingState'
+import { StatusPill } from '../../../components/ui/StatusPill'
+import { SESSION_STATUS_META, sessionToFormValues, type SessionFormValues } from '../lib/sessionForm'
+import { SessionForm } from '../components/SessionForm'
+import { SessionStatusActions } from '../components/SessionStatusActions'
+import { SlotEditor } from '../components/SlotEditor'
+import { useSession, useSessionSlots, useUpdateSession } from '../hooks/useSessionMutations'
+
+export function SessionEditPage() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { data: session, isLoading, isError, refetch } = useSession(id)
+  const slotsQuery = useSessionSlots(session?.id)
+  const updateMutation = useUpdateSession()
+
+  const initialValues = useMemo<SessionFormValues | null>(
+    () => (session ? sessionToFormValues(session) : null),
+    [session],
+  )
+
+  async function handleSubmit(values: SessionFormValues) {
+    if (!session) return
+    try {
+      await updateMutation.mutateAsync({ values, previous: session })
+      toast.success('Session updated.')
+    } catch (error) {
+      toast.danger(error instanceof Error ? error.message : 'Could not update the session.')
+    }
+  }
+
+  if (isLoading) return <PageSkeleton />
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="We couldn’t load this session"
+        description="Something went wrong while fetching the session. Please try again."
+        onRetry={() => refetch()}
+      />
+    )
+  }
+
+  if (!session || !initialValues) {
+    return (
+      <div className="space-y-6">
+        <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=sessions')}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to sessions
+        </Button>
+        <EmptyState
+          icon={CalendarX}
+          title="Session not found"
+          description="This session may have been deleted, or it doesn’t belong to your account."
+          action={<Button onPress={() => navigate('/dashboard?view=sessions')}>Back to sessions</Button>}
+        />
+      </div>
+    )
+  }
+
+  const meta = SESSION_STATUS_META[session.status]
+
+  return (
+    <div className="space-y-6">
+      <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=sessions')}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to sessions
+      </Button>
+
+      <PageHeader
+        title={session.title}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <StatusPill tone={meta.tone} label={meta.label} />
+            <span className="text-xs text-muted">{session.duration_minutes} minutes per session</span>
+          </span>
+        }
+        actions={<SessionStatusActions session={session} />}
+      />
+
+      <SessionForm
+        initialValues={initialValues}
+        onSubmit={handleSubmit}
+        isSubmitting={updateMutation.isPending}
+        submitLabel="Save changes"
+        onCancel={() => navigate('/dashboard?view=sessions')}
+      />
+
+      <SlotEditor
+        session={session}
+        slots={slotsQuery.data ?? []}
+        isLoading={slotsQuery.isLoading}
+        isError={slotsQuery.isError}
+        onRetry={() => slotsQuery.refetch()}
+      />
+    </div>
+  )
+}

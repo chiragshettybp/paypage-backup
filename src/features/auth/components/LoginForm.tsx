@@ -1,0 +1,168 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Alert, Button } from '@heroui/react'
+import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { errorMessage, validateEmail } from '../../../lib/validators'
+import { useLogin, useResendVerification } from '../hooks/useAuthMutations'
+import { resolvePostAuthRedirect } from '../lib/redirect'
+import { AuthScaffold } from './AuthScaffold'
+import { AuthHero } from './AuthHero'
+import { AuthCard } from './AuthCard'
+import { AuthField, AuthPasswordField } from './AuthField'
+import { FieldBadge } from './FieldBadge'
+
+interface FieldErrors {
+  email?: string
+  password?: string
+}
+
+export function LoginForm() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const login = useLogin()
+  const resend = useResendVerification()
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const resetSuccess =
+    (location.state as { passwordReset?: boolean } | null)?.passwordReset === true
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setFormError(null)
+
+    const next: FieldErrors = {}
+    if (!validateEmail(email)) next.email = 'Enter a valid email address.'
+    if (!password) next.password = 'Enter your password.'
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    login.mutate(
+      { email, password },
+      {
+        onSuccess: () => {
+          const target = resolvePostAuthRedirect(location)
+          if (target) navigate(target, { replace: true })
+        },
+        onError: (error: unknown) => setFormError(errorMessage(error)),
+      },
+    )
+  }
+
+  const showResend = formError?.toLowerCase().includes('verify your email') === true
+  const emailBadge =
+    email.length === 0 ? null : validateEmail(email) ? (
+      <FieldBadge tone="success">Valid</FieldBadge>
+    ) : (
+      <FieldBadge tone="neutral">Incomplete</FieldBadge>
+    )
+
+  return (
+    <AuthScaffold title="Sign In" backTo="/">
+      <AuthHero
+        icon={<ShieldCheck aria-hidden="true" />}
+        title="Welcome back"
+        subtitle="Log in to manage payments, invoices and payouts."
+      />
+
+      <AuthCard>
+        <div className="space-y-4">
+          {resetSuccess ? (
+            <Alert status="success">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>
+                  Your password was updated. Log in with your new password.
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          ) : null}
+
+          {formError ? (
+            <Alert status="danger">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>{formError}</Alert.Description>
+              </Alert.Content>
+            </Alert>
+          ) : null}
+
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+            <AuthField
+              id="login-email"
+              label="Email"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              error={errors.email}
+              badge={emailBadge}
+              leadingIcon={<Mail aria-hidden="true" />}
+              placeholder="you@example.com"
+              autoComplete="email"
+              inputMode="email"
+              required
+            />
+
+            <AuthPasswordField
+              id="login-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              error={errors.password}
+              leadingIcon={<Lock aria-hidden="true" />}
+              labelAction={
+                <Link
+                  to="/forgot-password"
+                  className="text-[11px] font-semibold text-accent hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              }
+              autoComplete="current-password"
+              required
+            />
+
+            <Button
+              type="submit"
+              variant="primary"
+              fullWidth
+              isPending={login.isPending}
+              className="h-12 rounded-xl text-[15px] font-semibold"
+            >
+              Log in
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Button>
+          </form>
+
+          {showResend ? (
+            <div className="text-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                isPending={resend.isPending}
+                onPress={() => resend.mutate(email)}
+              >
+                Resend verification email
+              </Button>
+              {resend.isSuccess ? (
+                <p className="mt-1 text-xs text-success" role="status">
+                  Verification email sent.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </AuthCard>
+
+      <p className="mt-6 text-center text-sm text-muted">
+        New to PayPage?{' '}
+        <Link to="/signup" className="font-medium text-accent hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthScaffold>
+  )
+}

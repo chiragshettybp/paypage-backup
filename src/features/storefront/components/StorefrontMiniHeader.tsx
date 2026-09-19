@@ -1,0 +1,49 @@
+import { Link } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
+import type { StorefrontProfile } from '../../../lib/types'
+import { initials } from '../lib/storefront'
+
+export function BackToStorefront({ username }: { username: string }) {
+  return (
+    <Link
+      to={`/@${username}`}
+      className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      Back to @{username}
+    </Link>
+  )
+}
+
+export function StorefrontMiniHeader({
+  profile,
+  username,
+}: {
+  profile: StorefrontProfile
+  username: string
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <Link
+        to={`/@${username}`}
+        aria-label={`${profile.name}’s PayPage`}
+        className="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-sm font-semibold text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+      >
+        {profile.avatar_url ? (
+          <img src={profile.avatar_url} alt="" className="size-full object-cover" />
+        ) : (
+          initials(profile.name)
+        )}
+      </Link>
+      <div className="min-w-0">
+        <Link
+          to={`/@${username}`}
+          className="block truncate text-sm font-semibold text-foreground hover:text-accent"
+        >
+          {profile.name}
+        </Link>
+        <p className="truncate text-xs text-muted">@{profile.username}</p>
+      </div>
+    </div>
+  )
+}

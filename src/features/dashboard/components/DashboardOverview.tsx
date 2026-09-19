@@ -1,0 +1,92 @@
+import { CalendarCheck, Package, TrendingUp, Wallet } from 'lucide-react'
+import { PageHeader } from '../../../components/ui/PageHeader'
+import { ErrorState } from '../../../components/ui/ErrorState'
+import { PageSkeleton } from '../../../components/ui/LoadingState'
+import { Amount } from '../../../components/ui/Amount'
+import { useAuth } from '../../../hooks/useAuth'
+import { useOverview } from '../hooks/useOverview'
+import { useBalance } from '../../finance/hooks/useBalance'
+import { StatCard } from './StatCard'
+import { QuickActions } from './QuickActions'
+import { RecentActivity } from './RecentActivity'
+
+function greeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
+export function DashboardOverview() {
+  const { profile } = useAuth()
+  const { data, isLoading, isError, refetch } = useOverview()
+  const balance = useBalance()
+
+  const firstName = (profile?.name ?? '').trim().split(' ')[0]
+  const isPending = isLoading || balance.isLoading
+  const isFailed = isError || balance.isError || !data || !balance.data
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+        description="Here’s how your PayPage is doing."
+        actions={<QuickActions />}
+      />
+
+      {isPending ? (
+        <PageSkeleton />
+      ) : isFailed ? (
+        <ErrorState
+          title="We couldn’t load your overview"
+          description="Something went wrong while fetching your stats. Please try again."
+          onRetry={() => {
+            void refetch()
+            void balance.refetch()
+          }}
+        />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              icon={Wallet}
+              label="Available balance"
+              value={<Amount value={balance.data.available} />}
+              hint={
+                balance.data.pending > 0 ? (
+                  <>
+                    <Amount value={balance.data.pending} /> pending
+                  </>
+                ) : (
+                  'Ready to withdraw'
+                )
+              }
+            />
+            <StatCard
+              icon={TrendingUp}
+              label="Total earnings"
+              value={<Amount value={balance.data.total_earned} />}
+              hint="Net of platform fees"
+            />
+            <StatCard icon={Package} label="Product sales" value={data.productSales} hint="Paid orders" />
+            <StatCard
+              icon={CalendarCheck}
+              label="Session bookings"
+              value={data.sessionBookings}
+              hint="Confirmed and completed"
+            />
+          </div>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
+            <RecentActivity
+              orders={data.recentOrders}
+              bookings={data.recentBookings}
+              ledger={data.recentLedger}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  )
+}

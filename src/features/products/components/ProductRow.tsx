@@ -1,0 +1,59 @@
+import { Link } from 'react-router-dom'
+import { FileText, ImageOff } from 'lucide-react'
+import { Amount } from '../../../components/ui/Amount'
+import { StatusPill } from '../../../components/ui/StatusPill'
+import { timeAgo } from '../../../lib/format'
+import type { Product } from '../../../lib/types'
+import { PRODUCT_STATUS_META } from '../lib/productForm'
+import { ProductStatusActions } from './ProductStatusActions'
+
+export function ProductRow({ product }: { product: Product }) {
+  const meta = PRODUCT_STATUS_META[product.status]
+
+  return (
+    <li className="flex items-center gap-3 px-3 py-3 sm:px-4">
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-secondary">
+        {product.thumbnail_url ? (
+          <img
+            src={product.thumbnail_url}
+            alt=""
+            className="size-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center text-muted">
+            <ImageOff className="size-5" aria-hidden="true" />
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/dashboard/products/${product.id}`}
+            className="truncate text-sm font-semibold text-foreground hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
+          >
+            {product.title}
+          </Link>
+          <StatusPill tone={meta.tone} label={meta.label} />
+        </div>
+        <p className="mt-0.5 line-clamp-1 text-xs text-muted">
+          {product.description?.trim() || 'No description yet.'}
+        </p>
+        <div className="mt-1 flex items-center gap-3 text-xs text-muted">
+          <span className="inline-flex items-center gap-1">
+            <FileText className="size-3.5" aria-hidden="true" />
+            {product.file_path ? 'File attached' : 'No file'}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>Updated {timeAgo(product.updated_at)}</span>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <Amount value={product.price} className="text-sm font-semibold" />
+        <ProductStatusActions product={product} />
+      </div>
+    </li>
+  )
+}

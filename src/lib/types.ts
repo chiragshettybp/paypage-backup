@@ -1,0 +1,312 @@
+export type Role = 'creator' | 'admin'
+
+export type ProductStatus = 'draft' | 'published' | 'archived'
+export type SessionStatus = 'inactive' | 'active' | 'archived'
+export type SlotStatus = 'available' | 'reserved' | 'booked' | 'cancelled'
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'failed'
+export type PaymentStatus = 'created' | 'pending' | 'authorized' | 'captured' | 'failed' | 'refunded'
+export type WithdrawalStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type LedgerType = 'sale' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'
+export type StoreJson = Record<string, string>
+
+export interface Profile {
+  id: string
+  email: string
+  name: string
+  username: string | null
+  avatar_url: string | null
+  bio: string
+  social_links: StoreJson
+  phone: string | null
+  terms_accepted_at: string | null
+  payout_details: Record<string, unknown>
+  role: Role
+  is_suspended: boolean
+  storefront_visible: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface StorefrontProfile {
+  id: string
+  username: string | null
+  name: string
+  avatar_url: string | null
+  bio: string
+  social_links: StoreJson
+  storefront_visible: boolean
+}
+
+export interface PlatformSettings {
+  id: number
+  commission_rate: number
+  transaction_fee_rate: number
+  currency: string
+  updated_by: string | null
+  updated_at: string
+}
+
+export interface StorefrontConfig {
+  heroTitle: string
+  tagline: string
+  accentColor: string
+  backgroundUrl: string | null
+  bannerText: string
+  showProducts: boolean
+  showSessions: boolean
+}
+
+export interface CreatorStorefront {
+  creator_id: string
+  config: StorefrontConfig
+  is_published: boolean
+  published_at: string | null
+  updated_at: string
+}
+
+export interface StorefrontProduct {
+  id: string
+  creator_id: string
+  title: string
+  description: string
+  price: number
+  thumbnail_url: string | null
+  status: ProductStatus
+}
+
+export interface StorefrontSession {
+  id: string
+  creator_id: string
+  title: string
+  description: string
+  duration_minutes: number
+  price: number
+  status: SessionStatus
+}
+
+export interface PublicStorefront {
+  profile: StorefrontProfile
+  config: StorefrontConfig | null
+  products: StorefrontProduct[]
+  sessions: StorefrontSession[]
+}
+
+export interface Product {
+  id: string
+  creator_id: string
+  title: string
+  description: string
+  price: number
+  thumbnail_url: string | null
+  file_path: string | null
+  status: ProductStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Session {
+  id: string
+  creator_id: string
+  title: string
+  description: string
+  duration_minutes: number
+  price: number
+  status: SessionStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface SessionSlot {
+  id: string
+  session_id: string
+  start_time: string
+  end_time: string
+  status: SlotStatus
+  created_at: string
+}
+
+export interface Order {
+  id: string
+  product_id: string | null
+  seller_creator_id: string
+  buyer_creator_id: string | null
+  buyer_name: string
+  buyer_email: string
+  gross_amount: number
+  commission_rate: number | null
+  commission_amount: number | null
+  transaction_fee_rate: number | null
+  transaction_fee_amount: number | null
+  creator_net_amount: number | null
+  fee_config_version: number
+  status: OrderStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Booking {
+  id: string
+  session_id: string | null
+  slot_id: string | null
+  seller_creator_id: string
+  buyer_creator_id: string | null
+  buyer_name: string
+  buyer_email: string
+  gross_amount: number
+  commission_rate: number | null
+  commission_amount: number | null
+  transaction_fee_rate: number | null
+  transaction_fee_amount: number | null
+  creator_net_amount: number | null
+  fee_config_version: number
+  status: BookingStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Payment {
+  id: string
+  reference_type: 'order' | 'booking'
+  reference_id: string
+  seller_creator_id: string
+  razorpay_order_id: string | null
+  razorpay_payment_id: string | null
+  amount: number
+  currency: string
+  status: PaymentStatus
+  verified_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface LedgerEntry {
+  id: string
+  creator_id: string
+  type: LedgerType
+  amount: number
+  reference_type: string | null
+  reference_id: string | null
+  balance_before: number
+  balance_after: number
+  created_at: string
+}
+
+export interface Withdrawal {
+  id: string
+  creator_id: string
+  amount: number
+  status: WithdrawalStatus
+  razorpay_payout_id: string | null
+  failure_reason: string | null
+  created_at: string
+  updated_at: string
+  completed_at: string | null
+}
+
+export interface CheckoutIntent {
+  payment_id: string
+  order_id: string | null // PayPage order id
+  booking_id: string | null // PayPage booking id
+  razorpay_order_id: string | null
+  amount: number // paise
+  currency: string
+  item: { title: string; price: number }
+  reference_type: 'order' | 'booking'
+  reference_id: string
+  status?: VerifiedPaymentStatus
+}
+
+export type VerifiedPaymentStatus =
+  | 'created'
+  | 'pending'
+  | 'authorized'
+  | 'captured'
+  | 'failed'
+  | 'refunded'
+
+export interface VerifiedPayment {
+  status: VerifiedPaymentStatus
+  payment_id: string | null
+  order_id: string | null
+  booking_id: string | null
+  reference_type?: 'order' | 'booking'
+  reference_id?: string
+  amount?: number
+  currency?: string
+  access_token?: string | null
+  buyer_email?: string | null
+  item_title?: string | null
+  product_id?: string | null
+  booking?: { start_time?: string; end_time?: string } | null
+  slot_unavailable?: boolean
+}
+
+export interface DeliveryInfo {
+  type: 'order' | 'booking'
+  item_title: string | null
+  buyer_email: string | null
+  download_url?: string | null
+  expires_at?: string | null
+  file_unavailable?: boolean
+  duration_minutes?: number | null
+  booking_status?: string | null
+  booking?: { start_time: string; end_time: string } | null
+}
+
+export interface CheckoutItemSummary {
+  id: string
+  title: string
+  price: number
+  thumbnail_url: string | null
+  creator_username: string | null
+  slot: { id: string; start_time: string; end_time: string } | null
+}
+
+// ---------------------------------------------------------------------------
+// Phase 7 — Financial engine read models (all derived from the append-only
+// ledger / snapshotted transaction rows; no stored balances anywhere)
+// ---------------------------------------------------------------------------
+export interface BalanceSummary {
+  available: number
+  pending: number
+  total_earned: number
+  invariant_ok: boolean
+  currency: string
+}
+
+export interface EnrichedOrder extends Order {
+  product_title: string | null
+  product_thumbnail_url: string | null
+  seller_username: string | null
+  buyer_username: string | null
+  total_count: number
+}
+
+export interface EnrichedBooking extends Booking {
+  session_title: string | null
+  duration_minutes: number | null
+  slot_start_time: string | null
+  slot_end_time: string | null
+  seller_username: string | null
+  buyer_username: string | null
+  total_count: number
+}
+
+export interface TransactionRow extends LedgerEntry {
+  item_title: string | null
+  gross_amount: number | null
+  commission_rate: number | null
+  commission_amount: number | null
+  transaction_fee_rate: number | null
+  transaction_fee_amount: number | null
+  creator_net_amount: number | null
+  withdrawal_status: WithdrawalStatus | null
+  failure_reason: string | null
+  total_count: number
+}
+
+export interface Paged<T> {
+  rows: T[]
+  total: number
+}

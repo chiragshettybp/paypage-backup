@@ -1,0 +1,217 @@
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useAuth } from '../../../hooks/useAuth'
+import { queryKeys } from '../../../lib/queryClient'
+import {
+  cancelSlot,
+  countActiveBookingsForSession,
+  createSession,
+  createSlots,
+  deleteSession,
+  deleteSlot,
+  fetchMySessions,
+  fetchSession,
+  fetchSessionSlots,
+  updateSession,
+  updateSlot,
+} from '../../../lib/api'
+import type { Session, SessionSlot, SessionStatus, SlotStatus } from '../../../lib/types'
+import { toSessionPayload, type SessionFormValues } from '../lib/sessionForm'
+import type { SlotTime } from '../lib/slots'
+
+function requireUserId(userId: string | null): string {
+  if (!userId) throw new Error('You need to be signed in to do that.')
+  return userId
+}
+
+function invalidateSessionRelated(
+  client: ReturnType<typeof useQueryClient>,
+  sessionId?: string,
+) {
+  client.invalidateQueries({ queryKey: ['sessions'] })
+  client.invalidateQueries({ queryKey: ['overview'] })
+  client.invalidateQueries({ queryKey: ['storefront'] })
+  client.invalidateQueries({ queryKey: ['storefront-header'] })
+  client.invalidateQueries({ queryKey: ['public-session'] })
+  if (sessionId) {
+    client.invalidateQueries({ queryKey: ['session', sessionId] })
+    client.invalidateQueries({ queryKey: ['slots', sessionId] })
+  }
+}
+
+export function useMySessions(): UseQueryResult<Session[], Error> {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  return useQuery<Session[]>({
+    queryKey: queryKeys.sessions(userId),
+    queryFn: () => fetchMySessions(userId as string),
+    enabled: Boolean(userId),
+  })
+}
+
+export function useSession(id: string | undefined): UseQueryResult<Session | null, Error> {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  return useQuery<Session | null>({
+    queryKey: queryKeys.session(id ?? '', userId),
+    queryFn: () => fetchSession(id as string, userId as string),
+    enabled: Boolean(userId && id),
+  })
+}
+
+export function useSessionSlots(sessionId: string | undefined): UseQueryResult<SessionSlot[], Error> {
+  return useQuery<SessionSlot[]>({
+    queryKey: queryKeys.slots(sessionId ?? null),
+    queryFn: () => fetchSessionSlots(sessionId as string),
+    enabled: Boolean(sessionId),
+  })
+}
+
+export function useCreateSession() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async (values: SessionFormValues) => {
+      const id = requireUserId(userId)
+      return createSession({ ...toSessionPayload(values), creator_id: id, status: 'inactive' })
+    },
+    onSuccess: (data: Session) => {
+      client.setQueryData(queryKeys.session(data.id, userId), data)
+      invalidateSessionRelated(client, data.id)
+    },
+  })
+}
+
+export interface SaveSessionInput {
+  values: SessionFormValues
+  previous?: Session | null
+}
+
+export function useUpdateSession() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async ({ values, previous }: SaveSessionInput) => {
+      requireUserId(userId)
+      if (!previous) throw new Error('That session could not be found.')
+      return updateSession(previous.id, toSessionPayload(values))
+    },
+    onSuccess: (data: Session) => {
+      client.setQueryData(queryKeys.session(data.id, userId), data)
+      invalidateSessionRelated(client, data.id)
+    },
+  })
+}
+
+export interface SessionStatusInput {
+  session: Session
+  status: SessionStatus
+}
+
+export function useSessionStatus() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async ({ session, status }: SessionStatusInput) => {
+      requireUserId(userId)
+      return updateSession(session.id, { status })
+    },
+    onSuccess: (data: Session) => {
+      client.setQueryData(queryKeys.session(data.id, userId), data)
+      invalidateSessionRelated(client, data.id)
+    },
+  })
+}
+
+export function useDeleteSession() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async (session: Session) => {
+      requireUserId(userId)
+      const activeBookings = await countActiveBookingsForSession(session.id)
+      if (activeBookings > 0) {
+        throw new Error(
+          'This session has confirmed bookings, so it can’t be deleted. Archive it instead to hide it from your page.',
+        )
+      }
+      await deleteSession(session.id)
+    },
+    onSuccess: (_data: void, session: Session) => {
+      client.removeQueries({ queryKey: queryKeys.session(session.id, userId) })
+      client.removeQueries({ queryKey: queryKeys.slots(session.id) })
+      invalidateSessionRelated(client)
+    },
+  })
+}
+
+export interface CreateSlotsInput {
+  sessionId: string
+  slots: SlotTime[]
+}
+
+export function useCreateSlots() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ sessionId, slots }: CreateSlotsInput) => {
+      await createSlots(sessionId, slots)
+    },
+    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+      invalidateSessionRelated(client, sessionId)
+    },
+  })
+}
+
+export interface SlotStatusInput {
+  slotId: string
+  sessionId: string
+  status: SlotStatus
+}
+
+export function useSlotStatus() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ slotId, status }: SlotStatusInput) => {
+      await updateSlot(slotId, { status })
+    },
+    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+      invalidateSessionRelated(client, sessionId)
+    },
+  })
+}
+
+export function useCancelSlot() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ slotId }: { slotId: string; sessionId: string }) => {
+      await cancelSlot(slotId)
+    },
+    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+      invalidateSessionRelated(client, sessionId)
+    },
+  })
+}
+
+export interface DeleteSlotInput {
+  slotId: string
+  sessionId: string
+}
+
+export function useDeleteSlot() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ slotId }: DeleteSlotInput) => {
+      await deleteSlot(slotId)
+    },
+    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+      invalidateSessionRelated(client, sessionId)
+    },
+  })
+}
