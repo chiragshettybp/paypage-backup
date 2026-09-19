@@ -58,6 +58,33 @@ export interface RazorpayPayment {
   contact?: string | null
 }
 
+export interface RazorpayPayout {
+  id: string
+  entity: string
+  amount: number
+  currency: string
+  status: string
+  fund_account_id: string
+  mode: string
+  purpose: string
+  reference_id: string
+  narration: string
+  notes: Record<string, string>
+  created_at: number
+  fees: number
+  tax: number
+  utm: unknown
+}
+
+export interface RazorpayPayoutWebhookEvent {
+  event: string
+  payload: {
+    payout: {
+      entity: RazorpayPayout
+    }
+  }
+}
+
 export async function razorpayRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; keyId: string; keySecret: string },

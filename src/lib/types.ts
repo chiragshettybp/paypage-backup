@@ -189,6 +189,7 @@ export interface LedgerEntry {
   reference_id: string | null
   balance_before: number
   balance_after: number
+  razorpay_payout_id: string | null
   created_at: string
 }
 
@@ -303,6 +304,7 @@ export interface TransactionRow extends LedgerEntry {
   creator_net_amount: number | null
   withdrawal_status: WithdrawalStatus | null
   failure_reason: string | null
+  razorpay_payout_id: string | null
   total_count: number
 }
 

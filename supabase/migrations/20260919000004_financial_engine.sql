@@ -292,6 +292,7 @@ returns table (
   creator_net_amount numeric,
   withdrawal_status text,
   failure_reason text,
+  razorpay_payout_id text,
   total_count bigint
 )
 language plpgsql
@@ -326,6 +327,7 @@ begin
     coalesce(o.creator_net_amount, b.creator_net_amount) as creator_net_amount,
     w.status as withdrawal_status,
     w.failure_reason,
+    l.razorpay_payout_id,
     count(*) over () as total_count
   from public.ledger_entries l
   left join public.orders o

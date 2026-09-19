@@ -1,0 +1,138 @@
+# PayPage - Vercel Deployment Guide
+
+## Quick Deploy
+
+1. **Connect Repository**: Import this repo to Vercel
+2. **Configure Environment Variables** (Project Settings → Environment Variables):
+   - `VITE_SUPABASE_URL` - Your Supabase project URL
+   - `VITE_SUPABASE_ANON_KEY` - Supabase anon key
+   - `VITE_RAZORPAY_KEY_ID` - Razorpay test/live key ID
+3. **Deploy**: Vercel will auto-detect Vite and use the `vercel.json` config
+
+## Environment Variables Required
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `VITE_SUPABASE_URL` | Supabase project URL (e.g., `https://xxx.supabase.co`) | ✅ |
+| `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key | ✅ |
+| `VITE_RAZORPAY_KEY_ID` | Razorpay key ID for checkout | ✅ |
+
+## Server-Side Secrets (Supabase Edge Functions)
+
+Configure these in Supabase Dashboard → Settings → Edge Functions → Secrets:
+- `RAZORPAY_KEY_SECRET` - Razorpay secret key
+- `RAZORPAY_WEBHOOK_SECRET` - Webhook signing secret
+- `SUPABASE_SERVICE_ROLE_KEY` - Service role key for admin operations
+
+## Vercel Configuration
+
+The `vercel.json` handles:
+- **SPA Routing**: All routes rewrite to `index.html` for client-side routing
+- **Security Headers**: CSP, X-Frame-Options, etc.
+- **Asset Caching**: Static assets cached for 1 year
+- **Region**: Mumbai (bom1) for low latency in India
+
+## Routes Covered
+
+| Route Pattern | Handled |
+|---------------|---------|
+| `/` (landing) | ✅ |
+| `/@username` (storefronts) | ✅ |
+| `/@username/product/:id` | ✅ |
+| `/@username/session/:id` | ✅ |
+| `/checkout/:type/:id` | ✅ |
+| `/payment/success`, `/payment/failed` | ✅ |
+| `/dashboard` (all views) | ✅ |
+| `/admin` (all views) | ✅ |
+| `/onboarding` | ✅ |
+| `/login`, `/signup`, `/forgot-password` | ✅ |
+| `/auth/callback`, `/reset-password` | ✅ |
+| `/terms`, `/privacy` | ✅ |
+| `/403`, `/404`, `/500` | ✅ |
+
+## Hard Refresh & Direct URL Handling
+
+The app handles hard refreshes and direct URL access through:
+1. **Vercel Rewrites**: All routes serve `index.html` → React Router handles routing
+2. **React Router v6**: Client-side navigation with proper guards
+3. **AuthProvider**: Restores session from localStorage on load
+4. **ErrorBoundary**: Catches render errors, shows recovery options
+
+## Supabase Setup
+
+1. Run migrations in Supabase SQL Editor (in order):
+   - `supabase/migrations/20260919000000_init.sql`
+   - `supabase/migrations/20260919000001_identity_payments.sql`
+   - `supabase/migrations/20260919000002_storefront.sql`
+   - `supabase/migrations/20260919000003_checkout.sql`
+   - `supabase/migrations/20260919000004_financial_engine.sql`
+   - `supabase/migrations/20260919000005_withdrawals.sql`
+
+2. Deploy Edge Functions:
+   ```bash
+   supabase functions deploy create-checkout-intent
+   supabase functions deploy razorpay-webhook
+   supabase functions deploy verify-payment
+   supabase functions deploy get-delivery
+   supabase functions deploy save-storefront
+   supabase functions deploy create-withdrawal
+   ```
+
+3. Set Edge Function secrets:
+   ```bash
+   supabase secrets set RAZORPAY_KEY_ID=xxx RAZORPAY_KEY_SECRET=xxx RAZORPAY_WEBHOOK_SECRET=xxx SUPABASE_SERVICE_ROLE_KEY=xxx
+   ```
+
+## Razorpay Webhook URL
+
+Configure in Razorpay Dashboard → Settings → Webhooks:
+- URL: `https://ssexwmtmwkoilivtacpk.supabase.co/functions/v1/razorpay-webhook`
+- Events: `payment.captured`, `payment.failed`, `payment.refunded`, `payout.initiated`, `payout.processed`, `payout.failed`, `payout.reversed`
+
+## Build Commands
+
+```bash
+# Install
+npm install
+
+# Typecheck
+npm run typecheck
+
+# Build for production
+npm run build
+
+# Preview production build locally
+npm run preview
+```
+
+## Troubleshooting
+
+### Hard refresh shows 404
+- Ensure `vercel.json` rewrites are deployed
+- Check Vercel Function logs for routing issues
+
+### Auth not persisting
+- Verify `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set in Vercel
+- Check Supabase Auth → URL Configuration has correct site URL
+
+### Razorpay checkout fails
+- Verify `VITE_RAZORPAY_KEY_ID` is set in Vercel
+- Check Edge Function logs in Supabase Dashboard
+
+### Storefront not loading
+- Ensure creator's storefront is published and visible
+- Check `profile_storefront` and `creator_storefront_public` views
+
+## Performance
+
+- **Code Splitting**: Automatic via Vite manualChunks
+- **Asset Optimization**: ESBuild minification, gzip compression
+- **Caching**: Static assets cached 1 year via Vercel headers
+- **Bundle Analysis**: Run `npm run build && npx vite-bundle-analyzer dist`
+
+## Support
+
+For issues:
+1. Check Vercel Function Logs
+2. Check Supabase Edge Function Logs
+3. Check Browser Console for client errors

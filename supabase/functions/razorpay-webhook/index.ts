@@ -1,8 +1,11 @@
-// razorpay-webhook — the backup capture path (verify-payment is primary).
+// razorpay-webhook — handles both payment and payout webhook events.
 //
 // Verifies X-Razorpay-Signature with RAZORPAY_WEBHOOK_SECRET, then routes
-// captured / failed / refunded events into the same idempotent RPCs. Event ids
-// are recorded in payment_events so replays can never double-credit.
+// events into the same idempotent RPCs. Event ids are recorded in payment_events
+// so replays can never double-credit.
+//
+// Payment events: payment.captured, payment.failed, payment.refunded
+// Payout events:  payout.initiated, payout.processed, payout.failed, payout.reversed
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/http.ts'
@@ -34,16 +37,12 @@ Deno.serve(async (req) => {
   }
 
   const eventType = typeof event.event === 'string' ? event.event : ''
-  const entity = (
-    (event.payload as Record<string, unknown> | undefined)?.payment as
-      | Record<string, unknown>
-      | undefined
-  )?.entity as Record<string, unknown> | undefined
+  const payload = (event.payload as Record<string, unknown> | undefined) ?? {}
 
   const headerEventId = req.headers.get('x-razorpay-event-id') ?? ''
   const eventId =
     headerEventId ||
-    `${eventType}:${typeof entity?.id === 'string' ? entity.id : 'unknown'}:${
+    `${eventType}:${typeof payload.payment?.entity?.id === 'string' ? payload.payment.entity.id : typeof payload.payout?.entity?.id === 'string' ? payload.payout.entity.id : 'unknown'}:${
       typeof event.created_at === 'string' || typeof event.created_at === 'number'
         ? event.created_at
         : ''
@@ -63,11 +62,19 @@ Deno.serve(async (req) => {
 
   try {
     if (eventType === 'payment.captured') {
-      await handleCaptured(service, entity)
+      await handlePaymentCaptured(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.failed') {
-      await handleFailed(service, entity)
+      await handlePaymentFailed(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.refunded') {
-      await handleRefunded(service, entity)
+      await handlePaymentRefunded(service, payload.payment?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.initiated') {
+      await handlePayoutInitiated(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.processed') {
+      await handlePayoutProcessed(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.failed') {
+      await handlePayoutFailed(service, payload.payout?.entity as Record<string, unknown> | undefined)
+    } else if (eventType === 'payout.reversed') {
+      await handlePayoutReversed(service, payload.payout?.entity as Record<string, unknown> | undefined)
     }
     return json({ ok: true })
   } catch (error) {
@@ -78,7 +85,9 @@ Deno.serve(async (req) => {
   }
 })
 
-async function handleCaptured(
+// --- Payment handlers (unchanged) ---
+
+async function handlePaymentCaptured(
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
@@ -107,7 +116,7 @@ async function handleCaptured(
   if (error) throw new Error(error.message)
 }
 
-async function handleFailed(
+async function handlePaymentFailed(
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
@@ -129,7 +138,7 @@ async function handleFailed(
   if (error) throw new Error(error.message)
 }
 
-async function handleRefunded(
+async function handlePaymentRefunded(
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
@@ -141,4 +150,83 @@ async function handleRefunded(
     p_razorpay_payment_id: razorpayPaymentId,
   })
   if (error) throw new Error(error.message)
+}
+
+// --- Payout handlers (new for Phase 8) ---
+
+async function handlePayoutInitiated(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  if (!payoutId) return
+
+  // Update withdrawal status to processing
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'processing',
+  })
+  if (error) {
+    console.error('handle_payout_event (initiated) failed:', error.message)
+    throw new Error(error.message)
+  }
+}
+
+async function handlePayoutProcessed(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'processed',
+  })
+  if (error) {
+    console.error('handle_payout_event (processed) failed:', error.message)
+    throw new Error(error.message)
+  }
+}
+
+async function handlePayoutFailed(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout failed at Razorpay.'
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'failed',
+    p_failure_reason: failureReason,
+  })
+  if (error) {
+    console.error('handle_payout_event (failed) failed:', error.message)
+    throw new Error(error.message)
+  }
+}
+
+async function handlePayoutReversed(
+  service: ReturnType<typeof createClient>,
+  entity: Record<string, unknown> | undefined,
+) {
+  if (!entity) return
+  const payoutId = typeof entity.id === 'string' ? entity.id : ''
+  const failureReason = typeof entity.failure_reason === 'string' ? entity.failure_reason : 'Payout reversed by Razorpay.'
+  if (!payoutId) return
+
+  const { error } = await service.rpc('handle_payout_event', {
+    p_razorpay_payout_id: payoutId,
+    p_status: 'reversed',
+    p_failure_reason: failureReason,
+  })
+  if (error) {
+    console.error('handle_payout_event (reversed) failed:', error.message)
+    throw new Error(error.message)
+  }
 }

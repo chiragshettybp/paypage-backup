@@ -780,6 +780,27 @@ export async function fetchStorefrontProfileById(
   return data
 }
 
+// ---------------------------------------------------------------------------
+// Withdrawals (Edge Function)
+// ---------------------------------------------------------------------------
+
+export interface CreateWithdrawalInput {
+  amount: number
+  idempotencyKey: string
+}
+
+export interface CreateWithdrawalResult {
+  withdrawal_id: string
+  status: string
+  amount: number
+  razorpay_payout_id?: string
+  already_exists?: boolean
+}
+
+export async function createWithdrawal(input: CreateWithdrawalInput): Promise<CreateWithdrawalResult> {
+  return callFunction<CreateWithdrawalResult>('create-withdrawal', input)
+}
+
 export async function fetchCheckoutItem(
   type: 'product' | 'session',
   id: string,

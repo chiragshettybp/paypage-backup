@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Banknote, CheckCircle2, Info, Wallet } from 'lucide-react'
+import { Banknote, CheckCircle2, Wallet } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
@@ -13,6 +13,7 @@ import { useWithdrawals } from '../hooks/useWithdrawals'
 import { withdrawalStatusMeta } from '../../finance/lib/status'
 import { formatDateTime } from '../../../lib/format'
 import { parsePayoutDetails, hasPayoutDetails } from '../../profile/lib/payoutDetails'
+import { WithdrawalRequestForm } from './WithdrawalRequestForm'
 import type { Withdrawal } from '../../../lib/types'
 
 function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
@@ -52,28 +53,14 @@ export function WithdrawalsView() {
     <div className="space-y-6">
       <PageHeader
         title="Withdrawals"
-        description="Your available balance and the payouts you’ve requested."
+        description="Your available balance and the payouts you've requested."
       />
-
-      <div
-        role="status"
-        className="flex items-start gap-3 rounded-2xl border border-border bg-surface-secondary p-4"
-      >
-        <Info className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden="true" />
-        <div>
-          <p className="text-sm font-semibold text-foreground">Withdrawal requests are coming next</p>
-          <p className="text-sm text-muted">
-            Your balance below is live and accurate. Requesting a payout — and its full approval
-            history — will be enabled in the next release.
-          </p>
-        </div>
-      </div>
 
       {balance.isLoading ? (
         <ListSkeleton rows={2} />
       ) : balance.isError || !balance.data ? (
         <ErrorState
-          title="We couldn’t load your balance"
+          title="We couldn't load your balance"
           description="Something went wrong while fetching your available balance. Please try again."
           onRetry={() => balance.refetch()}
         />
@@ -105,6 +92,13 @@ export function WithdrawalsView() {
         </div>
       )}
 
+      {!balance.isLoading && balance.data && (
+        <WithdrawalRequestForm
+          availableBalance={balance.data.available}
+          payoutReady={payoutReady}
+        />
+      )}
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">Withdrawal history</h2>
 
@@ -112,7 +106,7 @@ export function WithdrawalsView() {
           <ListSkeleton rows={3} />
         ) : withdrawals.isError ? (
           <ErrorState
-            title="We couldn’t load your withdrawals"
+            title="We couldn't load your withdrawals"
             description="Something went wrong while fetching your withdrawal history. Please try again."
             onRetry={() => withdrawals.refetch()}
           />
@@ -120,7 +114,7 @@ export function WithdrawalsView() {
           <EmptyState
             icon={Banknote}
             title="No withdrawals yet"
-            description="Once withdrawal requests are live and you have an available balance, your payouts will appear here."
+            description="Your withdrawal requests will appear here once you make them."
           />
         ) : (
           <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
