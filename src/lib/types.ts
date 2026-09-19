@@ -138,6 +138,7 @@ export interface StorefrontConfig {
   bannerText: string
   showProducts: boolean
   showSessions: boolean
+  showTestimonials: boolean
   components: StorefrontComponent[]
   theme: StorefrontTheme
 }

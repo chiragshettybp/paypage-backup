@@ -7,6 +7,7 @@ import { StorefrontSessionCard } from './StorefrontSessionCard'
 
 interface StorefrontCatalogProps {
   username: string
+  creatorId: string | null
   config: StorefrontConfig
   products: StorefrontProduct[]
   sessions: StorefrontSession[]
@@ -15,6 +16,7 @@ interface StorefrontCatalogProps {
 
 export function StorefrontCatalog({
   username,
+  creatorId,
   config,
   products,
   sessions,
@@ -70,6 +72,15 @@ export function StorefrontCatalog({
             />
           ) : null}
         </StorefrontSection>
+      ) : null}
+
+      {config.showTestimonials && creatorId ? (
+        <TestimonialsCarousel
+          creatorId={creatorId}
+          username={username}
+          hostTheme={config.theme ?? DEFAULT_STOREFRONT_THEME}
+          heading="What students and buyers say"
+        />
       ) : null}
     </div>
   )
