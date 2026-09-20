@@ -281,13 +281,10 @@ export async function deleteTestimonial(id: string): Promise<void> {
 
 /** Reorders testimonials; `ids` is the full creator-scoped order (position). */
 export async function reorderTestimonials(creatorId: string, ids: string[]): Promise<void> {
-  const rows = ids
-    .map((id, position) => ({ id, creator_id: creatorId, position }))
-    .map(({ creator_id, ...rest }) => rest)
-  const { error } = await supabase.from('testimonials').upsert(
-    rows.map((row) => ({ ...row, creator_id: creatorId })),
-    { ignoreDuplicates: false },
-  )
+  const rows = ids.map((id, position) => ({ id, creator_id: creatorId, position }))
+  const { error } = await supabase.from('testimonials').upsert(rows, {
+    ignoreDuplicates: false,
+  })
   if (error) throw error
 }
 

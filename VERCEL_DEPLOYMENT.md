@@ -4,6 +4,8 @@
 
 1. **Connect Repository**: Import this repo to Vercel
 2. **Configure Environment Variables** (Project Settings → Environment Variables):
+   Use the exact `VITE_` names below in all environments (Development, Preview, Production) —
+   Vite inlines them at build time, so the build will fail to function correctly without them.
    - `VITE_SUPABASE_URL` - Your Supabase project URL
    - `VITE_SUPABASE_ANON_KEY` - Supabase anon key
    - `VITE_RAZORPAY_KEY_ID` - Razorpay test/live key ID
@@ -11,11 +13,19 @@
 
 ## Environment Variables Required
 
+> Set these in **Vercel → Project → Settings → Environment Variables** with the exact names
+> shown. They are consumed by Vite at build time (the `src/lib/config.ts` env helper), so each
+> `VITE_` value is exposed to the browser — use public/anon credentials only.
+
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `VITE_SUPABASE_URL` | Supabase project URL (e.g., `https://xxx.supabase.co`) | ✅ |
 | `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key | ✅ |
 | `VITE_RAZORPAY_KEY_ID` | Razorpay key ID for checkout | ✅ |
+
+Privileged credentials (service-role key, Razorpay secret, webhook secret) must **never** be
+set as `VITE_` variables — they would be shipped to the client bundle. Keep them server-side
+in Supabase Edge Function secrets (see below).
 
 ## Server-Side Secrets (Supabase Edge Functions)
 

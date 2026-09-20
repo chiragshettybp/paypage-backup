@@ -37,9 +37,9 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
   }
 
   const { showProfile, showStats, showBadges, showHeader } = useMemo(() => {
-    const showProfile = visible('profile')
-    const showStats = visible('stats')
-    const showBadges = visible('badges')
+    const showProfile = resolved.components.find((c) => c.kind === 'profile')?.visible !== false
+    const showStats = resolved.components.find((c) => c.kind === 'stats')?.visible !== false
+    const showBadges = resolved.components.find((c) => c.kind === 'badges')?.visible !== false
     return { showProfile, showStats, showBadges, showHeader: showProfile || showStats || showBadges }
   }, [resolved.components])
 

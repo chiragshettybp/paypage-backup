@@ -23,9 +23,12 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <span className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
+          How it works
+        </span>
+        <h2 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           How PayPage works
         </h2>
         <p className="mt-2 text-sm text-muted sm:text-base">

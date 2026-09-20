@@ -7,11 +7,6 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "regions": ["bom1"],
-  "functions": {
-    "supabase/functions/**/*.ts": {
-      "maxDuration": 30
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",
@@ -117,10 +112,5 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ],
-  "env": {
-    "VITE_SUPABASE_URL": "@supabase_url",
-    "VITE_SUPABASE_ANON_KEY": "@supabase_anon_key",
-    "VITE_RAZORPAY_KEY_ID": "@razorpay_key_id"
-  }
+  ]
 }

@@ -91,7 +91,19 @@ export function StorefrontBuilderView() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
-async function handleSave(publish: boolean) {
+  const previewTestimonials = useMemo(() => {
+    const published = (testimonialsQuery.data ?? []).filter((t) => t.is_published)
+    return [...published].sort(
+      (a, b) => Number(b.is_pinned) - Number(a.is_pinned) || a.position - b.position,
+    )
+  }, [testimonialsQuery.data])
+
+  const previewStats = useMemo(() => {
+    const derived = deriveStorefrontStats(previewTestimonials, null)
+    return statsQuery.data ?? derived
+  }, [previewTestimonials, statsQuery.data])
+
+  async function handleSave(publish: boolean) {
     if (!user) return
     const snapshot = JSON.stringify(draft)
     try {
@@ -220,20 +232,9 @@ async function handleSave(publish: boolean) {
       is_bestseller: session.is_bestseller,
       created_at: session.created_at,
     }))
-  const previewTestimonials = useMemo(() => {
-    const published = (testimonialsQuery.data ?? []).filter((t) => t.is_published)
-    return [...published].sort(
-      (a, b) => Number(b.is_pinned) - Number(a.is_pinned) || a.position - b.position,
-    )
-  }, [testimonialsQuery.data])
   const previewFaq: StorefrontFaqItem[] = (faqQuery.data ?? [])
     .filter((item) => item.is_published)
     .map((item) => ({ id: item.id, question: item.question, answer: item.answer, position: item.position }))
-
-  const previewStats = useMemo(() => {
-    const derived = deriveStorefrontStats(previewTestimonials, null)
-    return statsQuery.data ?? derived
-  }, [previewTestimonials, statsQuery.data])
 
   const previewProfile = {
     id: profile.id,

@@ -46,10 +46,10 @@ const ICON_MAP: Record<string, LucideIcon> = {
   zap: Zap,
 }
 
-export function resolveIcon(name: string | null | undefined): LucideIcon {
-  const key = (name ?? '').trim().toLowerCase().replace(/[^a-z]/g, '')
-  return ICON_MAP[key] ?? Sparkles
-}
+// React's `static-components` rule requires resolving the icon via a stable
+// property lookup. The map lives at module scope and never creates components
+// during render, so this is safe.
+const STATIC_FALLBACK = Sparkles
 
 interface StorefrontIconProps {
   name: string | null | undefined
@@ -58,6 +58,7 @@ interface StorefrontIconProps {
 }
 
 export function StorefrontIcon({ name, className, strokeWidth = 1.75 }: StorefrontIconProps) {
-  const Icon = resolveIcon(name)
+  const key = (name ?? '').trim().toLowerCase().replace(/[^a-z]/g, '')
+  const Icon = ICON_MAP[key] ?? STATIC_FALLBACK
   return <Icon className={cn('h-5 w-5 shrink-0', className)} strokeWidth={strokeWidth} aria-hidden="true" />
 }

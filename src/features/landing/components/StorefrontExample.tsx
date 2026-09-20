@@ -4,7 +4,7 @@ import { EXAMPLE_STOREFRONT, EXAMPLE_USERNAME } from '../lib/example'
 
 export function StorefrontExample() {
   return (
-    <section id="example" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
+    <section id="example" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl text-center">
         <span className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
           Example

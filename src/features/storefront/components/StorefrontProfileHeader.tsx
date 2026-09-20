@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { Link2 } from 'lucide-react'
 import { APP_NAME } from '../../../lib/constants'
 import { initials, formatRating } from '../lib/storefront'
 import { StorefrontBadges } from './StorefrontBadges'
@@ -58,12 +57,13 @@ export function StorefrontProfileHeader({
     >
       <nav aria-label="Top navigation" className="mb-5 flex items-center justify-between">
         <Link to="/" className="flex items-center space-x-2 rounded-lg" aria-label={`${APP_NAME} home`}>
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-lg object-contain shadow-sm"
-            style={{ backgroundColor: 'var(--storefront-header-chip-bg)', color: 'var(--storefront-header-text)' }}
-          >
-            <Link2 className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <img
+            src="/storefront-logo.png"
+            alt=""
+            className="h-7 w-7 object-contain opacity-90"
+            width={28}
+            height={28}
+          />
           <span className="text-xl font-bold leading-none tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
             {APP_NAME}
           </span>

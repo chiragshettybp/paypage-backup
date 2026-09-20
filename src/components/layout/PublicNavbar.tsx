@@ -29,7 +29,7 @@ export function PublicNavbar() {
             </>
           ) : (
             <>
-              <Button variant="ghost" size="sm" onPress={() => navigate('/login')}>
+              <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onPress={() => navigate('/login')}>
                 Log in
               </Button>
               <Button variant="primary" size="sm" onPress={() => navigate('/signup')}>

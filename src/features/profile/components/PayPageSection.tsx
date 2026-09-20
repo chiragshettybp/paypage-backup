@@ -27,15 +27,16 @@ export function PayPageSection() {
     setVisible(profile?.storefront_visible ?? true)
   }, [profile?.storefront_visible])
 
-  if (!profile) return null
-
-  const saved = profile.username ?? ''
+  const saved = profile?.username ?? ''
   const normalized = username.trim().toLowerCase()
   const changed = normalized !== saved
   const availability = useUsernameAvailable(username, {
     enabled: changed,
     excludeId: user?.id,
   })
+
+  if (!profile) return null
+
   const canSave = changed && availability.status === 'available' && !updateUsername.isPending
 
   const origin = typeof window !== 'undefined' ? window.location.origin : ''

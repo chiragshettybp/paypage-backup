@@ -78,7 +78,10 @@ export function StorefrontDigitalProductCard({
           {product.title}
         </h3>
         {!compact && product.description?.trim() ? (
-          <p className="text-[10px] font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
+          <p
+            className="line-clamp-2 text-[10px] font-medium"
+            style={{ color: 'var(--storefront-secondary-text)' }}
+          >
             {product.description}
           </p>
         ) : null}

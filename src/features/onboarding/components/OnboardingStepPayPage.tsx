@@ -43,14 +43,14 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
     setLinks(parseSocialLinks(profile?.social_links))
   }, [profile?.id, profile?.username, profile?.social_links])
 
-  if (!profile) return null
-
-  const saved = profile.username ?? ''
+  const saved = profile?.username ?? ''
   const normalized = username.trim().toLowerCase()
   const changed = normalized !== saved
   const availability = useUsernameAvailable(username, { excludeId: user?.id, enabled: true })
   const usernameOk = normalized.length >= 3 && (!changed || availability.status === 'available')
   const pending = updateUsername.isPending || updateProfile.isPending
+
+  if (!profile) return null
 
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
