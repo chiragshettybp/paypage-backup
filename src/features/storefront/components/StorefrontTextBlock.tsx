@@ -1,12 +1,11 @@
 import { cn } from '../../../lib/utils'
-import type { ButtonContent, StorefrontTheme, TextContent } from '../../../lib/types'
+import type { ButtonContent, TextContent } from '../../../lib/types'
 
 interface StorefrontTextBlockProps {
   text: TextContent
-  theme: StorefrontTheme
 }
 
-export function StorefrontTextBlock({ text, theme }: StorefrontTextBlockProps) {
+export function StorefrontTextBlock({ text }: StorefrontTextBlockProps) {
   return (
     <p
       className={cn(
@@ -14,7 +13,7 @@ export function StorefrontTextBlock({ text, theme }: StorefrontTextBlockProps) {
         text.align === 'center' && 'text-center',
         text.align === 'right' && 'text-right',
       )}
-      style={{ color: theme.secondaryText }}
+      style={{ color: 'var(--storefront-secondary-text)' }}
     >
       {text.content}
     </p>
@@ -23,13 +22,12 @@ export function StorefrontTextBlock({ text, theme }: StorefrontTextBlockProps) {
 
 interface StorefrontButtonBlockProps {
   button: ButtonContent
-  theme: StorefrontTheme
 }
 
-export function StorefrontButtonBlock({ button, theme }: StorefrontButtonBlockProps) {
+export function StorefrontButtonBlock({ button }: StorefrontButtonBlockProps) {
   const className =
     'inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition-all hover:opacity-90 active:scale-95'
-  const style = { backgroundColor: theme.buttonBackground, color: theme.buttonText }
+  const style = { backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }
 
   if (!button.url) {
     return (
@@ -50,10 +48,9 @@ export function StorefrontButtonBlock({ button, theme }: StorefrontButtonBlockPr
 
 interface StorefrontTestimonialCtaProps {
   cta: TextContent
-  theme: StorefrontTheme
 }
 
-export function StorefrontTestimonialCta({ cta, theme }: StorefrontTestimonialCtaProps) {
+export function StorefrontTestimonialCta({ cta }: StorefrontTestimonialCtaProps) {
   return (
     <p
       className={cn(
@@ -62,7 +59,7 @@ export function StorefrontTestimonialCta({ cta, theme }: StorefrontTestimonialCt
         cta.align === 'center' && 'text-center',
         cta.align === 'right' && 'text-right',
       )}
-      style={{ color: theme.primaryText }}
+      style={{ color: 'var(--storefront-primary-text)' }}
     >
       {cta.content}
     </p>

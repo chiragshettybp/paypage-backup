@@ -2,14 +2,13 @@ import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { dayMonthLabel } from '../lib/storefront'
-import type { StorefrontTestimonial, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontTestimonial } from '../../../lib/types'
 
 interface TestimonialsCarouselProps {
   items: StorefrontTestimonial[]
-  theme: StorefrontTheme
 }
 
-export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps) {
+export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [showAll, setShowAll] = useState(false)
   const trackRef = useRef<HTMLUListElement>(null)
@@ -39,7 +38,6 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
             <TestimonialCard
               key={t.id}
               item={t}
-              theme={theme}
               first
               expanded={expanded.has(t.id)}
               onToggle={() => toggleExpand(t.id)}
@@ -50,7 +48,12 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
           <button
             type="button"
             onClick={() => setShowAll(false)}
-            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-gray-900 bg-white px-4 text-xs font-semibold text-gray-900 shadow-xs transition-all hover:bg-gray-900 hover:text-white"
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95"
+            style={{
+              backgroundColor: 'var(--storefront-card-bg)',
+              borderColor: 'var(--storefront-card-border)',
+              color: 'var(--storefront-primary-text)',
+            }}
           >
             Show carousel
           </button>
@@ -67,7 +70,6 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
             <TestimonialCard
               key={t.id}
               item={t}
-              theme={theme}
               first={i === 0}
               expanded={expanded.has(t.id)}
               onToggle={() => toggleExpand(t.id)}
@@ -81,7 +83,12 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
             type="button"
             aria-label="Previous testimonial"
             onClick={() => step(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200/80 bg-white text-gray-700 shadow-xs transition-all hover:bg-gray-50 active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full border shadow-xs transition-all hover:opacity-90 active:scale-95"
+            style={{
+              backgroundColor: 'var(--storefront-card-bg)',
+              borderColor: 'var(--storefront-card-border)',
+              color: 'var(--storefront-primary-text)',
+            }}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -89,7 +96,11 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
             type="button"
             aria-label="Next testimonial"
             onClick={() => step(1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-white shadow-xs transition-all hover:bg-gray-800 active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-all hover:opacity-90 active:scale-95"
+            style={{
+              backgroundColor: 'var(--storefront-button-bg)',
+              color: 'var(--storefront-button-text)',
+            }}
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -97,7 +108,12 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-gray-900 bg-white px-4 text-xs font-semibold text-gray-900 shadow-xs transition-all hover:bg-gray-900 hover:text-white active:scale-95"
+          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95"
+          style={{
+            backgroundColor: 'var(--storefront-card-bg)',
+            borderColor: 'var(--storefront-card-border)',
+            color: 'var(--storefront-primary-text)',
+          }}
         >
           <span>Show all {items.length}</span>
           <ChevronRight className="ml-1.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
@@ -109,27 +125,29 @@ export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps
 
 interface TestimonialCardProps {
   item: StorefrontTestimonial
-  theme: StorefrontTheme
   first?: boolean
   expanded: boolean
   onToggle: () => void
 }
 
-function TestimonialCard({ item, theme, first, expanded, onToggle }: TestimonialCardProps) {
+function TestimonialCard({ item, first, expanded, onToggle }: TestimonialCardProps) {
   const long = item.content.length > 150
   const bodyClamped = expanded || !long
 
   return (
     <li className={cn('flex-shrink-0', first ? 'w-[85%]' : 'w-[75%]')}>
       <article
-        className="relative flex min-h-[175px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
-        style={{ backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }}
+        className="relative flex min-h-[175px] flex-col justify-between rounded-2xl border p-4 shadow-sm"
+        style={{
+          backgroundColor: 'var(--storefront-card-bg)',
+          borderColor: 'var(--storefront-card-border)',
+        }}
       >
         <div>
           <div className="mb-2 flex items-center justify-between">
             <span
               className="select-none font-serif text-2xl font-bold leading-none"
-              style={{ color: theme.badgeText }}
+              style={{ color: 'var(--storefront-badge-text)' }}
             >
               &ldquo;
             </span>
@@ -137,33 +155,33 @@ function TestimonialCard({ item, theme, first, expanded, onToggle }: Testimonial
               <span
                 className="inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
                 style={{
-                  backgroundColor: theme.badgeBackground,
-                  borderColor: theme.badgeText,
-                  color: theme.badgeText,
+                  backgroundColor: 'var(--storefront-badge-bg)',
+                  borderColor: 'var(--storefront-badge-text)',
+                  color: 'var(--storefront-badge-text)',
                 }}
               >
                 Pinned
               </span>
             ) : (
-              <span className="whitespace-nowrap text-[10px] font-semibold" style={{ color: theme.secondaryText }}>
+              <span className="whitespace-nowrap text-[10px] font-semibold" style={{ color: 'var(--storefront-secondary-text)' }}>
                 {dayMonthLabel(item.created_at)}
               </span>
             )}
           </div>
           <p
             className={cn('text-[12.5px] font-medium leading-relaxed', bodyClamped ? '' : 'line-clamp-3')}
-            style={{ color: theme.primaryText }}
+            style={{ color: 'var(--storefront-primary-text)' }}
           >
             {item.content}
           </p>
         </div>
-        <div className="mt-3 flex items-center justify-between border-t pt-3" style={{ borderColor: theme.cardBorder }}>
+        <div className="mt-3 flex items-center justify-between border-t pt-3" style={{ borderColor: 'var(--storefront-card-border)' }}>
           <div>
-            <p className="text-xs font-bold leading-none" style={{ color: theme.primaryText }}>
+            <p className="text-xs font-bold leading-none" style={{ color: 'var(--storefront-primary-text)' }}>
               {item.customer_name}
             </p>
             {item.customer_designation ? (
-              <span className="mt-1 block text-[10px]" style={{ color: theme.secondaryText }}>
+              <span className="mt-1 block text-[10px]" style={{ color: 'var(--storefront-secondary-text)' }}>
                 {item.customer_designation}
               </span>
             ) : null}
@@ -173,7 +191,7 @@ function TestimonialCard({ item, theme, first, expanded, onToggle }: Testimonial
               type="button"
               onClick={onToggle}
               className="cursor-pointer text-[11px] font-semibold hover:underline"
-              style={{ color: theme.badgeText }}
+              style={{ color: 'var(--storefront-badge-text)' }}
             >
               {expanded ? 'Show less' : 'Read more'}
             </button>

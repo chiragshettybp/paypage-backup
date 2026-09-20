@@ -1,14 +1,8 @@
-import type { StorefrontTheme } from '../../../lib/types'
-
-interface StorefrontFooterProps {
-  theme: StorefrontTheme
-}
-
-export function StorefrontFooter({ theme }: StorefrontFooterProps) {
+export function StorefrontFooter() {
   return (
     <footer className="flex items-center justify-center pt-4 text-center">
       <div className="flex flex-col items-center space-y-1.5">
-        <span className="flex items-center space-x-1 text-[10px] font-medium" style={{ color: theme.secondaryText }}>
+        <span className="flex items-center space-x-1 text-[10px] font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
           <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path
               fillRule="evenodd"
@@ -18,9 +12,9 @@ export function StorefrontFooter({ theme }: StorefrontFooterProps) {
           </svg>
           <span>Verified &amp; Secure Payments</span>
         </span>
-        <span className="flex items-center gap-1 text-[11px] font-medium" style={{ color: theme.secondaryText }}>
+        <span className="flex items-center gap-1 text-[11px] font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
           Powered by{' '}
-          <strong className="font-bold" style={{ color: theme.primaryText }}>
+          <strong className="font-bold" style={{ color: 'var(--storefront-primary-text)' }}>
             PayPage
           </strong>
         </span>

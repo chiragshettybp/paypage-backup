@@ -1,10 +1,9 @@
-import type { StorefrontSession, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontSession } from '../../../lib/types'
 import { StorefrontSessionCard } from './StorefrontSessionCard'
 
 interface StorefrontSessionsSectionProps {
   username: string
   sessions: StorefrontSession[]
-  theme: StorefrontTheme
   rating: number | null
   interactive?: boolean
   hidden?: boolean
@@ -13,7 +12,6 @@ interface StorefrontSessionsSectionProps {
 export function StorefrontSessionsSection({
   username,
   sessions,
-  theme,
   rating,
   interactive = true,
   hidden = false,
@@ -27,7 +25,6 @@ export function StorefrontSessionsSection({
           key={session.id}
           username={username}
           session={session}
-          theme={theme}
           rating={rating}
           interactive={interactive}
         />

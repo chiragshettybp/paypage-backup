@@ -1,13 +1,12 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
-import { formatInr } from '../../../lib/format'
+import { formatInrWhole } from '../../../lib/format'
 import { formatRating } from '../lib/storefront'
-import type { StorefrontSession, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontSession } from '../../../lib/types'
 
 interface StorefrontSessionCardProps {
   username: string
   session: StorefrontSession
-  theme: StorefrontTheme
   rating: number | null
   interactive?: boolean
 }
@@ -15,7 +14,6 @@ interface StorefrontSessionCardProps {
 export function StorefrontSessionCard({
   username,
   session,
-  theme,
   rating,
   interactive = true,
 }: StorefrontSessionCardProps) {
@@ -24,11 +22,11 @@ export function StorefrontSessionCard({
 
   const card = (
     <>
-      <div className="mb-2 flex items-center justify-between text-xs font-medium" style={{ color: theme.secondaryText }}>
+      <div className="mb-2 flex items-center justify-between text-xs font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
         <span>Video meeting · {session.duration_minutes} mins</span>
         {rating != null ? (
-          <span className="flex items-center text-xs font-semibold" style={{ color: theme.primaryText }}>
-            <span className="mr-1 text-[12px]" style={{ color: theme.accent }}>
+          <span className="flex items-center text-xs font-semibold" style={{ color: 'var(--storefront-primary-text)' }}>
+            <span className="mr-1 text-[12px]" style={{ color: 'var(--storefront-accent)' }}>
               ★
             </span>
             <span>{formatRating(rating)}</span>
@@ -36,11 +34,11 @@ export function StorefrontSessionCard({
         ) : null}
       </div>
       <div className="mb-4">
-        <h2 id={titleId} className="text-base font-extrabold tracking-tight" style={{ color: theme.primaryText }}>
+        <h2 id={titleId} className="text-base font-extrabold tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
           {session.title}
         </h2>
         {session.description?.trim() ? (
-          <p className="mt-1 text-xs leading-relaxed" style={{ color: theme.secondaryText }}>
+          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--storefront-secondary-text)' }}>
             {session.description}
           </p>
         ) : null}
@@ -51,13 +49,13 @@ export function StorefrontSessionCard({
             Free
           </span>
         ) : (
-          <span className="text-base font-extrabold tracking-tight" style={{ color: theme.primaryText }}>
-            {formatInr(session.price)}
+          <span className="text-base font-extrabold tracking-tight tabular-nums" style={{ color: 'var(--storefront-primary-text)' }}>
+            {formatInrWhole(session.price)}
           </span>
         )}
         <span
           className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-transform hover:brightness-110 active:scale-95"
-          style={{ backgroundColor: theme.buttonBackground, color: theme.buttonText }}
+          style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           <svg className="h-4 w-4 fill-current" viewBox="0 0 20 20" aria-hidden="true">
             <path
@@ -73,14 +71,17 @@ export function StorefrontSessionCard({
 
   function freePillStyle() {
     return {
-      backgroundColor: theme.badgeBackground,
+      backgroundColor: 'var(--storefront-badge-bg)',
       borderColor: 'rgba(16, 185, 129, 0.35)',
-      color: theme.badgeText,
+      color: 'var(--storefront-badge-text)',
     }
   }
 
-  const classes = 'cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition-shadow hover:shadow-md'
-  const style = { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }
+  const classes = 'cursor-pointer rounded-2xl border p-4 shadow-sm transition-shadow hover:shadow-md'
+  const style = {
+    backgroundColor: 'var(--storefront-card-bg)',
+    borderColor: 'var(--storefront-card-border)',
+  }
 
   if (interactive) {
     return (

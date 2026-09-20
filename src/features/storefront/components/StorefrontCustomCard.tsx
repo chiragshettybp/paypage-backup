@@ -1,33 +1,32 @@
 import { cn } from '../../../lib/utils'
-import type { CustomCardContent, StorefrontTheme } from '../../../lib/types'
+import type { CustomCardContent } from '../../../lib/types'
 
 interface StorefrontCustomCardProps {
   card: CustomCardContent
-  theme: StorefrontTheme
 }
 
-export function StorefrontCustomCard({ card, theme }: StorefrontCustomCardProps) {
+export function StorefrontCustomCard({ card }: StorefrontCustomCardProps) {
   const { title, description, icon, linkUrl, linkLabel } = card
 
   return (
     <article
-      className="flex w-full flex-col items-center justify-between gap-4 overflow-hidden rounded-2xl border bg-white p-5 text-center shadow-sm"
-      style={{ backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }}
+      className="flex w-full flex-col items-center justify-between gap-4 overflow-hidden rounded-2xl border p-5 text-center shadow-sm"
+      style={{ backgroundColor: 'var(--storefront-card-bg)', borderColor: 'var(--storefront-card-border)' }}
     >
       <div className="flex w-full flex-col items-center gap-2">
         <span
           className="flex h-11 w-11 items-center justify-center rounded-full"
-          style={{ backgroundColor: theme.badgeBackground, color: theme.badgeText }}
+          style={{ backgroundColor: 'var(--storefront-badge-bg)', color: 'var(--storefront-badge-text)' }}
         >
           <CardIcon name={icon} />
         </span>
         {title ? (
-          <h3 className="text-base font-extrabold tracking-tight" style={{ color: theme.primaryText }}>
+          <h3 className="text-base font-extrabold tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
             {title}
           </h3>
         ) : null}
         {description ? (
-          <p className="text-xs leading-relaxed" style={{ color: theme.secondaryText }}>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--storefront-secondary-text)' }}>
             {description}
           </p>
         ) : null}
@@ -41,7 +40,7 @@ export function StorefrontCustomCard({ card, theme }: StorefrontCustomCardProps)
             'inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-95',
             !linkUrl && 'pointer-events-none opacity-80',
           )}
-          style={{ backgroundColor: theme.buttonBackground, color: theme.buttonText }}
+          style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           {linkLabel}
           <svg className="h-3 w-3 fill-current" viewBox="0 0 20 20" aria-hidden="true">

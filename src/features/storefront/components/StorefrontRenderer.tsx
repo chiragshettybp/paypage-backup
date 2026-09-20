@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { PublicStorefront, StorefrontCategoryValue, StorefrontConfig } from '../../../lib/types'
 import { resolveStorefrontConfig } from '../lib/storefront'
+import { storefrontThemeVars } from '../lib/themeVars'
 import { StorefrontProfileHeader } from './StorefrontProfileHeader'
 import { TestimonialsCarousel } from './TestimonialsCarousel'
 import { StorefrontCategoryTabs } from './StorefrontCategoryTabs'
@@ -43,6 +44,7 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
 
   const showProducts = visible('products')
   const showSessions = visible('sessions')
+  const themeStyle = useMemo(() => storefrontThemeVars(theme), [theme])
 
   const categoryFromData = resolved.components.find((c) => c.kind === 'categories')?.visible !== false
   const hasProducts = products.length > 0
@@ -50,30 +52,27 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
 
   const body = (
     <main className="flex-1 space-y-4 px-3.5 pb-12 pt-4">
-      {visible('testimonials') && testimonials.length > 0 ? <TestimonialsCarousel items={testimonials} theme={theme} /> : null}
+      {visible('testimonials') && testimonials.length > 0 ? <TestimonialsCarousel items={testimonials} /> : null}
 
       {categoryFromData && (hasProducts || hasSessions) ? (
         <StorefrontCategoryTabs
           value={activeCategory}
-          theme={theme}
           hasProducts={hasProducts}
           hasSessions={hasSessions}
           onChange={setActiveCategory}
-          interactive={interactive}
         />
       ) : null}
 
       <StorefrontProductsSection
         username={username}
         products={products}
-        theme={theme}
+        contentType={theme.contentType}
         interactive={interactive}
         hidden={!showProducts || activeCategory === 'sessions'}
       />
       <StorefrontSessionsSection
         username={username}
         sessions={sessions}
-        theme={theme}
         rating={data.stats.rating_avg}
         interactive={interactive}
         hidden={!showSessions || activeCategory === 'products'}
@@ -87,39 +86,43 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
         switch (component.kind) {
           case 'custom_card':
             if (!component.card.title && !component.card.description) return null
-            return <StorefrontCustomCard key={component.kind} card={component.card} theme={theme} />
+            return <StorefrontCustomCard key={component.kind} card={component.card} />
           case 'text':
             if (!component.text.content) return null
-            return <StorefrontTextBlock key={component.kind} text={component.text} theme={theme} />
+            return <StorefrontTextBlock key={component.kind} text={component.text} />
           case 'button':
             if (!component.button.label) return null
-            return <StorefrontButtonBlock key={component.kind} button={component.button} theme={theme} />
+            return <StorefrontButtonBlock key={component.kind} button={component.button} />
           case 'testimonial_cta':
             if (!component.cta.content) return null
-            return <StorefrontTestimonialCta key={component.kind} cta={component.cta} theme={theme} />
+            return <StorefrontTestimonialCta key={component.kind} cta={component.cta} />
           case 'faq':
             if (data.faq.length === 0) return null
-            return <StorefrontFaqAccordion key={component.kind} items={data.faq} theme={theme} />
+            return <StorefrontFaqAccordion key={component.kind} items={data.faq} />
           default:
             return null
         }
       })}
 
-      {visible('footer') ? <StorefrontFooter theme={theme} /> : null}
+      {visible('footer') ? <StorefrontFooter /> : null}
     </main>
   )
 
   return (
     <div
       className="flex min-h-screen w-full flex-col overflow-x-hidden"
-      style={{ backgroundColor: theme.pageBackground, fontFamily: theme.fontFamily, color: theme.primaryText }}
+      style={{
+        ...themeStyle,
+        backgroundColor: 'var(--storefront-page-bg)',
+        fontFamily: 'var(--storefront-font)',
+        color: 'var(--storefront-primary-text)',
+      }}
     >
       {showHeader ? (
         <StorefrontProfileHeader
           profile={profile}
           stats={data.stats}
           badges={badgeItems}
-          theme={theme}
           interactive={interactive}
           showProfile={showProfile}
           showStats={showStats}

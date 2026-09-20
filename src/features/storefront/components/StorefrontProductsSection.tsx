@@ -4,7 +4,7 @@ import { StorefrontDigitalProductCard } from './StorefrontDigitalProductCard'
 interface StorefrontProductsSectionProps {
   username: string
   products: StorefrontProduct[]
-  theme: StorefrontTheme
+  contentType: StorefrontTheme['contentType']
   interactive?: boolean
   hidden?: boolean
 }
@@ -12,24 +12,28 @@ interface StorefrontProductsSectionProps {
 export function StorefrontProductsSection({
   username,
   products,
-  theme,
+  contentType,
   interactive = true,
   hidden = false,
 }: StorefrontProductsSectionProps) {
   if (hidden || products.length === 0) return null
 
-  const gridMode = theme.contentType === 'grid'
+  const gridMode = contentType === 'grid'
 
   return (
     <section className="pt-2" data-purpose="digital-products-section">
       <div className="mb-2.5 flex items-center justify-between px-0.5">
         <div className="flex items-center space-x-1.5">
-          <h2 className="text-sm font-bold tracking-tight" style={{ color: theme.primaryText }}>
+          <h2 className="text-sm font-bold tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
             Digital Products
           </h2>
           <span
             className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold"
-            style={{ backgroundColor: theme.badgeBackground, borderColor: theme.badgeText, color: theme.badgeText }}
+            style={{
+              backgroundColor: 'var(--storefront-badge-bg)',
+              borderColor: 'var(--storefront-badge-text)',
+              color: 'var(--storefront-badge-text)',
+            }}
           >
             {products.length} available
           </span>
@@ -42,7 +46,6 @@ export function StorefrontProductsSection({
               key={product.id}
               username={username}
               product={product}
-              theme={theme}
               interactive={interactive}
               compact
             />
@@ -55,7 +58,6 @@ export function StorefrontProductsSection({
               key={product.id}
               username={username}
               product={product}
-              theme={theme}
               interactive={interactive}
             />
           ))}

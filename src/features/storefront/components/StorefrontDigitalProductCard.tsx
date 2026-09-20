@@ -1,14 +1,13 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText } from 'lucide-react'
-import { formatInr } from '../../../lib/format'
+import { formatInrWhole } from '../../../lib/format'
 import { productGradient } from '../lib/storefront'
-import type { StorefrontProduct, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontProduct } from '../../../lib/types'
 
 interface StorefrontDigitalProductCardProps {
   username: string
   product: StorefrontProduct
-  theme: StorefrontTheme
   interactive?: boolean
   compact?: boolean
 }
@@ -16,7 +15,6 @@ interface StorefrontDigitalProductCardProps {
 export function StorefrontDigitalProductCard({
   username,
   product,
-  theme,
   interactive = true,
   compact = false,
 }: StorefrontDigitalProductCardProps) {
@@ -61,26 +59,29 @@ export function StorefrontDigitalProductCard({
         <h3
           id={titleId}
           className={compact ? 'mb-1 line-clamp-2 text-xs font-bold leading-snug' : 'mb-1 line-clamp-2 text-[13px] font-bold leading-snug'}
-          style={{ color: theme.primaryText }}
+          style={{ color: 'var(--storefront-primary-text)' }}
         >
           {product.title}
         </h3>
         {!compact && product.description?.trim() ? (
-          <p className="text-[10px] font-medium" style={{ color: theme.secondaryText }}>
+          <p className="text-[10px] font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
             {product.description}
           </p>
         ) : null}
       </div>
       <div
         className={compact ? 'mt-2 flex items-center justify-between border-t pt-2' : 'mt-2.5 flex items-center justify-between border-t pt-2.5'}
-        style={{ borderColor: theme.cardBorder }}
+        style={{ borderColor: 'var(--storefront-card-border)' }}
       >
-        <span className={compact ? 'text-xs font-extrabold' : 'text-sm font-extrabold'} style={{ color: theme.primaryText }}>
-          {formatInr(product.price)}
+        <span
+          className={compact ? 'text-xs font-extrabold tabular-nums' : 'text-sm font-extrabold tabular-nums'}
+          style={{ color: 'var(--storefront-primary-text)' }}
+        >
+          {formatInrWhole(product.price)}
         </span>
         <span
           className="flex items-center space-x-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-transform active:scale-95"
-          style={{ backgroundColor: theme.buttonBackground, color: theme.buttonText }}
+          style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           <span>Get</span>
           <svg className="h-2.5 w-2.5 fill-current" viewBox="0 0 20 20" aria-hidden="true">
@@ -96,9 +97,12 @@ export function StorefrontDigitalProductCard({
   )
 
   const classes = compact
-    ? 'flex w-auto cursor-pointer flex-col justify-between rounded-2xl border bg-white p-2.5 shadow-xs transition-shadow hover:shadow-md'
-    : 'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md'
-  const style = { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }
+    ? 'flex w-auto cursor-pointer flex-col justify-between rounded-2xl border p-2.5 shadow-xs transition-shadow hover:shadow-md'
+    : 'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border p-3.5 shadow-sm transition-shadow hover:shadow-md'
+  const style = {
+    backgroundColor: 'var(--storefront-card-bg)',
+    borderColor: 'var(--storefront-card-border)',
+  }
 
   if (interactive) {
     return (

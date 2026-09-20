@@ -1,8 +1,7 @@
-import type { StorefrontBadgeConfig, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontBadgeConfig } from '../../../lib/types'
 
 interface StorefrontBadgesProps {
   badges: StorefrontBadgeConfig[]
-  theme: StorefrontTheme
 }
 
 const ICON_COLOR: Record<StorefrontBadgeConfig['kind'], string> = {
@@ -13,7 +12,7 @@ const ICON_COLOR: Record<StorefrontBadgeConfig['kind'], string> = {
 
 const MAX_VISIBLE = 4
 
-export function StorefrontBadges({ badges, theme }: StorefrontBadgesProps) {
+export function StorefrontBadges({ badges }: StorefrontBadgesProps) {
   const shown = badges.slice(0, MAX_VISIBLE)
   const overflow = Math.max(0, badges.length - MAX_VISIBLE)
 
@@ -25,10 +24,13 @@ export function StorefrontBadges({ badges, theme }: StorefrontBadgesProps) {
         <span
           key={`${badge.label}-${badge.icon}`}
           className="flex h-6 flex-shrink-0 items-center space-x-1 rounded-full border px-2.5 shadow-xs backdrop-blur-sm"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)', borderColor: 'rgba(255, 255, 255, 0.2)' }}
+          style={{
+            backgroundColor: 'var(--storefront-header-chip-bg)',
+            borderColor: 'var(--storefront-header-chip-border)',
+          }}
         >
           <BadgeIcon name={badge.icon} kind={badge.kind} />
-          <span style={{ color: theme.headerText }} className="whitespace-nowrap text-[10px] font-medium">
+          <span style={{ color: 'var(--storefront-header-text)' }} className="whitespace-nowrap text-[10px] font-medium">
             {badge.label}
           </span>
         </span>
@@ -36,7 +38,7 @@ export function StorefrontBadges({ badges, theme }: StorefrontBadgesProps) {
       {overflow > 0 ? (
         <span
           className="cursor-pointer whitespace-nowrap pl-1 text-xs font-semibold hover:underline"
-          style={{ color: theme.headerText }}
+          style={{ color: 'var(--storefront-header-text)' }}
         >
           +{overflow} more
         </span>

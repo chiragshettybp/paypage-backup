@@ -1,23 +1,14 @@
 import { cn } from '../../../lib/utils'
-import type { StorefrontCategoryValue, StorefrontTheme } from '../../../lib/types'
+import type { StorefrontCategoryValue } from '../../../lib/types'
 
 interface StorefrontCategoryTabsProps {
   value: StorefrontCategoryValue
-  theme: StorefrontTheme
   hasProducts: boolean
   hasSessions: boolean
   onChange: (value: StorefrontCategoryValue) => void
-  interactive?: boolean
 }
 
-export function StorefrontCategoryTabs({
-  value,
-  theme,
-  hasProducts,
-  hasSessions,
-  onChange,
-  interactive = true,
-}: StorefrontCategoryTabsProps) {
+export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChange }: StorefrontCategoryTabsProps) {
   const tabs: Array<{ value: StorefrontCategoryValue; label: string }> = [{ value: 'all', label: 'All' }]
   if (hasSessions) tabs.push({ value: 'sessions', label: '1:1 Call' })
   if (hasProducts) tabs.push({ value: 'products', label: 'Digital Products' })
@@ -29,25 +20,31 @@ export function StorefrontCategoryTabs({
           const active = tab.value === value
           const className = cn(
             'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold outline-none transition-all active:scale-95',
-            active
-              ? 'text-white shadow-sm'
-              : 'border font-medium',
+            active ? 'shadow-sm' : 'border font-medium',
           )
           const style = active
-            ? { backgroundColor: theme.tabActiveBackground, color: theme.tabActiveText }
-            : { backgroundColor: theme.tabInactiveBackground, borderColor: theme.tabInactiveText, color: theme.primaryText }
+            ? {
+                backgroundColor: 'var(--storefront-tab-active-bg)',
+                color: 'var(--storefront-tab-active-text)',
+                borderColor: 'var(--storefront-tab-active-bg)',
+              }
+            : {
+                backgroundColor: 'var(--storefront-tab-inactive-bg)',
+                borderColor: 'var(--storefront-tab-inactive-text)',
+                color: 'var(--storefront-primary-text)',
+              }
           const props = active ? { 'aria-current': 'page' as const } : {}
-          if (interactive) {
-            return (
-              <button key={tab.value} type="button" className={className} style={style} onClick={() => onChange(tab.value)} {...props}>
-                {tab.label}
-              </button>
-            )
-          }
           return (
-            <span key={tab.value} className={className} style={style} {...props}>
+            <button
+              key={tab.value}
+              type="button"
+              className={className}
+              style={style}
+              onClick={() => onChange(tab.value)}
+              {...props}
+            >
               {tab.label}
-            </span>
+            </button>
           )
         })}
       </div>
