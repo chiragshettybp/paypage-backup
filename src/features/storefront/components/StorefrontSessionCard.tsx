@@ -22,10 +22,10 @@ export function StorefrontSessionCard({
 
   const card = (
     <>
-      <div className="mb-2 flex items-center justify-between text-xs font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
-        <span>Video meeting · {session.duration_minutes} mins</span>
+      <div className="mb-2.5 flex items-center justify-between gap-3 text-xs font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
+        <span className="truncate">Video meeting · {session.duration_minutes} mins</span>
         {rating != null ? (
-          <span className="flex items-center text-xs font-semibold" style={{ color: 'var(--storefront-primary-text)' }}>
+          <span className="flex flex-shrink-0 items-center text-xs font-semibold" style={{ color: 'var(--storefront-primary-text)' }}>
             <span className="mr-1 text-[12px]" style={{ color: 'var(--storefront-accent)' }}>
               ★
             </span>
@@ -38,7 +38,7 @@ export function StorefrontSessionCard({
           {session.title}
         </h2>
         {session.description?.trim() ? (
-          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--storefront-secondary-text)' }}>
+          <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--storefront-secondary-text)' }}>
             {session.description}
           </p>
         ) : null}

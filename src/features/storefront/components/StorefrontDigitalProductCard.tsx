@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { formatInrWhole } from '../../../lib/format'
@@ -19,6 +19,8 @@ export function StorefrontDigitalProductCard({
   compact = false,
 }: StorefrontDigitalProductCardProps) {
   const titleId = useId()
+  const [imgBroken, setImgBroken] = useState(false)
+  const usesGradient = !product.thumbnail_url || imgBroken
 
   const card = (
     <>
@@ -29,11 +31,9 @@ export function StorefrontDigitalProductCard({
               ? 'relative mb-2 h-16 w-full overflow-hidden rounded-lg shadow-xs'
               : 'relative mb-2.5 h-24 w-full overflow-hidden rounded-xl shadow-xs'
           }
-          style={product.thumbnail_url ? undefined : { backgroundImage: productGradient(product.id) }}
+          style={usesGradient ? { backgroundImage: productGradient(product.id) } : undefined}
         >
-          {product.thumbnail_url ? (
-            <img src={product.thumbnail_url} alt="" loading="lazy" className="size-full object-cover" />
-          ) : (
+          {usesGradient ? (
             <>
               <div className="absolute inset-0 flex flex-col justify-between p-2 text-white">
                 {compact ? (
@@ -54,6 +54,14 @@ export function StorefrontDigitalProductCard({
                 )}
               </div>
             </>
+          ) : (
+            <img
+              src={product.thumbnail_url ?? undefined}
+              alt=""
+              loading="lazy"
+              onError={() => setImgBroken(true)}
+              className="size-full object-cover"
+            />
           )}
         </div>
         <h3

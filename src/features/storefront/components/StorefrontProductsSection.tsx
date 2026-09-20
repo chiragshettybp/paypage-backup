@@ -52,15 +52,17 @@ export function StorefrontProductsSection({
           ))}
         </ul>
       ) : (
-        <div className="no-scrollbar -mx-3.5 flex gap-3 overflow-x-auto px-3.5 pb-2">
-          {products.map((product) => (
-            <StorefrontDigitalProductCard
-              key={product.id}
-              username={username}
-              product={product}
-              interactive={interactive}
-            />
-          ))}
+        <div className="no-scrollbar min-w-0 overflow-x-auto">
+          <ul className="flex w-max gap-3 pb-2" aria-label="Digital products">
+            {products.map((product) => (
+              <StorefrontDigitalProductCard
+                key={product.id}
+                username={username}
+                product={product}
+                interactive={interactive}
+              />
+            ))}
+          </ul>
         </div>
       )}
     </section>

@@ -38,7 +38,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
             <TestimonialCard
               key={t.id}
               item={t}
-              first
+              fullWidth
               expanded={expanded.has(t.id)}
               onToggle={() => toggleExpand(t.id)}
             />
@@ -126,18 +126,19 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
 interface TestimonialCardProps {
   item: StorefrontTestimonial
   first?: boolean
+  fullWidth?: boolean
   expanded: boolean
   onToggle: () => void
 }
 
-function TestimonialCard({ item, first, expanded, onToggle }: TestimonialCardProps) {
+function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: TestimonialCardProps) {
   const long = item.content.length > 150
   const bodyClamped = expanded || !long
 
   return (
-    <li className={cn('flex-shrink-0', first ? 'w-[85%]' : 'w-[75%]')}>
+    <li className={cn('flex-shrink-0 min-w-0', fullWidth ? 'w-full' : first ? 'w-[85%]' : 'w-[75%]')}>
       <article
-        className="relative flex min-h-[175px] flex-col justify-between rounded-2xl border p-4 shadow-sm"
+        className="relative flex h-full min-h-[175px] flex-col justify-between rounded-2xl border p-4 shadow-sm"
         style={{
           backgroundColor: 'var(--storefront-card-bg)',
           borderColor: 'var(--storefront-card-border)',
