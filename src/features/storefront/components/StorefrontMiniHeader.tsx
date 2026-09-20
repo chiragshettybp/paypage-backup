@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import type { StorefrontProfile } from '../../../lib/types'
@@ -18,16 +19,20 @@ export function BackToStorefront({ username }: { username: string }) {
 export function StorefrontMiniHeader({
   profile,
   username,
+  accent,
 }: {
   profile: StorefrontProfile
   username: string
+  accent: string
 }) {
+  const themeStyle = { '--mini-accent': accent } as CSSProperties
   return (
     <div className="flex items-center gap-3">
       <Link
         to={`/@${username}`}
         aria-label={`${profile.name}’s PayPage`}
-        className="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-accent text-sm font-semibold text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+        style={{ backgroundColor: accent }}
+        className="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border text-sm font-semibold text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
       >
         {profile.avatar_url ? (
           <img src={profile.avatar_url} alt="" className="size-full object-cover" />
@@ -38,7 +43,8 @@ export function StorefrontMiniHeader({
       <div className="min-w-0">
         <Link
           to={`/@${username}`}
-          className="block truncate text-sm font-semibold text-foreground hover:text-accent"
+          style={themeStyle}
+          className="block truncate text-sm font-semibold text-foreground transition hover:text-[var(--mini-accent)]"
         >
           {profile.name}
         </Link>

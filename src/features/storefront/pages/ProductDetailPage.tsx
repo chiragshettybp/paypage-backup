@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { PackageOpen } from 'lucide-react'
-import { Amount } from '../../../components/ui/Amount'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
+import { formatInrWhole } from '../../../lib/format'
 import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
@@ -11,6 +11,7 @@ import { BackToStorefront, StorefrontMiniHeader } from '../components/Storefront
 import { usePublicProduct } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
+import { storefrontThemeVars } from '../lib/themeVars'
 import { isUUID } from '../../../lib/validators'
 import { useAuth } from '../../../hooks/useAuth'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
@@ -80,10 +81,14 @@ export function ProductDetailPage() {
 
   return (
     <StorefrontTheme accentColor={config.accentColor}>
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+      <div
+        style={{ ...storefrontThemeVars(config.theme), background: 'var(--storefront-page-bg)' }}
+        className="min-h-screen"
+      >
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
         <BackToStorefront username={username} />
         <div className="mt-4">
-          <StorefrontMiniHeader profile={profile} username={username} />
+          <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
         </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
@@ -108,7 +113,9 @@ export function ProductDetailPage() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {product.title}
               </h1>
-              <Amount value={product.price} className="text-xl font-semibold" />
+              <span className="text-xl font-semibold tabular-nums text-foreground">
+                {formatInrWhole(product.price)}
+              </span>
             </div>
 
             {product.description?.trim() ? (
@@ -140,6 +147,7 @@ export function ProductDetailPage() {
               )}
             </div>
           </div>
+        </div>
         </div>
       </div>
     </StorefrontTheme>

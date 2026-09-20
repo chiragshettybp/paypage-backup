@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { CalendarClock, Clock } from 'lucide-react'
-import { Amount } from '../../../components/ui/Amount'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
+import { formatInrWhole } from '../../../lib/format'
 import { SlotPicker } from '../components/SlotPicker'
 import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
@@ -13,6 +13,7 @@ import { BackToStorefront, StorefrontMiniHeader } from '../components/Storefront
 import { usePublicSession, usePublicSlots } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
+import { storefrontThemeVars } from '../lib/themeVars'
 import { isUUID } from '../../../lib/validators'
 import { useAuth } from '../../../hooks/useAuth'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
@@ -95,10 +96,14 @@ export function SessionDetailPage() {
 
   return (
     <StorefrontTheme accentColor={config.accentColor}>
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+      <div
+        style={{ ...storefrontThemeVars(config.theme), background: 'var(--storefront-page-bg)' }}
+        className="min-h-screen"
+      >
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
         <BackToStorefront username={username} />
         <div className="mt-4">
-          <StorefrontMiniHeader profile={profile} username={username} />
+          <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
         </div>
 
         <div className="mt-6 space-y-6">
@@ -111,7 +116,9 @@ export function SessionDetailPage() {
                 <Clock className="size-4" aria-hidden="true" />
                 {session.duration_minutes} minutes
               </span>
-              <Amount value={session.price} className="text-base font-semibold" />
+              <span className="text-base font-semibold tabular-nums text-foreground">
+                {formatInrWhole(session.price)}
+              </span>
             </div>
           </div>
 
@@ -157,6 +164,7 @@ export function SessionDetailPage() {
               </p>
             )}
           </div>
+        </div>
         </div>
       </div>
     </StorefrontTheme>
