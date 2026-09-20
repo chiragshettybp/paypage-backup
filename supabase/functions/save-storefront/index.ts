@@ -75,7 +75,9 @@ const THEME_FALLBACK: Record<string, string> = {
   contentType: 'products',
 }
 
-const COLOR_THEME_KEYS = Object.keys(THEME_FALLBACK).filter((key) => key !== 'fontFamily')
+const COLOR_THEME_KEYS = Object.keys(THEME_FALLBACK).filter(
+  (key) => key !== 'fontFamily' && key !== 'contentType',
+)
 
 interface StoredComponent {
   kind: string
