@@ -7,6 +7,7 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { PageSkeleton } from '../../../components/ui/LoadingState'
 import { StatusPill } from '../../../components/ui/StatusPill'
+import { MerchTagChips } from '../../../components/ui/MerchTagChips'
 import { formatDateTime } from '../../../lib/format'
 import { ProductForm } from '../components/ProductForm'
 import { ProductStatusActions } from '../components/ProductStatusActions'
@@ -79,6 +80,7 @@ export function ProductEditPage() {
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <StatusPill tone={meta.tone} label={meta.label} />
+            <MerchTagChips isFeatured={product.is_featured} isBestseller={product.is_bestseller} />
             <span className="text-xs text-muted">
               Created {formatDateTime(product.created_at)} · Updated {formatDateTime(product.updated_at)}
             </span>

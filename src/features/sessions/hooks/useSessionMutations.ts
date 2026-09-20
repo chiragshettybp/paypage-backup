@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { toast } from '@heroui/react'
 import { useAuth } from '../../../hooks/useAuth'
+import { errorMessage } from '../../../lib/validators'
 import { queryKeys } from '../../../lib/queryClient'
 import {
   cancelSlot,
@@ -11,8 +13,10 @@ import {
   fetchMySessions,
   fetchSession,
   fetchSessionSlots,
+  onlyTagPatch,
   updateSession,
   updateSlot,
+  type TagToggleInput,
 } from '../../../lib/api'
 import type { Session, SessionSlot, SessionStatus, SlotStatus } from '../../../lib/types'
 import { toSessionPayload, type SessionFormValues } from '../lib/sessionForm'
@@ -123,6 +127,43 @@ export function useSessionStatus() {
     },
     onSuccess: (data: Session) => {
       client.setQueryData(queryKeys.session(data.id, userId), data)
+      invalidateSessionRelated(client, data.id)
+    },
+  })
+}
+
+/**
+ * Marks or unmarks a session as Featured / Bestseller. Updates are optimistic
+ * (list + single-item cache flip instantly); failures invalidate so the rows
+ * resync with the DB. Only the whitelisted tag flags can ever be written.
+ */
+export function useSessionTags() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async ({ item, tag, on }: TagToggleInput<Session>) => {
+      requireUserId(userId)
+      return updateSession(item.id, onlyTagPatch({ [tag]: on }) as Partial<Session>)
+    },
+    onMutate: async ({ item, tag, on }: TagToggleInput<Session>) => {
+      await client.cancelQueries({ queryKey: ['sessions'] })
+      await client.cancelQueries({ queryKey: ['session', item.id] })
+      client.setQueriesData({ queryKey: ['sessions'] }, (previous?: Session[] | null) =>
+        previous == null
+          ? previous
+          : previous.map((session) => (session.id === item.id ? { ...session, [tag]: on } : session)),
+      )
+      client.setQueryData(queryKeys.session(item.id, userId), { ...item, [tag]: on })
+      return { ...item, [tag]: on }
+    },
+    onError: (error: unknown, { item }: TagToggleInput<Session>) => {
+      invalidateSessionRelated(client, item.id)
+      toast.danger(errorMessage(error))
+    },
+    onSuccess: (data: Session, { tag, on }: TagToggleInput<Session>) => {
+      client.setQueryData(queryKeys.session(data.id, userId), { ...data, [tag]: on })
       invalidateSessionRelated(client, data.id)
     },
   })

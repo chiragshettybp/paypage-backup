@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { formatInrWhole } from '../../../lib/format'
 import { formatRating } from '../lib/storefront'
 import type { StorefrontSession } from '../../../lib/types'
+import { StorefrontMerchBadges } from './StorefrontMerchBadges'
 
 interface StorefrontSessionCardProps {
   username: string
@@ -61,21 +62,27 @@ export function StorefrontSessionCard({
         className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5"
         style={{ borderColor: 'var(--storefront-card-border)' }}
       >
-        {free ? (
-          <span
-            className="inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
-            style={freePillStyle()}
-          >
-            Free
-          </span>
-        ) : (
-          <span
-            className="text-lg font-extrabold tracking-tight tabular-nums"
-            style={{ color: 'var(--storefront-primary-text)' }}
-          >
-            {formatInrWhole(session.price)}
-          </span>
-        )}
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <StorefrontMerchBadges
+            featured={session.is_featured}
+            bestseller={session.is_bestseller}
+          />
+          {free ? (
+            <span
+              className="inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+              style={freePillStyle()}
+            >
+              Free
+            </span>
+          ) : (
+            <span
+              className="text-lg font-extrabold tracking-tight tabular-nums"
+              style={{ color: 'var(--storefront-primary-text)' }}
+            >
+              {formatInrWhole(session.price)}
+            </span>
+          )}
+        </span>
         <span
           className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold shadow-xs transition hover:brightness-110 active:scale-95"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}

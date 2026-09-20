@@ -15,7 +15,7 @@ export function normalizeHex(value: string): string | null {
  * based on relative luminance so scoped per-creator accents stay legible.
  */
 export function readableForeground(hex: string): '#0b0b0f' | '#ffffff' {
-  const normalized = normalizeHex(hex) ?? '#6366f1'
+  const normalized = normalizeHex(hex) ?? '#fef004'
   const channel = (start: number) => {
     const c = parseInt(normalized.slice(start, start + 2), 16) / 255
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)

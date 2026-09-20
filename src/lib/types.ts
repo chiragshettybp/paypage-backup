@@ -205,6 +205,9 @@ export interface StorefrontProduct {
   price: number
   thumbnail_url: string | null
   status: ProductStatus
+  is_featured: boolean
+  is_bestseller: boolean
+  created_at: string
 }
 
 export interface StorefrontSession {
@@ -215,6 +218,9 @@ export interface StorefrontSession {
   duration_minutes: number
   price: number
   status: SessionStatus
+  is_featured: boolean
+  is_bestseller: boolean
+  created_at: string
 }
 
 export interface PublicStorefront {
@@ -283,6 +289,8 @@ export interface Product {
   thumbnail_url: string | null
   file_path: string | null
   status: ProductStatus
+  is_featured: boolean
+  is_bestseller: boolean
   created_at: string
   updated_at: string
 }
@@ -295,6 +303,8 @@ export interface Session {
   duration_minutes: number
   price: number
   status: SessionStatus
+  is_featured: boolean
+  is_bestseller: boolean
   created_at: string
   updated_at: string
 }

@@ -10,8 +10,10 @@ import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
 import { BackToStorefront, StorefrontMiniHeader } from '../components/StorefrontMiniHeader'
+import { StorefrontMerchBadges } from '../components/StorefrontMerchBadges'
 import { usePublicSession, usePublicSlots } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
+import { usePublicStorefrontRealtime } from '../hooks/useStorefrontRealtime'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 import { storefrontThemeVars } from '../lib/themeVars'
 import { isUUID } from '../../../lib/validators'
@@ -28,6 +30,7 @@ export function SessionDetailPage() {
 
   const header = useStorefrontHeader(username)
   const creatorId = header.data?.profile.id ?? null
+  usePublicStorefrontRealtime(username, creatorId)
   const sessionQuery = usePublicSession(creatorId, sessionId)
   const session = sessionQuery.data
   const slotsQuery = usePublicSlots(session?.id ?? null)
@@ -108,6 +111,7 @@ export function SessionDetailPage() {
 
         <div className="mt-6 space-y-6">
           <div className="space-y-3">
+            <StorefrontMerchBadges featured={session.is_featured} bestseller={session.is_bestseller} />
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {session.title}
             </h1>

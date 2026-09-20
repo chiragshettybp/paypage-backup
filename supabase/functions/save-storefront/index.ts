@@ -36,7 +36,7 @@ const STOREFRONT_LIMITS = {
 } as const
 
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/
-const DEFAULT_ACCENT = '#7c3aed'
+const DEFAULT_ACCENT = '#fef004'
 
 const COMPONENT_KINDS = new Set([
   'profile',
@@ -65,8 +65,8 @@ const THEME_FALLBACK: Record<string, string> = {
   buttonText: '#ffffff',
   cardBackground: '#ffffff',
   cardBorder: '#f3f4f6',
-  badgeBackground: '#eef2ff',
-  badgeText: '#434ce8',
+  badgeBackground: '#fef004',
+  badgeText: '#0b0b0f',
   tabActiveBackground: '#161616',
   tabActiveText: '#ffffff',
   tabInactiveBackground: '#ece6d9',
@@ -142,12 +142,12 @@ function isOwnStorefrontImage(url: string, ownerId: string): boolean {
 
 function hexColor(v: unknown, key: string, errors: string[]): string {
   if (typeof v !== 'string' || !v.trim()) {
-    if (v !== undefined) errors.push(`${key} must be a hex color like #5b6ee1`)
+    if (v !== undefined) errors.push(`${key} must be a hex color like #fef004`)
     return THEME_FALLBACK[key] ?? ''
   }
   const cleaned = v.trim().slice(0, 7)
   if (!ACCENT_COLOR_RE.test(cleaned)) {
-    errors.push(`${key} must be a hex color like #5b6ee1`)
+    errors.push(`${key} must be a hex color like #fef004`)
     return THEME_FALLBACK[key] ?? ''
   }
   return cleaned
@@ -300,7 +300,7 @@ function normalizeAndValidate(
     typeof input.accentColor === 'string' && input.accentColor.trim()
       ? input.accentColor.trim().slice(0, 7)
       : DEFAULT_ACCENT
-  if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('accentColor must be a hex color like #7c3aed')
+  if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('accentColor must be a hex color like #fef004')
   const showProducts = boolFrom(input.showProducts, 'showProducts', errors)
   const showSessions = boolFrom(input.showSessions, 'showSessions', errors)
   const showTestimonials = boolFrom(input.showTestimonials, 'showTestimonials', errors)

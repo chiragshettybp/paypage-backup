@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { toast } from '@heroui/react'
 import { useAuth } from '../../../hooks/useAuth'
+import { errorMessage } from '../../../lib/validators'
 import { queryKeys } from '../../../lib/queryClient'
 import {
   countPaidOrdersForProduct,
@@ -7,11 +9,13 @@ import {
   deleteProduct,
   fetchMyProducts,
   fetchProduct,
+  onlyTagPatch,
   removePublicUrlObject,
   removeStorageObject,
   updateProduct,
   uploadProductFile,
   uploadPublicFile,
+  type TagToggleInput,
 } from '../../../lib/api'
 import { STORAGE_BUCKETS } from '../../../lib/constants'
 import type { Product, ProductStatus } from '../../../lib/types'
@@ -159,6 +163,44 @@ export function useProductStatus() {
     },
     onSuccess: (data: Product) => {
       client.setQueryData(queryKeys.product(data.id, userId), data)
+      invalidateProductRelated(client, data.id)
+    },
+  })
+}
+
+/**
+ * Marks or unmarks a digital product as Featured / Bestseller. Updates are
+ * optimistic (list + single-item cache flip instantly); failures invalidate
+ * the cached rows so they resync with the DB. Only the whitelisted tag flags
+ * can ever be written.
+ */
+export function useProductTags() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  const userId = user?.id ?? null
+
+  return useMutation({
+    mutationFn: async ({ item, tag, on }: TagToggleInput<Product>) => {
+      requireUserId(userId)
+      return updateProduct(item.id, onlyTagPatch({ [tag]: on }) as Partial<Product>)
+    },
+    onMutate: async ({ item, tag, on }: TagToggleInput<Product>) => {
+      await client.cancelQueries({ queryKey: ['products'] })
+      await client.cancelQueries({ queryKey: ['product', item.id] })
+      client.setQueriesData({ queryKey: ['products'] }, (previous?: Product[] | null) =>
+        previous == null
+          ? previous
+          : previous.map((product) => (product.id === item.id ? { ...product, [tag]: on } : product)),
+      )
+      client.setQueryData(queryKeys.product(item.id, userId), { ...item, [tag]: on })
+      return { ...item, [tag]: on }
+    },
+    onError: (error: unknown, { item }: TagToggleInput<Product>) => {
+      invalidateProductRelated(client, item.id)
+      toast.danger(errorMessage(error))
+    },
+    onSuccess: (data: Product, { tag, on }: TagToggleInput<Product>) => {
+      client.setQueryData(queryKeys.product(data.id, userId), { ...data, [tag]: on })
       invalidateProductRelated(client, data.id)
     },
   })

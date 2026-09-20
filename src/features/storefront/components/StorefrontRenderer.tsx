@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { PublicStorefront, StorefrontCategoryValue, StorefrontConfig } from '../../../lib/types'
 import { resolveStorefrontConfig } from '../lib/storefront'
 import { storefrontThemeVars } from '../lib/themeVars'
+import { sortStorefrontProducts, sortStorefrontSessions } from '../lib/sort'
 import { StorefrontProfileHeader } from './StorefrontProfileHeader'
 import { TestimonialsCarousel } from './TestimonialsCarousel'
 import { StorefrontCategoryTabs } from './StorefrontCategoryTabs'
@@ -50,6 +51,9 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
   const hasProducts = products.length > 0
   const hasSessions = sessions.length > 0
 
+  const sortedProducts = useMemo(() => sortStorefrontProducts(products), [products])
+  const sortedSessions = useMemo(() => sortStorefrontSessions(sessions), [sessions])
+
   const body = (
     <main className="flex-1 space-y-4 px-5 pb-14 pt-4">
       {visible('testimonials') && testimonials.length > 0 ? <TestimonialsCarousel items={testimonials} /> : null}
@@ -65,14 +69,14 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
 
       <StorefrontProductsSection
         username={username}
-        products={products}
+        products={sortedProducts}
         contentType={theme.contentType}
         interactive={interactive}
         hidden={!showProducts || activeCategory === 'sessions'}
       />
       <StorefrontSessionsSection
         username={username}
-        sessions={sessions}
+        sessions={sortedSessions}
         rating={data.stats.rating_avg}
         interactive={interactive}
         hidden={!showSessions || activeCategory === 'products'}

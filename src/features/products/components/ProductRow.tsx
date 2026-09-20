@@ -2,13 +2,16 @@ import { Link } from 'react-router-dom'
 import { FileText, ImageOff } from 'lucide-react'
 import { Amount } from '../../../components/ui/Amount'
 import { StatusPill } from '../../../components/ui/StatusPill'
+import { MerchTagButton } from '../../../components/ui/MerchTagButton'
 import { timeAgo } from '../../../lib/format'
 import type { Product } from '../../../lib/types'
 import { PRODUCT_STATUS_META } from '../lib/productForm'
 import { ProductStatusActions } from './ProductStatusActions'
+import { useProductTags } from '../hooks/useProductMutations'
 
 export function ProductRow({ product }: { product: Product }) {
   const meta = PRODUCT_STATUS_META[product.status]
+  const tags = useProductTags()
 
   return (
     <li className="flex items-center gap-3 px-3 py-3 sm:px-4">
@@ -47,6 +50,24 @@ export function ProductRow({ product }: { product: Product }) {
           </span>
           <span aria-hidden="true">·</span>
           <span>Updated {timeAgo(product.updated_at)}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <MerchTagButton
+            tag="is_featured"
+            active={product.is_featured}
+            pending={tags.isPending}
+            onToggle={() =>
+              tags.mutate({ item: product, tag: 'is_featured', on: !product.is_featured })
+            }
+          />
+          <MerchTagButton
+            tag="is_bestseller"
+            active={product.is_bestseller}
+            pending={tags.isPending}
+            onToggle={() =>
+              tags.mutate({ item: product, tag: 'is_bestseller', on: !product.is_bestseller })
+            }
+          />
         </div>
       </div>
 

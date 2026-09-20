@@ -7,6 +7,7 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { PageSkeleton } from '../../../components/ui/LoadingState'
 import { StatusPill } from '../../../components/ui/StatusPill'
+import { MerchTagChips } from '../../../components/ui/MerchTagChips'
 import { SESSION_STATUS_META, sessionToFormValues, type SessionFormValues } from '../lib/sessionForm'
 import { SessionForm } from '../components/SessionForm'
 import { SessionStatusActions } from '../components/SessionStatusActions'
@@ -78,6 +79,7 @@ export function SessionEditPage() {
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <StatusPill tone={meta.tone} label={meta.label} />
+            <MerchTagChips isFeatured={session.is_featured} isBestseller={session.is_bestseller} />
             <span className="text-xs text-muted">{session.duration_minutes} minutes per session</span>
           </span>
         }

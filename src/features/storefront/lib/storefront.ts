@@ -18,8 +18,8 @@ export const DEFAULT_STOREFRONT_THEME: StorefrontTheme = {
   buttonText: '#ffffff',
   cardBackground: '#ffffff',
   cardBorder: '#f3f4f6',
-  badgeBackground: '#eef2ff',
-  badgeText: '#434ce8',
+  badgeBackground: '#fef004',
+  badgeText: '#0b0b0f',
   tabActiveBackground: '#161616',
   tabActiveText: '#ffffff',
   tabInactiveBackground: '#ece6d9',
@@ -89,6 +89,23 @@ export function resolveStorefrontConfig(config: StorefrontConfig | null | undefi
         return component
       })
   return { ...base, theme, components, accentColor: base.accentColor || theme.accent }
+}
+
+/**
+ * Deep string normalization used for the builder's draft-vs-saved comparison.
+ * The save-storefront edge function trims/slices every string on the way in, so
+ * comparing raw drafts against the normalized saved config would report false
+ * "unsaved changes". `deepTrim` makes both sides comparable like-for-like.
+ */
+export function deepTrim(value: unknown): unknown {
+  if (typeof value === 'string') return value.trim()
+  if (Array.isArray(value)) return value.map(deepTrim)
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(value)) out[key] = deepTrim(entry)
+    return out
+  }
+  return value
 }
 
 export function initials(name: string | null | undefined): string {

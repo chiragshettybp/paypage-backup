@@ -77,7 +77,7 @@ export async function fetchPublishedProductsByCreator(
 ): Promise<StorefrontProduct[]> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, creator_id, title, description, price, thumbnail_url, status')
+    .select('id, creator_id, title, description, price, thumbnail_url, status, is_featured, is_bestseller, created_at')
     .eq('status', 'published')
     .eq('creator_id', creatorId)
     .order('created_at', { ascending: false })
@@ -90,7 +90,7 @@ export async function fetchActiveSessionsByCreator(
 ): Promise<StorefrontSession[]> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, creator_id, title, description, duration_minutes, price, status')
+    .select('id, creator_id, title, description, duration_minutes, price, status, is_featured, is_bestseller, created_at')
     .eq('status', 'active')
     .eq('creator_id', creatorId)
     .order('created_at', { ascending: false })
@@ -164,7 +164,7 @@ export async function fetchProductForStorefront(
 ): Promise<StorefrontProduct | null> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, creator_id, title, description, price, thumbnail_url, status')
+    .select('id, creator_id, title, description, price, thumbnail_url, status, is_featured, is_bestseller, created_at')
     .eq('id', productId)
     .eq('creator_id', creatorId)
     .eq('status', 'published')
@@ -179,7 +179,7 @@ export async function fetchSessionForStorefront(
 ): Promise<StorefrontSession | null> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, creator_id, title, description, duration_minutes, price, status')
+    .select('id, creator_id, title, description, duration_minutes, price, status, is_featured, is_bestseller, created_at')
     .eq('id', sessionId)
     .eq('creator_id', creatorId)
     .eq('status', 'active')
@@ -217,8 +217,10 @@ export async function saveStorefront(
   input: { config: StorefrontConfig; publish: boolean },
 ): Promise<CreatorStorefront> {
   const { data, error } = await supabase.functions.invoke('save-storefront', { body: input })
+
   if (error) {
-    let message = 'Could not save storefront.'
+    let message =
+      'Could not save storefront. Please check that the save-storefront function is deployed and up to date, then try again.'
     try {
       const body = await (error as { context: { json(): Promise<{ error?: string }> } }).context.json()
       if (body?.error) message = body.error
@@ -227,8 +229,11 @@ export async function saveStorefront(
     }
     throw new Error(message)
   }
-  const result = data as { ok: boolean; data: CreatorStorefront }
-  if (!result?.ok || !result.data) throw new Error('Could not save storefront.')
+
+  const result = data as { ok?: boolean; data?: CreatorStorefront; error?: string; errors?: string[] } | null
+  if (!result || typeof result !== 'object') throw new Error('Could not save storefront.')
+  if (result.ok === false) throw new Error(result.error ?? result.errors?.[0] ?? 'Could not save storefront.')
+  if (!result.data) throw new Error('Could not save storefront.')
   return result.data
 }
 
@@ -383,6 +388,31 @@ export async function updateProduct(id: string, patch: Partial<Product>): Promis
   const { data, error } = await supabase.from('products').update(patch).eq('id', id).select('*').single()
   if (error) throw error
   return data
+}
+
+export interface MerchTagPatch {
+  is_featured?: boolean
+  is_bestseller?: boolean
+}
+
+export type MerchTagKey = keyof MerchTagPatch
+
+export interface TagToggleInput<T> {
+  item: T
+  tag: MerchTagKey
+  on: boolean
+}
+
+/**
+ * Builds a writeable patch containing ONLY the marketing-tag flags. Tag toggles
+ * must never be able to overwrite other product/session fields, so every tag
+ * mutation funnels through this whitelist before touching the database.
+ */
+export function onlyTagPatch(tags: MerchTagPatch): Partial<Product> | Partial<Session> {
+  const patch: MerchTagPatch = {}
+  if (typeof tags.is_featured === 'boolean') patch.is_featured = tags.is_featured
+  if (typeof tags.is_bestseller === 'boolean') patch.is_bestseller = tags.is_bestseller
+  return patch
 }
 
 export async function deleteProduct(id: string): Promise<void> {

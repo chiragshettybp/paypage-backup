@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react'
 import { formatInrWhole } from '../../../lib/format'
 import { productGradient } from '../lib/storefront'
 import type { StorefrontProduct } from '../../../lib/types'
+import { StorefrontMerchBadges } from './StorefrontMerchBadges'
 
 interface StorefrontDigitalProductCardProps {
   username: string
@@ -33,6 +34,11 @@ export function StorefrontDigitalProductCard({
           }
           style={usesGradient ? { backgroundImage: productGradient(product.id) } : undefined}
         >
+          <StorefrontMerchBadges
+            featured={product.is_featured}
+            bestseller={product.is_bestseller}
+            className="absolute left-1.5 top-1.5 z-10 flex flex-wrap gap-1"
+          />
           {usesGradient ? (
             <>
               <div className="absolute inset-0 flex flex-col justify-between p-2 text-white">

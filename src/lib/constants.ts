@@ -64,7 +64,7 @@ export const PRODUCT_FILE_EXTENSIONS = [
   'epub', 'fig', 'sketch', 'psd', 'ai',
 ] as const
 
-export const ACCENT_COLOR_DEFAULT = '#7c3aed'
+export const ACCENT_COLOR_DEFAULT = '#fef004'
 
 export const STOREFRONT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 

@@ -8,8 +8,10 @@ import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
 import { BackToStorefront, StorefrontMiniHeader } from '../components/StorefrontMiniHeader'
+import { StorefrontMerchBadges } from '../components/StorefrontMerchBadges'
 import { usePublicProduct } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
+import { usePublicStorefrontRealtime } from '../hooks/useStorefrontRealtime'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 import { storefrontThemeVars } from '../lib/themeVars'
 import { isUUID } from '../../../lib/validators'
@@ -25,6 +27,7 @@ export function ProductDetailPage() {
 
   const header = useStorefrontHeader(username)
   const creatorId = header.data?.profile.id ?? null
+  usePublicStorefrontRealtime(username, creatorId)
   const productQuery = usePublicProduct(creatorId, productId)
 
   const product = productQuery.data
@@ -113,8 +116,14 @@ export function ProductDetailPage() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {product.title}
               </h1>
-              <span className="text-xl font-semibold tabular-nums text-foreground">
-                {formatInrWhole(product.price)}
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-xl font-semibold tabular-nums text-foreground">
+                  {formatInrWhole(product.price)}
+                </span>
+                <StorefrontMerchBadges
+                  featured={product.is_featured}
+                  bestseller={product.is_bestseller}
+                />
               </span>
             </div>
 

@@ -8,6 +8,7 @@ import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { useStorefront } from '../hooks/useStorefront'
+import { usePublicStorefrontRealtime } from '../hooks/useStorefrontRealtime'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 
 export function StorefrontPage() {
@@ -18,6 +19,8 @@ export function StorefrontPage() {
   const query = useStorefront(username)
 
   const data = query.data
+  const creatorId = data?.profile.id ?? null
+  usePublicStorefrontRealtime(username, creatorId)
   useDocumentTitle(
     data ? `${data.profile.name} (@${data.profile.username}) · ${APP_NAME}` : APP_NAME,
   )

@@ -2,13 +2,16 @@ import { Link } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { Amount } from '../../../components/ui/Amount'
 import { StatusPill } from '../../../components/ui/StatusPill'
+import { MerchTagButton } from '../../../components/ui/MerchTagButton'
 import { timeAgo } from '../../../lib/format'
 import type { Session } from '../../../lib/types'
 import { SESSION_STATUS_META } from '../lib/sessionForm'
 import { SessionStatusActions } from './SessionStatusActions'
+import { useSessionTags } from '../hooks/useSessionMutations'
 
 export function SessionRow({ session }: { session: Session }) {
   const meta = SESSION_STATUS_META[session.status]
+  const tags = useSessionTags()
 
   return (
     <li className="flex items-center gap-3 px-3 py-3 sm:px-4">
@@ -32,6 +35,24 @@ export function SessionRow({ session }: { session: Session }) {
           </span>
           <span aria-hidden="true">·</span>
           <span>Updated {timeAgo(session.updated_at)}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <MerchTagButton
+            tag="is_featured"
+            active={session.is_featured}
+            pending={tags.isPending}
+            onToggle={() =>
+              tags.mutate({ item: session, tag: 'is_featured', on: !session.is_featured })
+            }
+          />
+          <MerchTagButton
+            tag="is_bestseller"
+            active={session.is_bestseller}
+            pending={tags.isPending}
+            onToggle={() =>
+              tags.mutate({ item: session, tag: 'is_bestseller', on: !session.is_bestseller })
+            }
+          />
         </div>
       </div>
 

@@ -156,7 +156,7 @@ export function validateStorefrontConfig(input: Partial<StorefrontConfig>): Stor
     typeof input.accentColor === 'string' && input.accentColor.trim()
       ? input.accentColor.trim().slice(0, 7)
       : ACCENT_COLOR_DEFAULT
-  if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('Accent color must be a hex color like #7c3aed')
+  if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('Accent color must be a hex color like #fef004')
 
   if (typeof input.showProducts !== 'undefined' && typeof input.showProducts !== 'boolean') {
     errors.push('Show products must be a boolean')

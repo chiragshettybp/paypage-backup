@@ -24,7 +24,7 @@ import type {
 } from '../../../lib/types'
 import { useMyStorefront } from '../hooks/useMyStorefront'
 import { useSaveStorefront } from '../hooks/useStorefrontMutations'
-import { defaultComponents, resolveStorefrontConfig } from '../lib/storefront'
+import { defaultComponents, deepTrim, resolveStorefrontConfig } from '../lib/storefront'
 import { useMyTestimonials } from '../components/StorefrontTestimonialsEditor'
 import { useMyFaqItems } from '../components/StorefrontFaqEditor'
 import { StorefrontBuilderPalette } from './StorefrontBuilderPalette'
@@ -77,7 +77,7 @@ export function StorefrontBuilderView() {
   const username = profile?.username ?? null
 
   const dirty = useMemo(
-    () => JSON.stringify(draft) !== JSON.stringify(savedConfig),
+    () => JSON.stringify(deepTrim(draft)) !== JSON.stringify(deepTrim(savedConfig)),
     [draft, savedConfig],
   )
 
@@ -202,6 +202,9 @@ async function handleSave(publish: boolean) {
       price: product.price,
       thumbnail_url: product.thumbnail_url,
       status: product.status,
+      is_featured: product.is_featured,
+      is_bestseller: product.is_bestseller,
+      created_at: product.created_at,
     }))
   const liveSessions: StorefrontSession[] = (sessionsQuery.data ?? [])
     .filter((session) => session.status === 'active')
@@ -213,6 +216,9 @@ async function handleSave(publish: boolean) {
       duration_minutes: session.duration_minutes,
       price: session.price,
       status: session.status,
+      is_featured: session.is_featured,
+      is_bestseller: session.is_bestseller,
+      created_at: session.created_at,
     }))
   const previewTestimonials = useMemo(() => {
     const published = (testimonialsQuery.data ?? []).filter((t) => t.is_published)

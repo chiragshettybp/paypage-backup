@@ -5,12 +5,14 @@ import { AppShell } from './AppShell'
 import { creatorMobileNav, creatorMoreNav, creatorNavSections } from '../../lib/nav'
 import { useAuth } from '../../hooks/useAuth'
 import { useCreatorRealtime } from '../../features/finance/hooks/useCreatorRealtime'
+import { useStorefrontContentRealtime } from '../../features/storefront/hooks/useStorefrontRealtime'
 import { RealtimeNotice } from '../../features/finance/components/RealtimeNotice'
 
 export function CreatorLayout() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   useCreatorRealtime()
+  useStorefrontContentRealtime()
   const viewHref = profile?.username ? `/@${profile.username}` : '/'
 
   return (

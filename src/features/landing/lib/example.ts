@@ -62,6 +62,9 @@ export const EXAMPLE_PRODUCTS: StorefrontProduct[] = [
     price: 1499,
     thumbnail_url: null,
     status: 'published',
+    is_featured: true,
+    is_bestseller: true,
+    created_at: '2026-08-10T09:00:00Z',
   },
   {
     id: 'example-product-2',
@@ -71,6 +74,9 @@ export const EXAMPLE_PRODUCTS: StorefrontProduct[] = [
     price: 699,
     thumbnail_url: null,
     status: 'published',
+    is_featured: false,
+    is_bestseller: false,
+    created_at: '2026-08-05T09:00:00Z',
   },
 ]
 
@@ -83,6 +89,9 @@ export const EXAMPLE_SESSIONS: StorefrontSession[] = [
     duration_minutes: 45,
     price: 2499,
     status: 'active',
+    is_featured: true,
+    is_bestseller: false,
+    created_at: '2026-08-09T09:00:00Z',
   },
   {
     id: 'example-session-2',
@@ -92,6 +101,9 @@ export const EXAMPLE_SESSIONS: StorefrontSession[] = [
     duration_minutes: 30,
     price: 0,
     status: 'active',
+    is_featured: false,
+    is_bestseller: true,
+    created_at: '2026-08-01T09:00:00Z',
   },
 ]
 
