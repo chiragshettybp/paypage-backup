@@ -97,7 +97,7 @@ The app handles hard refreshes and direct URL access through:
 
 Configure in Razorpay Dashboard → Settings → Webhooks:
 - URL: `https://ssexwmtmwkoilivtacpk.supabase.co/functions/v1/razorpay-webhook`
-- Events: `payment.captured`, `payment.failed`, `payment.refunded`, `payout.initiated`, `payout.processed`, `payout.failed`, `payout.reversed`
+- Events (payments only — PayPage has no payout automation, so never subscribe to `payout.*`): `order.paid`, `payment.authorized`, `payment.captured`, `payment.failed`, `refund.created`, `refund.processed`
 
 ## Build Commands
 

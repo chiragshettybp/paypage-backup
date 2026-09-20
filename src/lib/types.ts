@@ -6,7 +6,7 @@ export type SlotStatus = 'available' | 'reserved' | 'booked' | 'cancelled'
 export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunded'
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'failed'
 export type PaymentStatus = 'created' | 'pending' | 'authorized' | 'captured' | 'failed' | 'refunded'
-export type WithdrawalStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type WithdrawalStatus = 'pending' | 'approved' | 'rejected' | 'completed'
 export type LedgerType = 'sale' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'
 export type StoreJson = Record<string, string>
 
@@ -381,7 +381,6 @@ export interface LedgerEntry {
   reference_id: string | null
   balance_before: number
   balance_after: number
-  razorpay_payout_id: string | null
   created_at: string
 }
 
@@ -390,11 +389,22 @@ export interface Withdrawal {
   creator_id: string
   amount: number
   status: WithdrawalStatus
-  razorpay_payout_id: string | null
+  reference_id: string | null
   failure_reason: string | null
+  account_holder_name: string | null
+  account_number: string | null
+  ifsc_code: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
   created_at: string
   updated_at: string
   completed_at: string | null
+}
+
+export interface AdminWithdrawal extends Withdrawal {
+  creator_username: string | null
+  creator_email: string | null
+  total_count: number
 }
 
 export interface CheckoutIntent {
@@ -496,7 +506,7 @@ export interface TransactionRow extends LedgerEntry {
   creator_net_amount: number | null
   withdrawal_status: WithdrawalStatus | null
   failure_reason: string | null
-  razorpay_payout_id: string | null
+  reference_id: string | null
   total_count: number
 }
 

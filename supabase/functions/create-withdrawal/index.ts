@@ -1,19 +1,17 @@
-// create-withdrawal — validates available balance, creates withdrawal with
-// ledger reservation (NET debit), and initiates Razorpay payout.
+// create-withdrawal — validates a creator withdrawal REQUEST and reserves the
+// amount through the ledger. Manual admin approval only: there is no payout
+// API, no automatic processing. An admin reviews the pending request in
+// Withdrawal Management and completes it with a manual transaction reference.
 //
 // Request:  { amount, idempotencyKey }
-// Response: 200 { ok: true, data: { withdrawal_id, status, amount } }
-//           4xx/5xx on validation or payout failure
+// Response: 200 { ok: true, data: { withdrawal_id, status: 'pending', amount } }
+//           4xx/5xx on validation failure
 //
-// The client must never trigger payouts directly; only this server-side
-// function can create a Razorpay payout using the creator's stored payout
-// details (account holder name, account number, IFSC).
+// The client must never move money directly; only this server-side function
+// (via the atomic reservation RPC) can debit the ledger.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, json } from '../_shared/http.ts'
-import { razorpayRequest, razorpayBasicAuth, type RazorpayPayout } from '../_shared/razorpay.ts'
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 interface PayoutDetails {
   account_holder_name: string
@@ -44,14 +42,9 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-  const keyId = Deno.env.get('RAZORPAY_KEY_ID') ?? ''
-  const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET') ?? ''
 
   if (!supabaseUrl || !serviceKey || !anonKey) {
     return json({ ok: false, error: 'Server misconfigured' }, 500)
-  }
-  if (!keyId || !keySecret) {
-    return json({ ok: false, error: 'Payments are not configured yet.' }, 500)
   }
 
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
@@ -107,7 +100,9 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: validationError }, 400)
   }
 
-  // Step 1: Create withdrawal reservation + ledger debit via RPC
+  // Atomically create the withdrawal request + ledger debit via RPC.
+  // The RPC re-validates amount/minimum/balance server-side and is
+  // idempotent per idempotency key (double-submit safe).
   const { data: rpcResult, error: rpcError } = await service.rpc('create_withdrawal_reservation', {
     p_creator_id: user.id,
     p_amount: amount,
@@ -142,125 +137,34 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Withdrawal created but ID missing.' }, 500)
   }
 
-  // If already exists (idempotent), return it
+  // If already exists (idempotent replay), return it without changes.
   if (result.already_exists) {
     return json({ ok: true, data: { withdrawal_id: withdrawalId, status: 'pending', amount, already_exists: true } })
   }
 
-  // Step 2: Create Razorpay fund account (if not exists) and initiate payout
-  // We'll use Razorpay's payouts API: first create a contact, then a fund account, then a payout
-  // For simplicity, we'll create the fund account inline. In production, you'd cache the fund_account_id.
-
-  let fundAccountId: string
-
-  try {
-    // 2a. Create contact
-    const contactResp = await razorpayRequest<{ id: string }>('/contacts', {
-      method: 'POST',
-      keyId,
-      keySecret,
-      body: {
-        name: payoutDetails.account_holder_name,
-        email: user.email,
-        contact: user.phone ?? '',
-        type: 'vendor',
-        reference_id: user.id,
-      },
-    })
-    const contactId = contactResp.id
-
-    // 2b. Create fund account
-    const fundAccountResp = await razorpayRequest<{ id: string }>('/fund_accounts', {
-      method: 'POST',
-      keyId,
-      keySecret,
-      body: {
-        contact_id: contactId,
-        account_type: 'bank_account',
-        bank_account: {
-          name: payoutDetails.account_holder_name,
-          ifsc: payoutDetails.ifsc_code,
-          account_number: payoutDetails.account_number,
-        },
-      },
-    })
-    fundAccountId = fundAccountResp.id
-
-    // 2c. Validate fund account (optional but recommended)
-    await razorpayRequest<{ id: string }>(`/fund_accounts/${fundAccountId}/validate`, {
-      method: 'POST',
-      keyId,
-      keySecret,
-      body: {},
-    })
-
-  } catch (error) {
-    console.error('razorpay fund account creation failed:', (error as Error).message)
-    // Mark withdrawal as failed and trigger reversal
-    await service.rpc('handle_payout_event', {
-      p_razorpay_payout_id: `local-${withdrawalId}`,
-      p_status: 'failed',
-      p_failure_reason: 'Could not create payout fund account. Please check your bank details.',
-    })
-    return json({ ok: false, error: 'Could not set up payout. Please verify your bank details.' }, 502)
-  }
-
-  // Step 3: Create Razorpay payout
-  const amountPaise = Math.round(amount * 100)
-  let payout: RazorpayPayout
-
-  try {
-    payout = await razorpayRequest<RazorpayPayout>('/payouts', {
-      method: 'POST',
-      keyId,
-      keySecret,
-      body: {
-        account_number: fundAccountId, // This is actually the fund_account_id
-        amount: amountPaise,
-        currency: 'INR',
-        mode: 'IMPS',
-        purpose: 'payout',
-        reference_id: withdrawalId,
-        narration: 'PayPage withdrawal',
-        notes: {
-          paypage_withdrawal_id: withdrawalId,
-          creator_id: user.id,
-        },
-      },
-    })
-  } catch (error) {
-    console.error('razorpay payout failed:', (error as Error).message)
-    // Mark withdrawal as failed and trigger reversal
-    await service.rpc('handle_payout_event', {
-      p_razorpay_payout_id: `local-${withdrawalId}`,
-      p_status: 'failed',
-      p_failure_reason: 'Payout initiation failed. Please try again or contact support.',
-    })
-    return json({ ok: false, error: 'Could not initiate payout. Please try again.' }, 502)
-  }
-
-  // Step 4: Update withdrawal with razorpay_payout_id and status = processing
-  const { error: updateError } = await service
+  // Snapshot the validated bank details onto the request for the admin audit
+  // trail. A later Settings change never rewrites what was requested.
+  const { error: snapshotError } = await service
     .from('withdrawals')
     .update({
-      razorpay_payout_id: payout.id,
-      status: 'processing',
+      account_holder_name: payoutDetails.account_holder_name,
+      account_number: payoutDetails.account_number,
+      ifsc_code: payoutDetails.ifsc_code,
       updated_at: new Date().toISOString(),
     })
     .eq('id', withdrawalId)
 
-  if (updateError) {
-    console.error('withdrawal payout link failed:', updateError.message)
-    // Note: payout was already created at Razorpay; we'll rely on webhook to reconcile
+  if (snapshotError) {
+    console.error('withdrawal bank snapshot failed:', snapshotError.message)
+    // Non-fatal: the reservation and ledger debit already succeeded atomically.
   }
 
   return json({
     ok: true,
     data: {
       withdrawal_id: withdrawalId,
-      status: 'processing',
+      status: 'pending',
       amount,
-      razorpay_payout_id: payout.id,
     },
   })
 })

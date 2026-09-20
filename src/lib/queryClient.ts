@@ -41,6 +41,8 @@ export const queryKeys = {
   balance: (userId: string | null) => ['balance', userId] as const,
   transactions: (userId: string | null) => ['transactions', userId] as const,
   withdrawals: (userId: string | null) => ['withdrawals', userId] as const,
+  adminWithdrawals: (status: string, page: number) => ['admin-withdrawals', status, page] as const,
+  adminWithdrawalStats: ['admin-withdrawal-stats'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,
   myStorefront: (userId: string | null) => ['my-storefront', userId] as const,

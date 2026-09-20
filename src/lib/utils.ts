@@ -1,4 +1,4 @@
-import type { BookingStatus, OrderStatus, PaymentStatus, ProductStatus, SessionStatus, SlotStatus, WithdrawalStatus } from './types'
+import type { BookingStatus, OrderStatus, PaymentStatus, ProductStatus, SessionStatus, SlotStatus } from './types'
 
 export function cn(...parts: Array<string | null | false | undefined>): string {
   return parts.filter(Boolean).join(' ')
@@ -79,19 +79,6 @@ export function paymentStatusMeta(status: PaymentStatus): { label: string; tone:
       return { label: 'Failed', tone: 'red' }
     case 'refunded':
       return { label: 'Refunded', tone: 'slate' }
-  }
-}
-
-export function withdrawalStatusMeta(status: WithdrawalStatus): { label: string; tone: string } {
-  switch (status) {
-    case 'pending':
-      return { label: 'Pending', tone: 'amber' }
-    case 'processing':
-      return { label: 'Processing', tone: 'blue' }
-    case 'completed':
-      return { label: 'Completed', tone: 'green' }
-    case 'failed':
-      return { label: 'Failed', tone: 'red' }
   }
 }
 

@@ -6,6 +6,7 @@ import { AuthLayout } from '../components/layout/AuthLayout'
 import { LegalLayout } from '../components/layout/LegalLayout'
 import { CreatorLayout } from '../components/layout/CreatorLayout'
 import { AdminLayout } from '../components/layout/AdminLayout'
+import { AdminPage } from '../features/admin/pages/AdminPage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
@@ -96,7 +97,7 @@ export function AppRoutes() {
       {/* Admin */}
       <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<Placeholder phase={9} title="Admin overview" />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/creators/:id" element={<Placeholder phase={9} title="Creator details" />} />
           <Route path="/admin/orders/:id" element={<Placeholder phase={9} title="Order details" />} />
           <Route

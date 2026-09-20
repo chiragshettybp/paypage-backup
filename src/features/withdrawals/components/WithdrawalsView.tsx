@@ -29,8 +29,11 @@ function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
           <StatusPill tone={meta.tone} label={meta.label} />
         </div>
         <p className="text-xs text-muted">{formatDateTime(withdrawal.created_at)}</p>
-        {withdrawal.status === 'failed' && withdrawal.failure_reason ? (
+        {withdrawal.status === 'rejected' && withdrawal.failure_reason ? (
           <p className="mt-1 text-xs text-danger">{withdrawal.failure_reason}</p>
+        ) : null}
+        {withdrawal.status === 'completed' && withdrawal.reference_id ? (
+          <p className="mt-1 text-xs text-muted">Ref: {withdrawal.reference_id}</p>
         ) : null}
       </div>
       <span className="shrink-0 text-sm font-semibold">
@@ -53,7 +56,7 @@ export function WithdrawalsView() {
     <div className="space-y-6">
       <PageHeader
         title="Withdrawals"
-        description="Your available balance and the payouts you've requested."
+        description="Your available balance and the withdrawal requests you've submitted for review."
       />
 
       {balance.isLoading ? (

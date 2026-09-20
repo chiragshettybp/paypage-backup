@@ -30,7 +30,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
       if (data.already_exists) {
         toast.warning('This withdrawal request was already submitted.')
       } else {
-        toast.success(`Your withdrawal of ${formatInr(Number(amount))} is being processed.`)
+        toast.success(`Withdrawal request for ${formatInr(Number(amount))} submitted for review.`)
       }
       // Invalidate all finance queries
       queryClient.invalidateQueries({ queryKey: queryKeys.balance(user?.id ?? null) })
@@ -116,8 +116,8 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
             <li>Minimum withdrawal: {formatInr(MIN_WITHDRAWAL_AMOUNT, 0)}</li>
             <li>Whole rupees only (no decimals)</li>
             <li>Only your NET earnings are withdrawable (platform commission already deducted)</li>
-            <li>Payout typically completes within 24 hours</li>
-            <li>If a payout fails, the amount is automatically restored to your balance</li>
+            <li>Requests are reviewed by our team before the money is sent</li>
+            <li>If a request is rejected, the amount is automatically restored to your balance</li>
           </ul>
         </div>
 

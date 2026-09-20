@@ -41,13 +41,13 @@ export function bookingStatusMeta(status: BookingStatus): StatusMeta {
 export function withdrawalStatusMeta(status: WithdrawalStatus): StatusMeta {
   switch (status) {
     case 'pending':
-      return { tone: 'amber', label: 'Pending' }
-    case 'processing':
-      return { tone: 'blue', label: 'Processing' }
+      return { tone: 'amber', label: 'Pending review' }
+    case 'approved':
+      return { tone: 'blue', label: 'Approved' }
+    case 'rejected':
+      return { tone: 'red', label: 'Rejected' }
     case 'completed':
       return { tone: 'green', label: 'Completed' }
-    case 'failed':
-      return { tone: 'red', label: 'Failed' }
     default:
       return { tone: 'slate', label: status }
   }
