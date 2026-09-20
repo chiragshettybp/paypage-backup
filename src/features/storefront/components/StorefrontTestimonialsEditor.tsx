@@ -44,6 +44,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
   const invalidate = () => {
     client.invalidateQueries({ queryKey: ROWS_KEY(creatorId ?? '') })
     client.invalidateQueries({ queryKey: ['storefront'] })
+    client.invalidateQueries({ queryKey: ['storefront-stats'] })
   }
 
   const reorder = useMutation({

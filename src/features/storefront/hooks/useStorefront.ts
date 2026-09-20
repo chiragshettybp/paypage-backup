@@ -15,6 +15,7 @@ export function useStorefront(
     queryKey: queryKeys.storefront(username ?? ''),
     queryFn: () => fetchStorefront(username as string),
     enabled: Boolean(username),
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -25,5 +26,6 @@ export function useStorefrontHeader(
     queryKey: queryKeys.storefrontHeader(username ?? ''),
     queryFn: () => fetchStorefrontHeader(username as string),
     enabled: Boolean(username),
+    refetchOnWindowFocus: true,
   })
 }

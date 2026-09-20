@@ -52,6 +52,7 @@ export function StorefrontBuilderView() {
     queryKey: queryKeys.storefrontStats(profile?.id ?? ''),
     queryFn: () => fetchStorefrontStats(profile?.id as string),
     enabled: Boolean(profile?.id),
+    refetchOnWindowFocus: true,
   })
 
   const [draft, setDraft] = useState<StorefrontConfig>(() => resolveStorefrontConfig(null))

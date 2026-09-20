@@ -11,6 +11,7 @@ export function usePublicProduct(
     queryKey: queryKeys.publicProduct(productId ?? ''),
     queryFn: () => fetchProductForStorefront(creatorId as string, productId as string),
     enabled: Boolean(creatorId && productId),
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -22,6 +23,7 @@ export function usePublicSession(
     queryKey: queryKeys.publicSession(sessionId ?? ''),
     queryFn: () => fetchSessionForStorefront(creatorId as string, sessionId as string),
     enabled: Boolean(creatorId && sessionId),
+    refetchOnWindowFocus: true,
   })
 }
 

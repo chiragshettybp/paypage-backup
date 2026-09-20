@@ -36,6 +36,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
   const invalidate = () => {
     client.invalidateQueries({ queryKey: ROWS_KEY(creatorId ?? '') })
     client.invalidateQueries({ queryKey: ['storefront'] })
+    client.invalidateQueries({ queryKey: ['public-faq'] })
   }
 
   const reorder = useMutation({
