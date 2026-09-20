@@ -10,6 +10,7 @@ interface StorefrontDigitalProductCardProps {
   product: StorefrontProduct
   theme: StorefrontTheme
   interactive?: boolean
+  compact?: boolean
 }
 
 export function StorefrontDigitalProductCard({
@@ -17,6 +18,7 @@ export function StorefrontDigitalProductCard({
   product,
   theme,
   interactive = true,
+  compact = false,
 }: StorefrontDigitalProductCardProps) {
   const titleId = useId()
 
@@ -24,40 +26,56 @@ export function StorefrontDigitalProductCard({
     <>
       <div>
         <div
-          className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl shadow-xs"
+          className={
+            compact
+              ? 'relative mb-2 h-16 w-full overflow-hidden rounded-lg shadow-xs'
+              : 'relative mb-2.5 h-24 w-full overflow-hidden rounded-xl shadow-xs'
+          }
           style={product.thumbnail_url ? undefined : { backgroundImage: productGradient(product.id) }}
         >
           {product.thumbnail_url ? (
             <img src={product.thumbnail_url} alt="" loading="lazy" className="size-full object-cover" />
           ) : (
             <>
-              <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-white">
-                <span className="self-end font-mono text-[11px] text-white/80">Digital download</span>
-                <div className="flex items-center space-x-1.5 text-white">
-                  <FileText className="h-5 w-5 text-white/90" strokeWidth={2} aria-hidden="true" />
-                  <span className="truncate text-left text-[11px] font-semibold text-white">
-                    {product.title}
+              <div className="absolute inset-0 flex flex-col justify-between p-2 text-white">
+                {compact ? (
+                  <span className="flex items-center space-x-1.5 text-xs font-semibold text-white">
+                    <FileText className="h-3.5 w-3.5 text-white/90" strokeWidth={2} aria-hidden="true" />
+                    <span className="truncate">{product.title}</span>
                   </span>
-                </div>
+                ) : (
+                  <>
+                    <span className="self-end font-mono text-[11px] text-white/80">Digital download</span>
+                    <span className="flex items-center space-x-1.5 text-white">
+                      <FileText className="h-5 w-5 text-white/90" strokeWidth={2} aria-hidden="true" />
+                      <span className="truncate text-left text-[11px] font-semibold text-white">
+                        {product.title}
+                      </span>
+                    </span>
+                  </>
+                )}
               </div>
             </>
           )}
         </div>
         <h3
           id={titleId}
-          className="mb-1 line-clamp-2 text-[13px] font-bold leading-snug"
+          className={compact ? 'mb-1 line-clamp-2 text-xs font-bold leading-snug' : 'mb-1 line-clamp-2 text-[13px] font-bold leading-snug'}
           style={{ color: theme.primaryText }}
         >
           {product.title}
         </h3>
-        {product.description?.trim() ? (
+        {!compact && product.description?.trim() ? (
           <p className="text-[10px] font-medium" style={{ color: theme.secondaryText }}>
             {product.description}
           </p>
         ) : null}
       </div>
-      <div className="mt-2.5 flex items-center justify-between border-t pt-2.5" style={{ borderColor: theme.cardBorder }}>
-        <span className="text-sm font-extrabold" style={{ color: theme.primaryText }}>
+      <div
+        className={compact ? 'mt-2 flex items-center justify-between border-t pt-2' : 'mt-2.5 flex items-center justify-between border-t pt-2.5'}
+        style={{ borderColor: theme.cardBorder }}
+      >
+        <span className={compact ? 'text-xs font-extrabold' : 'text-sm font-extrabold'} style={{ color: theme.primaryText }}>
           {formatInr(product.price)}
         </span>
         <span
@@ -77,8 +95,9 @@ export function StorefrontDigitalProductCard({
     </>
   )
 
-  const classes =
-    'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md'
+  const classes = compact
+    ? 'flex w-auto cursor-pointer flex-col justify-between rounded-2xl border bg-white p-2.5 shadow-xs transition-shadow hover:shadow-md'
+    : 'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md'
   const style = { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }
 
   if (interactive) {

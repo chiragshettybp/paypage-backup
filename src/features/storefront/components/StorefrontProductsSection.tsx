@@ -18,6 +18,8 @@ export function StorefrontProductsSection({
 }: StorefrontProductsSectionProps) {
   if (hidden || products.length === 0) return null
 
+  const gridMode = theme.contentType === 'grid'
+
   return (
     <section className="pt-2" data-purpose="digital-products-section">
       <div className="mb-2.5 flex items-center justify-between px-0.5">
@@ -33,17 +35,32 @@ export function StorefrontProductsSection({
           </span>
         </div>
       </div>
-      <div className="no-scrollbar -mx-3.5 flex gap-3 overflow-x-auto px-3.5 pb-2">
-        {products.map((product) => (
-          <StorefrontDigitalProductCard
-            key={product.id}
-            username={username}
-            product={product}
-            theme={theme}
-            interactive={interactive}
-          />
-        ))}
-      </div>
+      {gridMode ? (
+        <ul className="grid grid-cols-2 gap-2.5">
+          {products.map((product) => (
+            <StorefrontDigitalProductCard
+              key={product.id}
+              username={username}
+              product={product}
+              theme={theme}
+              interactive={interactive}
+              compact
+            />
+          ))}
+        </ul>
+      ) : (
+        <div className="no-scrollbar -mx-3.5 flex gap-3 overflow-x-auto px-3.5 pb-2">
+          {products.map((product) => (
+            <StorefrontDigitalProductCard
+              key={product.id}
+              username={username}
+              product={product}
+              theme={theme}
+              interactive={interactive}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

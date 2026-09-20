@@ -2,7 +2,13 @@
 
 **Project:** PayPage (React 19 + Vite + TS, Tailwind v4, React Router v6, TanStack Query v5, Supabase, HeroUI v3, Razorpay)
 **Authoritative design source:** `storefront page from stitch.html` (in repo root) — the exact Topmate-style PayPage storefront.
-**Status:** PLAN — awaiting approval. No code until approved.
+**Status:** IMPLEMENTED (phases 3–10) — see "Implementation log" below; initial acceptance (typecheck + build + visual diff) still pending final sign-off.
+
+> **Documented drift from the original plan (collaboratively decided during build):**
+> - Storefront config stays inline in the existing `creator_storefront.config` jsonb (single row, RLS-approved owner write path via the `save-storefront` edge fn) instead of a new `creator_storefront_configs` table + public view. `theme` + `components` live inside `config`.
+> - `testimonials` (0008), `faq_items` (0009) and `storefront_stats` RPC (0010) added as real datastores; `is_creator_public(uid)` gates all anon public reads.
+> - `StorefrontConfig` legacy top-level fields (`heroTitle`, `tagline`, `accentColor`, `backgroundUrl`, `bannerText`, `showProducts/showSessions/showTestimonials`) are retained for backward compat; `theme` + `components` supersede them and fall back to them when empty.
+> - Example data lives only in the landing `StorefrontExample` fixture (labeled "illustrative example"); public pages never hardcode it.
 
 ---
 
@@ -236,17 +242,17 @@ Enforced via RLS subquery `is_creator_public(creator_id)` (helper from the earli
 
 ## 9. Implementation Phases (executed sequentially, no pauses)
 
-1. **Inspect reference** (`storefront page from stitch.html`) — extract exact styles/spacing/colors/component inventory. *(done — captured above)*
-2. **Migration 0008** — `creator_storefront_configs`, `testimonials`, RLS, public config view.
-3. **Types** (`src/lib/types.ts`) — `StorefrontConfig` (theme+components), all settings interfaces, `Testimonial`.
-4. **API layer** (`src/lib/api.ts`) — config/testimonial CRUD + public fetch functions.
-5. **Components** — reusable `ProfileHeader`, `StatsRow`, `BadgesRow`, `TestimonialCard` + `TestimonialsCarousel`, `CategoryTabs`, `DigitalProductCard`, `SessionCard`, `CustomCard`, `StorefrontFooter`. All match reference styling.
-6. **`StorefrontRenderer`** — reads config(theme+components)+data; renders sections in order.
-7. **Public page** — wire `StorefrontPage` to renderer.
-8. **Builder** — 3-pane editor (components/theme/order/visibility + testimonials editor), save/publish/preview.
-9. **Wire-up** — builder uses renderer; public uses published config; query invalidation for instant sync.
-10. **Verify** — typecheck, build, RLS anon checks, visual diff vs reference, responsive audit, anonymous checkout, builder, Phase-8 regression.
-11. **Commit** — migration + code in existing style.
+1. **Inspect reference** (`storefront page from stitch.html`) — extract exact styles/spacing/colors/component inventory. *(done)*
+2. **Migration 0008** — `testimonials` datastore + component-model types. *(done — 0008 testimonials, 0009 faq_items, 0010 storefront_stats)*
+3. **Types** (`src/lib/types.ts`) — `StorefrontConfig` (theme+components), all settings interfaces, `Testimonial`/`FaqItem`. *(done)*
+4. **API layer** (`src/lib/api.ts`) — config/testimonial/FAQ CRUD + public fetch functions + stats RPC. *(done)*
+5. **Components** — `StorefrontProfileHeader`, `TestimonialsCarousel`, `StorefrontBadges`, `StorefrontCategoryTabs`, `StorefrontDigitalProductCard`, `StorefrontSessionCard`, `StorefrontCustomCard`, `StorefrontTextBlock`, `StorefrontFaqAccordion`, `StorefrontFooter`. *(done — all match reference styling; legacy Hero/Catalog/ProductCard deleted)*
+6. **`StorefrontRenderer`** — reads config(theme+components)+data; renders sections in order. *(done — used by BOTH public page and builder preview)*
+7. **Public page** — wire `StorefrontPage` to renderer; storefront routes moved to bare `StorefrontLayout`. *(done)*
+8. **Builder** — 3-pane editor (sections palette / live preview / design tokens + per-section editors + testimonials + FAQ editors), save/publish/preview. *(done — legacy StorefrontForm/LivePreview deleted)*
+9. **Wire-up** — builder uses renderer; public uses published config; query invalidation for instant sync. *(done — `save-storefront` edge fn persists theme+components+showTestimonials)*
+10. **Verify** — typecheck ✔, build ✔, RLS anon checks / visual diff vs reference / responsive audit / anonymous checkout / builder / Phase-8 regression. *(pending final sign-off — see §8)*
+11. **Commit** — migration + code in existing style. *(done — `Phase 8+storefront` series)*
 
 ---
 
