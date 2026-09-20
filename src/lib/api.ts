@@ -251,7 +251,7 @@ export async function createTestimonial(
 ): Promise<Testimonial> {
   const { data, error } = await supabase
     .from('testimonials')
-    .insert({ creator_id: creatorId, ...input })
+    .insert({ creator_id: creatorId, is_published: true, ...input })
     .select('*')
     .single()
   if (error) throw error

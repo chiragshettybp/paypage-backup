@@ -68,6 +68,13 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
     onSuccess: invalidate,
   })
 
+  const publish = useMutation({
+    mutationKey: ['publish-testimonial'],
+    mutationFn: async (row: Testimonial) =>
+      updateTestimonial(row.id, { is_published: !row.is_published }),
+    onSuccess: invalidate,
+  })
+
   const create = useMutation({
     mutationKey: ['create-testimonial'],
     mutationFn: async (values: {
@@ -178,6 +185,18 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={row.is_published ? 'Hide testimonial' : 'Show testimonial'}
+                  title={row.is_published ? 'Hide testimonial' : 'Show testimonial'}
+                  onClick={() => publish.mutate(row)}
+                  className={cn(
+                    'rounded-md px-1.5 py-1 text-[11px] font-semibold transition hover:bg-muted/40',
+                    row.is_published ? 'text-green-700' : 'text-muted',
+                  )}
+                >
+                  {row.is_published ? 'Live' : 'Draft'}
+                </button>
                 <button
                   type="button"
                   aria-label={row.is_pinned ? 'Unpin' : 'Pin to top'}

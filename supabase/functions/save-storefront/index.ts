@@ -72,6 +72,7 @@ const THEME_FALLBACK: Record<string, string> = {
   tabInactiveBackground: '#ece6d9',
   tabInactiveText: '#161616',
   fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  contentType: 'products',
 }
 
 const COLOR_THEME_KEYS = Object.keys(THEME_FALLBACK).filter((key) => key !== 'fontFamily')
@@ -170,7 +171,9 @@ function normalizeTheme(input: unknown): { theme: StoredTheme; errors: string[] 
   }
 
   const contentType = input.contentType
-  if (contentType !== undefined && contentType !== null && contentType !== 'products' && contentType !== 'grid') {
+  if (contentType === 'grid' || contentType === 'products') {
+    theme.contentType = contentType
+  } else if (contentType !== undefined && contentType !== null) {
     errors.push('theme.contentType must be "products" or "grid"')
   }
 
@@ -386,14 +389,8 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Verify your email address to publish your storefront.' }, 403)
   }
 
-  const { data: existing } = await service
-    .from('creator_storefront')
-    .select('published_at')
-    .eq('creator_id', user.id)
-    .maybeSingle()
-
   const now = new Date().toISOString()
-  const publishedAt = publish ? (existing?.published_at ?? now) : null
+  const publishedAt = publish ? now : null
 
   const { data: row, error } = await service
     .from('creator_storefront')
