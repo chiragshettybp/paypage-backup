@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button } from '@heroui/react'
-import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Lock, Mail } from 'lucide-react'
 import { errorMessage, validateEmail } from '../../../lib/validators'
 import { useLogin, useResendVerification } from '../hooks/useAuthMutations'
 import { resolvePostAuthRedirect } from '../lib/redirect'
@@ -62,8 +62,14 @@ export function LoginForm() {
 
   return (
     <AuthScaffold title="Sign In" backTo="/">
+      <div className="mb-4 flex flex-col items-center text-center">
+        <img
+          src="/login-man.png"
+          alt="Login illustration"
+          className="pointer-events-none block max-w-[50%] h-auto rounded-xl"
+        />
+      </div>
       <AuthHero
-        icon={<ShieldCheck aria-hidden="true" />}
         title="Welcome back"
         subtitle="Log in to manage payments, invoices and payouts."
       />

@@ -50,6 +50,42 @@ export function validatePhone(value: string): boolean {
   return /^[6-9]\d{9}$/.test(digits)
 }
 
+export function generateUsernameSuggestions(name: string, count = 5): string[] {
+  const base = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 15)
+  if (!/^[a-z]/.test(base)) return []
+
+  const suggestions = new Set<string>()
+  suggestions.add(base)
+
+  const firstLast = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ''))
+    .filter(Boolean)
+  if (firstLast.length >= 2) {
+    const fn = firstLast[0]
+    const ln = firstLast[firstLast.length - 1]
+    suggestions.add(`${fn}${ln}`)
+    suggestions.add(`${fn[0]}${ln}`)
+    suggestions.add(`${fn}${ln[0]}`)
+    suggestions.add(`${fn}.${ln}`)
+  }
+
+  let num = 1
+  while (suggestions.size < count && num < 100) {
+    suggestions.add(`${base}${num}`)
+    num++
+  }
+
+  const reserved = new Set(RESERVED_USERNAMES)
+  return Array.from(suggestions).filter((s) => !reserved.has(s)).slice(0, count)
+}
+
 export function normalizePhone(value: string): string {
   const digits = value.replace(/\D/g, '')
   if (digits.length === 10 && /^[6-9]/.test(digits)) return digits

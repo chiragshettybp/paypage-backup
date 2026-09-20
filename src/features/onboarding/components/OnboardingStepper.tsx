@@ -3,14 +3,15 @@ import { cn } from '../../../lib/utils'
 
 const STEPS = [
   { id: 1, label: 'Profile' },
-  { id: 2, label: 'PayPage' },
-  { id: 3, label: 'Finish' },
+  { id: 2, label: 'Username' },
+  { id: 3, label: 'PayPage' },
+  { id: 4, label: 'Finish' },
 ]
 
-export function OnboardingStepper({ current }: { current: number }) {
+export function OnboardingStepper({ current, total = STEPS.length }: { current: number; total?: number }) {
   return (
     <ol className="flex items-center gap-2" aria-label="Onboarding progress">
-      {STEPS.map((step, index) => {
+      {STEPS.slice(0, total).map((step, index) => {
         const complete = current > step.id
         const active = current === step.id
         return (
@@ -22,8 +23,8 @@ export function OnboardingStepper({ current }: { current: number }) {
                 complete
                   ? 'bg-success text-success-foreground'
                   : active
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-surface-secondary text-muted',
+                  ? 'bg-accent text-accent-foreground'
+                  : 'bg-surface-secondary text-muted',
               )}
             >
               {complete ? <Check className="size-3.5" aria-hidden="true" /> : step.id}
@@ -36,7 +37,7 @@ export function OnboardingStepper({ current }: { current: number }) {
             >
               {step.label}
             </span>
-            {index < STEPS.length - 1 ? (
+            {index < Math.min(STEPS.length, total) - 1 ? (
               <span
                 aria-hidden="true"
                 className={cn(

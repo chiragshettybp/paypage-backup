@@ -4,7 +4,6 @@ import { supabase } from '../../../lib/supabase'
 
 export interface SignUpInput {
   name: string
-  username: string
   email: string
   phone: string
   password: string
@@ -21,7 +20,6 @@ export function useSignUp() {
           emailRedirectTo: authRedirectUrl('/auth/callback'),
           data: {
             name: input.name.trim(),
-            username: input.username.trim().toLowerCase(),
             phone: input.phone,
             accepted_terms: input.acceptedTerms ? 'true' : 'false',
           },

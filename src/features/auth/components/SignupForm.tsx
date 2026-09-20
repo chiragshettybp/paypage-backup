@@ -2,22 +2,19 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, Checkbox } from '@heroui/react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowRight, Lock, Mail, User, UserPlus } from 'lucide-react'
+import { ArrowRight, Lock, Mail, User } from 'lucide-react'
 import {
   errorMessage,
   isStrongPassword,
   validateEmail,
   validatePhone,
-  validateUsernameFormat,
 } from '../../../lib/validators'
-import { useUsernameAvailable } from '../hooks/useUsernameAvailable'
 import { useSignUp } from '../hooks/useAuthMutations'
 import { AuthScaffold } from './AuthScaffold'
 import { AuthHero } from './AuthHero'
 import { AuthCard } from './AuthCard'
 import { AuthField, AuthPasswordField } from './AuthField'
 import { FieldBadge } from './FieldBadge'
-import { UsernameField } from './UsernameField'
 import { PhoneField } from './PhoneField'
 import { PasswordRequirements } from './PasswordRequirements'
 import { StrengthMeter } from './StrengthMeter'
@@ -25,7 +22,6 @@ import { VerifyEmailPanel } from './VerifyEmailPanel'
 
 interface FieldErrors {
   name?: string
-  username?: string
   phone?: string
   email?: string
   password?: string
@@ -38,7 +34,6 @@ export function SignupForm() {
   const signUp = useSignUp()
 
   const [name, setName] = useState('')
-  const [username, setUsername] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -48,23 +43,9 @@ export function SignupForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
 
-  const availability = useUsernameAvailable(username)
-
   function validate(): FieldErrors {
     const next: FieldErrors = {}
     if (!name.trim()) next.name = 'Enter your name.'
-
-    const format = validateUsernameFormat(username)
-    if (!format.valid) {
-      next.username =
-        format.reason === 'length'
-          ? 'Username must be 3–20 characters.'
-          : format.reason === 'reserved'
-            ? 'That username is reserved.'
-            : 'Start with a letter and use only lowercase letters, numbers and single underscores.'
-    } else if (availability.status !== 'available') {
-      next.username = availability.message ?? 'Check that this username is available.'
-    }
 
     if (!validatePhone(phone)) next.phone = 'Enter a valid 10-digit mobile number.'
     if (!validateEmail(email)) next.email = 'Enter a valid email address.'
@@ -83,7 +64,7 @@ export function SignupForm() {
     if (Object.keys(nextErrors).length > 0) return
 
     signUp.mutate(
-      { name, username: availability.normalized, email, phone, password, acceptedTerms },
+      { name, email, phone, password, acceptedTerms },
       {
         onSuccess: (data: { session: Session | null }) => {
           if (data.session) {
@@ -110,8 +91,14 @@ export function SignupForm() {
 
   return (
     <AuthScaffold title="Sign Up" backTo="/login">
+      <div className="mb-4 flex flex-col items-center text-center">
+        <img
+          src="/signup-man.png"
+          alt="Signup illustration"
+          className="pointer-events-none block max-w-[40%] h-auto rounded-xl"
+        />
+      </div>
       <AuthHero
-        icon={<UserPlus aria-hidden="true" />}
         title="Create your account"
         subtitle="Get paid, send invoices and manage payouts in one place."
       />
@@ -138,14 +125,6 @@ export function SignupForm() {
               placeholder="Your full name"
               autoComplete="name"
               required
-            />
-
-            <UsernameField
-              id="signup-username"
-              value={username}
-              onChange={setUsername}
-              availability={availability}
-              error={errors.username}
             />
 
             <PhoneField id="signup-phone" value={phone} onChange={setPhone} error={errors.phone} />
@@ -200,7 +179,7 @@ export function SignupForm() {
                   <span className="text-sm text-muted">
                     I agree to the{' '}
                     <Link to="/terms" className="font-medium text-accent hover:underline">
-                      Terms &amp; Conditions
+                      Terms & Conditions
                     </Link>{' '}
                     and{' '}
                     <Link to="/privacy" className="font-medium text-accent hover:underline">
@@ -222,7 +201,6 @@ export function SignupForm() {
               variant="primary"
               fullWidth
               isPending={signUp.isPending}
-              isDisabled={signUp.isPending || availability.status === 'checking'}
               className="h-12 rounded-xl text-[15px] font-semibold"
             >
               Create account

@@ -200,11 +200,11 @@ export interface CreateSlotsInput {
 
 export function useCreateSlots() {
   const client = useQueryClient()
-  return useMutation({
+  return useMutation<void, Error, CreateSlotsInput>({
     mutationFn: async ({ sessionId, slots }: CreateSlotsInput) => {
       await createSlots(sessionId, slots)
     },
-    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+    onSuccess: (_data: void, { sessionId }: CreateSlotsInput) => {
       invalidateSessionRelated(client, sessionId)
     },
   })
@@ -218,11 +218,11 @@ export interface SlotStatusInput {
 
 export function useSlotStatus() {
   const client = useQueryClient()
-  return useMutation({
+  return useMutation<void, Error, SlotStatusInput>({
     mutationFn: async ({ slotId, status }: SlotStatusInput) => {
       await updateSlot(slotId, { status })
     },
-    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+    onSuccess: (_data: void, { sessionId }: SlotStatusInput) => {
       invalidateSessionRelated(client, sessionId)
     },
   })
@@ -230,11 +230,11 @@ export function useSlotStatus() {
 
 export function useCancelSlot() {
   const client = useQueryClient()
-  return useMutation({
+  return useMutation<void, Error, { slotId: string; sessionId: string }>({
     mutationFn: async ({ slotId }: { slotId: string; sessionId: string }) => {
       await cancelSlot(slotId)
     },
-    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+    onSuccess: (_data: void, { sessionId }: { slotId: string; sessionId: string }) => {
       invalidateSessionRelated(client, sessionId)
     },
   })
@@ -247,11 +247,11 @@ export interface DeleteSlotInput {
 
 export function useDeleteSlot() {
   const client = useQueryClient()
-  return useMutation({
+  return useMutation<void, Error, DeleteSlotInput>({
     mutationFn: async ({ slotId }: DeleteSlotInput) => {
       await deleteSlot(slotId)
     },
-    onSuccess: (_data: void, { sessionId }: { sessionId: string }) => {
+    onSuccess: (_data: void, { sessionId }: DeleteSlotInput) => {
       invalidateSessionRelated(client, sessionId)
     },
   })
