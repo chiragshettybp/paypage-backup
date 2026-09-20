@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, toast } from '@heroui/react'
 import { Check, Copy, ExternalLink, EyeOff, MailWarning, Save, Send } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
@@ -11,6 +12,8 @@ import { useMyProducts } from '../../products/hooks/useProductMutations'
 import { useMySessions } from '../../sessions/hooks/useSessionMutations'
 import { errorMessage } from '../../../lib/validators'
 import { timeAgo } from '../../../lib/format'
+import { deriveStorefrontStats, fetchStorefrontStats } from '../../../lib/api'
+import { queryKeys } from '../../../lib/queryClient'
 import type {
   StorefrontComponent,
   StorefrontComponentType,
@@ -44,6 +47,12 @@ export function StorefrontBuilderView() {
   const sessionsQuery = useMySessions()
   const testimonialsQuery = useMyTestimonials(profile?.id ?? null)
   const faqQuery = useMyFaqItems(profile?.id ?? null)
+
+  const statsQuery = useQuery({
+    queryKey: queryKeys.storefrontStats(profile?.id ?? ''),
+    queryFn: () => fetchStorefrontStats(profile?.id as string),
+    enabled: Boolean(profile?.id),
+  })
 
   const [draft, setDraft] = useState<StorefrontConfig>(() => resolveStorefrontConfig(null))
   const [initialized, setInitialized] = useState(false)
@@ -197,10 +206,20 @@ export function StorefrontBuilderView() {
       price: session.price,
       status: session.status,
     }))
-  const previewTestimonials = testimonialsQuery.data ?? []
+  const previewTestimonials = useMemo(() => {
+    const published = (testimonialsQuery.data ?? []).filter((t) => t.is_published)
+    return [...published].sort(
+      (a, b) => Number(b.is_pinned) - Number(a.is_pinned) || a.position - b.position,
+    )
+  }, [testimonialsQuery.data])
   const previewFaq: StorefrontFaqItem[] = (faqQuery.data ?? [])
     .filter((item) => item.is_published)
     .map((item) => ({ id: item.id, question: item.question, answer: item.answer, position: item.position }))
+
+  const previewStats = useMemo(() => {
+    const derived = deriveStorefrontStats(previewTestimonials, null)
+    return statsQuery.data ?? derived
+  }, [previewTestimonials, statsQuery.data])
 
   const previewProfile = {
     id: profile.id,
@@ -288,6 +307,7 @@ export function StorefrontBuilderView() {
             sessions={liveSessions}
             testimonials={previewTestimonials}
             faq={previewFaq}
+            stats={previewStats}
           />
         </div>
 

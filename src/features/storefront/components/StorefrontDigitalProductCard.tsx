@@ -112,15 +112,12 @@ export function StorefrontDigitalProductCard({
     borderColor: 'var(--storefront-card-border)',
   }
 
+  const href = `/@${username}/product/${product.id}`
+
   if (interactive) {
     return (
       <li>
-        <Link
-          to={`/@${username}/product/${product.id}`}
-          aria-labelledby={titleId}
-          className={classes}
-          style={style}
-        >
+        <Link to={href} aria-labelledby={titleId} className={classes} style={style}>
           {card}
         </Link>
       </li>
@@ -128,9 +125,9 @@ export function StorefrontDigitalProductCard({
   }
   return (
     <li>
-      <div className={classes} style={style}>
+      <a href={href} target="_blank" rel="noreferrer" aria-labelledby={titleId} className={classes} style={style}>
         {card}
-      </div>
+      </a>
     </li>
   )
 }

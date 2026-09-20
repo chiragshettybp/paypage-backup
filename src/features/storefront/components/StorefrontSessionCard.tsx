@@ -83,10 +83,12 @@ export function StorefrontSessionCard({
     borderColor: 'var(--storefront-card-border)',
   }
 
+  const href = `/@${username}/session/${session.id}`
+
   if (interactive) {
     return (
       <article>
-        <Link to={`/@${username}/session/${session.id}`} aria-labelledby={titleId} className={classes} style={style}>
+        <Link to={href} aria-labelledby={titleId} className={classes} style={style}>
           {card}
         </Link>
       </article>
@@ -94,9 +96,9 @@ export function StorefrontSessionCard({
   }
   return (
     <article>
-      <div className={classes} style={style}>
+      <a href={href} target="_blank" rel="noreferrer" aria-labelledby={titleId} className={classes} style={style}>
         {card}
-      </div>
+      </a>
     </article>
   )
 }
