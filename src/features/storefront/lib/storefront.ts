@@ -54,7 +54,7 @@ export function defaultComponents(): StorefrontComponent[] {
     { kind: 'text', visible: false, text: { content: '', align: 'left' } },
     { kind: 'button', visible: false, button: { label: '', url: '' } },
     { kind: 'testimonial_cta', visible: false, cta: { content: '', align: 'center' } },
-    { kind: 'faq', visible: false },
+    { kind: 'faq', visible: true },
     { kind: 'footer', visible: true },
   ]
 }

@@ -78,10 +78,13 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
         hidden={!showSessions || activeCategory === 'products'}
       />
 
+      {visible('faq') && data.faq.length > 0 ? <StorefrontFaqAccordion items={data.faq} /> : null}
+
       {resolved.components.map((component) => {
         if (component.kind === 'profile' || component.kind === 'stats' || component.kind === 'badges') return null
         if (component.kind === 'testimonials' || component.kind === 'categories') return null
         if (component.kind === 'products' || component.kind === 'sessions') return null
+        if (component.kind === 'faq') return null
         if (!component.visible) return null
         switch (component.kind) {
           case 'custom_card':
@@ -96,9 +99,6 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
           case 'testimonial_cta':
             if (!component.cta.content) return null
             return <StorefrontTestimonialCta key={component.kind} cta={component.cta} />
-          case 'faq':
-            if (data.faq.length === 0) return null
-            return <StorefrontFaqAccordion key={component.kind} items={data.faq} />
           default:
             return null
         }
