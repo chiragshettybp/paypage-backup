@@ -63,7 +63,7 @@ export function FormField({
       fullWidth={fullWidth}
       className={className}
     >
-      <Label>
+      <Label className="text-sm font-medium leading-5 text-foreground">
         {label}
         {required ? (
           <span className="text-danger" aria-hidden="true">
@@ -84,12 +84,12 @@ export function FormField({
           className={cn(endAdornment ? 'pr-10' : undefined)}
         />
         {endAdornment ? (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-2">{endAdornment}</div>
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{endAdornment}</div>
         ) : null}
       </div>
-      {description && !error ? <p className="mt-1 text-xs text-muted">{description}</p> : null}
+      {description && !error ? <p className="mt-1.5 text-xs leading-4 text-muted">{description}</p> : null}
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs text-danger">
+        <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium leading-4 text-danger">
           {error}
         </p>
       ) : null}

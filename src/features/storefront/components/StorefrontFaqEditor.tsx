@@ -84,16 +84,16 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
 
   return (
     <section className="space-y-4" aria-labelledby="faq-editor-title">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 id="faq-editor-title" className="text-base font-semibold text-foreground">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="faq-editor-title" className="text-base font-semibold leading-6 tracking-tight text-foreground">
             FAQ
           </h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs leading-4 text-muted">
             Frequently asked questions shown on your live page. Toggle to hide without deleting.
           </p>
         </div>
-        <Button size="sm" onPress={() => setShowAdd((v) => !v)}>
+        <Button size="md" className="min-h-11 shrink-0" onPress={() => setShowAdd((v) => !v)}>
           <Plus className="size-4" aria-hidden="true" />
           Add question
         </Button>
@@ -102,21 +102,21 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
       {showAdd ? <AddFaqForm onSubmit={(v) => create.mutate(v)} creating={create.isPending} /> : null}
 
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
+        <p className="rounded-xl border border-border bg-surface shadow-sm p-5 text-sm text-muted">
           No questions yet. Add the first one and it will appear on your storefront when the FAQ
           section is enabled.
         </p>
       ) : (
         <ul className="space-y-3">
           {items.map((row, index) => (
-            <li key={row.id} className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4">
+            <li key={row.id} className="flex items-start gap-3 rounded-xl border border-border bg-surface shadow-sm p-4">
               <div className="flex flex-col items-center gap-0.5 pt-0.5">
                 <button
                   type="button"
                   aria-label="Move up"
                   onClick={() => reorder.mutate({ id: row.id, dir: -1 })}
                   disabled={index === 0 || reorder.isPending}
-                  className="rounded p-1 text-muted transition hover:bg-muted/40 disabled:opacity-40"
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-muted transition hover:bg-muted/40 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <ChevronUp className="size-4" />
                 </button>
@@ -126,7 +126,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
                   aria-label="Move down"
                   onClick={() => reorder.mutate({ id: row.id, dir: 1 })}
                   disabled={index === items.length - 1 || reorder.isPending}
-                  className="rounded p-1 text-muted transition hover:bg-muted/40 disabled:opacity-40"
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-muted transition hover:bg-muted/40 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <ChevronDown className="size-4" />
                 </button>
@@ -136,7 +136,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="truncate text-sm font-semibold text-foreground">{row.question}</span>
                   {!row.is_published ? (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted">
                       Hidden
                     </span>
                   ) : null}
@@ -151,7 +151,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
                   title={row.is_published ? 'Hide question' : 'Show question'}
                   onClick={() => publish.mutate(row)}
                   className={cn(
-                    'rounded-full border px-2 py-0.5 text-[11px] font-semibold transition hover:bg-muted/40',
+                    'inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-semibold leading-4 transition hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     row.is_published ? 'border-green-600/30 text-green-700' : 'border-border text-muted',
                   )}
                 >
@@ -162,7 +162,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
                   aria-label="Delete"
                   title="Delete"
                   onClick={() => remove.mutate(row.id)}
-                  className="rounded-md p-1.5 text-muted transition hover:bg-danger/10 hover:text-danger"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-muted transition hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -187,7 +187,7 @@ export function AddFaqForm({ onSubmit, creating }: AddFaqFormProps) {
 
   return (
     <form
-      className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+      className="space-y-3 rounded-xl border border-border bg-surface shadow-sm p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!canSave) return
@@ -212,7 +212,8 @@ export function AddFaqForm({ onSubmit, creating }: AddFaqFormProps) {
       <div className="flex justify-end gap-2">
         <Button
           type="submit"
-          size="sm"
+          size="md"
+          className="min-h-11"
           isDisabled={!canSave || creating}
         >
           <Save className="size-4" aria-hidden="true" />

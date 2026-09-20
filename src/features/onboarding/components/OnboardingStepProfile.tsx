@@ -45,9 +45,9 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-foreground">Set up your profile</h2>
-        <p className="text-sm text-muted">
+      <div className="space-y-1.5">
+        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Set up your profile</h2>
+        <p className="text-sm leading-5 text-muted">
           Add a photo and a short bio. You can change these any time in Settings.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
       />
 
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" isPending={update.isPending} isDisabled={update.isPending}>
+        <Button type="submit" variant="primary" className="min-h-11" isPending={update.isPending} isDisabled={update.isPending}>
           Continue
         </Button>
       </div>

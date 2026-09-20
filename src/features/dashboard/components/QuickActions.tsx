@@ -10,24 +10,25 @@ export function QuickActions() {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" onPress={() => navigate('/dashboard/products/new')}>
+      <Button size="md" className="min-h-10" onPress={() => navigate('/dashboard/products/new')}>
         <PackagePlus className="size-4" aria-hidden="true" />
         New product
       </Button>
-      <Button size="sm" variant="secondary" onPress={() => navigate('/dashboard/sessions/new')}>
+      <Button size="md" variant="secondary" className="min-h-10" onPress={() => navigate('/dashboard/sessions/new')}>
         <CalendarPlus className="size-4" aria-hidden="true" />
         New session
       </Button>
       <Button
-        size="sm"
+        size="md"
         variant="tertiary"
+        className="min-h-10"
         isDisabled={!viewHref}
         onPress={() => viewHref && navigate(viewHref)}
       >
         View PayPage
         <ArrowUpRight className="size-4" aria-hidden="true" />
       </Button>
-      <Button size="sm" variant="tertiary" onPress={() => navigate('/dashboard?view=withdrawals')}>
+      <Button size="md" variant="tertiary" className="min-h-10" onPress={() => navigate('/dashboard?view=withdrawals')}>
         <Banknote className="size-4" aria-hidden="true" />
         Withdraw
       </Button>

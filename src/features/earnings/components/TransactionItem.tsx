@@ -41,21 +41,21 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
     : null
 
   return (
-    <li className="px-4 py-4">
+    <li className="px-4 py-4 transition-colors hover:bg-surface-secondary/50">
       <div className="flex items-start gap-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
-          <Icon className="size-4" aria-hidden="true" />
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
+          <Icon className="size-5" aria-hidden="true" />
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
+            <h3 className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">{title}</h3>
             <StatusPill tone={meta.tone} label={meta.label} />
             {withdrawalMeta ? <StatusPill tone={withdrawalMeta.tone} label={withdrawalMeta.label} /> : null}
           </div>
-          <p className="text-xs text-muted">{formatDateTime(transaction.created_at)}</p>
+          <p className="mt-0.5 text-xs leading-4 text-muted">{formatDateTime(transaction.created_at)}</p>
           {transaction.failure_reason ? (
-            <p className="mt-1 text-xs text-danger">{transaction.failure_reason}</p>
+            <p className="mt-1 text-xs font-medium leading-4 text-danger">{transaction.failure_reason}</p>
           ) : null}
         </div>
 
@@ -65,8 +65,9 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
           </span>
           {hasBreakdown ? (
             <Button
-              size="sm"
+              size="md"
               variant="ghost"
+              className="min-h-11"
               aria-expanded={expanded}
               aria-controls={detailsId}
               onPress={() => setExpanded((value) => !value)}

@@ -27,7 +27,7 @@ interface SlotEditorProps {
 }
 
 const inputClass =
-  'h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-60'
+  'h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm leading-5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60'
 
 export function SlotEditor({ session, slots, isLoading, isError, onRetry }: SlotEditorProps) {
   const [date, setDate] = useState(todayInputValue())
@@ -77,7 +77,7 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
 
   return (
     <div className="space-y-5">
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <section className="space-y-4 rounded-xl border border-border bg-surface shadow-sm p-4 sm:p-6">
         <div>
           <h2 className="text-base font-semibold text-foreground">Add availability</h2>
           <p className="text-xs text-muted">
@@ -171,7 +171,7 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
         ) : (
           <div className="space-y-4">
             {groups.map((group) => (
-              <div key={group.date} className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div key={group.date} className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                 <p className="border-b border-separator px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted">
                   {slotDateLabel(group.date)}
                 </p>
@@ -195,8 +195,9 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
                           <div className="flex items-center gap-1">
                             {slot.status === 'available' ? (
                               <Button
-                                size="sm"
+                                size="md"
                                 variant="tertiary"
+                                className="min-h-11"
                                 isDisabled={cancelMutation.isPending}
                                 onPress={() =>
                                   cancelMutation.mutate(
@@ -214,8 +215,9 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
                               </Button>
                             ) : (
                               <Button
-                                size="sm"
+                                size="md"
                                 variant="tertiary"
+                                className="min-h-11"
                                 isDisabled={restoreMutation.isPending}
                                 onPress={() =>
                                   restoreMutation.mutate(
@@ -233,9 +235,10 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
                               </Button>
                             )}
                             <Button
-                              size="sm"
+                              size="md"
                               variant="tertiary"
                               isIconOnly
+                              className="min-h-11 min-w-11"
                               aria-label="Delete slot"
                               isDisabled={deleteMutation.isPending}
                               onPress={() =>

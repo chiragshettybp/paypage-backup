@@ -12,20 +12,15 @@ interface StatCardProps {
 
 export function StatCard({ icon: Icon, label, value, hint, className }: StatCardProps) {
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
-          <Icon className="size-4" aria-hidden="true" />
+    <div className={cn('card p-5', className)}>
+      <div className="flex items-center gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
+          <Icon className="size-5" aria-hidden="true" />
         </span>
-        <p className="text-sm font-medium text-muted">{label}</p>
+        <p className="text-sm font-medium leading-5 text-muted">{label}</p>
       </div>
-      <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">{value}</p>
-      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      <p className="mt-3 text-2xl font-bold leading-8 tracking-tight text-foreground tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-xs leading-4 text-muted">{hint}</p> : null}
     </div>
   )
 }

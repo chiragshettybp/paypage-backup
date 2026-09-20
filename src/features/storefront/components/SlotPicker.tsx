@@ -15,10 +15,10 @@ export function SlotPicker({ slots, selectedId, onSelect, name = 'session-slot' 
 
   return (
     <fieldset className="space-y-5">
-      <legend className="text-sm font-medium text-foreground">Choose a time</legend>
+      <legend className="text-sm font-semibold leading-5 tracking-tight text-foreground">Choose a time</legend>
       {groups.map((group) => (
         <div key={group.key} className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</p>
+          <p className="text-xs font-semibold uppercase leading-4 tracking-wider text-muted">{group.label}</p>
           <div className="flex flex-wrap gap-2">
             {group.slots.map((slot) => {
               const checked = slot.id === selectedId
@@ -26,11 +26,11 @@ export function SlotPicker({ slots, selectedId, onSelect, name = 'session-slot' 
                 <label
                   key={slot.id}
                   className={cn(
-                    'cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-medium transition',
-                    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-2',
+                    'inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-4 py-2 text-sm font-medium leading-5 tabular-nums transition',
+                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
                     checked
-                      ? 'border-accent bg-accent text-accent-foreground'
-                      : 'border-border bg-surface text-foreground hover:border-accent',
+                      ? 'border-accent bg-accent text-accent-foreground shadow-xs'
+                      : 'border-border bg-surface text-foreground hover:border-muted',
                   )}
                 >
                   <input

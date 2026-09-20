@@ -63,7 +63,7 @@ export function BookingsView() {
         description="Your 1:1 session bookings — upcoming, past, and everything in between."
       />
 
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <Tabs
           selectedKey={tab}
           onSelectionChange={(key) => updateParams({ tab: String(key), page: null })}
@@ -82,7 +82,7 @@ export function BookingsView() {
           </Tabs.ListContainer>
         </Tabs>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
           <Tabs
             selectedKey={scope}
             onSelectionChange={(key) => updateParams({ scope: String(key), page: null })}
@@ -147,7 +147,7 @@ export function BookingsView() {
         )
       ) : (
         <div className="space-y-4">
-          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             {bookings.map((booking) => (
               <BookingCard key={booking.id} booking={booking} role={role} />
             ))}

@@ -80,10 +80,11 @@ export function SocialLinksSection() {
           )
         })}
         <div className="flex items-center justify-between gap-4">
-          <p className="text-xs text-muted">Leave a field empty to hide that link.</p>
+          <p className="text-xs leading-4 text-muted">Leave a field empty to hide that link.</p>
           <Button
             type="submit"
             variant="primary"
+            className="min-h-11"
             isPending={update.isPending}
             isDisabled={!dirty || update.isPending}
           >

@@ -44,12 +44,12 @@ export function ProfileMenu() {
 
   return (
     <Dropdown>
-      <Dropdown.Trigger aria-label="Account menu" className="inline-flex items-center gap-2 rounded-full px-1.5 py-1">
+      <Dropdown.Trigger aria-label="Account menu" className="inline-flex min-h-11 items-center gap-2 rounded-full py-1 pl-1.5 pr-2.5 transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
         <Avatar size="sm" color="accent">
           {profile.avatar_url ? <Avatar.Image src={profile.avatar_url} alt="" /> : null}
           <Avatar.Fallback>{initials(profile.name || profile.username || profile.email)}</Avatar.Fallback>
         </Avatar>
-        <span className="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:inline">{label}</span>
+        <span className="hidden max-w-[10rem] truncate text-sm font-medium leading-5 text-foreground sm:inline">{label}</span>
       </Dropdown.Trigger>
       <Dropdown.Popover>
         <Dropdown.Menu aria-label="Account menu" onAction={handleAction}>

@@ -7,28 +7,28 @@ export function PublicFooter() {
 
   return (
     <footer className="border-t border-separator bg-surface">
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="container-marketing w-full py-10 sm:py-12">
         <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-3">
             <Logo />
-            <p className="max-w-xs text-sm text-muted">{TAGLINE}</p>
+            <p className="max-w-xs text-sm leading-5 text-muted">{TAGLINE}</p>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm sm:flex sm:gap-8">
-            <Link to="/terms" className="text-muted transition-colors hover:text-foreground">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm leading-5 sm:flex sm:gap-8">
+            <Link to="/terms" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Terms
             </Link>
-            <Link to="/privacy" className="text-muted transition-colors hover:text-foreground">
+            <Link to="/privacy" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Privacy
             </Link>
-            <Link to="/login" className="text-muted transition-colors hover:text-foreground">
+            <Link to="/login" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Log in
             </Link>
-            <Link to="/signup" className="text-muted transition-colors hover:text-foreground">
+            <Link to="/signup" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Sign up
             </Link>
           </nav>
         </div>
-        <p className="mt-8 text-xs text-muted">
+        <p className="mt-8 border-t border-separator pt-6 text-xs leading-4 text-muted">
           © {year} {APP_NAME}. All rights reserved.
         </p>
       </div>

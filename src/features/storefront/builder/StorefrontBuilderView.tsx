@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, toast } from '@heroui/react'
-import { Check, Copy, ExternalLink, EyeOff, MailWarning, Save, Send } from 'lucide-react'
-import { PageHeader } from '../../../components/ui/PageHeader'
+import { toast } from '@heroui/react'
+import { ChevronLeft, MailWarning } from 'lucide-react'
 import { PageSkeleton } from '../../../components/ui/LoadingState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
-import { StatusPill } from '../../../components/ui/StatusPill'
 import { useAuth } from '../../../hooks/useAuth'
 import { useMyProducts } from '../../products/hooks/useProductMutations'
 import { useMySessions } from '../../sessions/hooks/useSessionMutations'
@@ -14,6 +13,7 @@ import { errorMessage } from '../../../lib/validators'
 import { timeAgo } from '../../../lib/format'
 import { deriveStorefrontStats, fetchStorefrontStats } from '../../../lib/api'
 import { queryKeys } from '../../../lib/queryClient'
+import { cn } from '../../../lib/utils'
 import type {
   StorefrontComponent,
   StorefrontComponentType,
@@ -27,11 +27,12 @@ import { useSaveStorefront } from '../hooks/useStorefrontMutations'
 import { defaultComponents, deepTrim, resolveStorefrontConfig } from '../lib/storefront'
 import { useMyTestimonials } from '../components/StorefrontTestimonialsEditor'
 import { useMyFaqItems } from '../components/StorefrontFaqEditor'
-import { StorefrontBuilderPalette } from './StorefrontBuilderPalette'
-import { StorefrontBuilderPreview } from './StorefrontBuilderPreview'
-import { StorefrontBuilderSettings } from './StorefrontBuilderSettings'
-
-type ComponentKind = StorefrontComponent['kind']
+import type { ComponentKind } from '../lib/sections'
+import { EditorToolbar, type EditorMobileView, type SaveStatus } from './EditorToolbar'
+import { StructurePanel } from './StructurePanel'
+import { EditorCanvas } from './EditorCanvas'
+import { InspectorPanel } from './InspectorPanel'
+import type { CanvasDevice } from '../lib/sections'
 
 const LEGACY_FLAG_KIND = {
   products: 'showProducts',
@@ -41,6 +42,7 @@ const LEGACY_FLAG_KIND = {
 
 export function StorefrontBuilderView() {
   const { user, profile, canPublish, emailVerified } = useAuth()
+  const navigate = useNavigate()
   const storefront = useMyStorefront()
   const save = useSaveStorefront()
   const productsQuery = useMyProducts()
@@ -61,6 +63,12 @@ export function StorefrontBuilderView() {
   const [copied, setCopied] = useState(false)
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [confirmPublish, setConfirmPublish] = useState(false)
+  const [device, setDevice] = useState<CanvasDevice>('mobile')
+  const [mobileView, setMobileView] = useState<EditorMobileView>('canvas')
+  const [focusSignal, setFocusSignal] = useState<{ kind: ComponentKind; n: number } | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+
+  const announce = useCallback((message: string) => setAnnouncement(message), [])
 
   useEffect(() => {
     if (storefront.isSuccess && !initialized) {
@@ -68,6 +76,15 @@ export function StorefrontBuilderView() {
       setInitialized(true)
     }
   }, [storefront.isSuccess, storefront.data, initialized])
+
+  // The workspace takes over the viewport — lock the page behind it.
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [])
 
   const savedConfig = useMemo(
     () => resolveStorefrontConfig(storefront.data?.config ?? null),
@@ -90,6 +107,13 @@ export function StorefrontBuilderView() {
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
+
+  // If the selected section is removed, fall back to the always-present profile.
+  useEffect(() => {
+    if (selectedKind && !draft.components.some((c) => c.kind === selectedKind)) {
+      setSelectedKind('profile')
+    }
+  }, [draft.components, selectedKind])
 
   const previewTestimonials = useMemo(() => {
     const published = (testimonialsQuery.data ?? []).filter((t) => t.is_published)
@@ -169,6 +193,18 @@ export function StorefrontBuilderView() {
     })
   }
 
+  function moveComponentTo(kind: ComponentKind, toIndex: number) {
+    setDraft((current) => {
+      const from = current.components.findIndex((c) => c.kind === kind)
+      if (from < 0) return current
+      const moving = current.components[from]
+      const rest = current.components.filter((c) => c.kind !== kind)
+      const clamped = Math.max(0, Math.min(toIndex, rest.length))
+      rest.splice(clamped, 0, moving)
+      return { ...current, components: rest }
+    })
+  }
+
   function removeComponent(kind: ComponentKind) {
     setDraft((current) => ({
       ...current,
@@ -190,19 +226,65 @@ export function StorefrontBuilderView() {
     })
   }
 
-  if (storefront.isLoading) return <PageSkeleton />
+  function handleSelect(kind: ComponentKind) {
+    setSelectedKind(kind)
+    setFocusSignal((signal) => ({ kind, n: (signal?.n ?? 0) + 1 }))
+    // Single-view layouts show one region at a time — selecting jumps to
+    // the inspector, which always reflects the current selection.
+    if (window.matchMedia('(max-width: 1279px)').matches) {
+      setMobileView('inspector')
+    }
+  }
 
-  if (storefront.isError) {
+  if (storefront.isLoading || !profile) {
     return (
-      <ErrorState
-        title="We couldn’t load your storefront"
-        description="Something went wrong while loading your settings. Please try again."
-        onRetry={() => void storefront.refetch()}
-      />
+      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Storefront visual builder">
+        <div className="flex h-14 shrink-0 items-center gap-1 border-b border-separator bg-surface px-2 sm:px-3">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            aria-label="Back to dashboard"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface-secondary"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
+          <span className="text-sm font-semibold text-foreground">Storefront</span>
+        </div>
+        <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-md">
+            <PageSkeleton />
+          </div>
+        </div>
+      </div>
     )
   }
 
-  if (!profile) return <PageSkeleton />
+  if (storefront.isError) {
+    return (
+      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Storefront visual builder">
+        <div className="flex h-14 shrink-0 items-center gap-1 border-b border-separator bg-surface px-2 sm:px-3">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            aria-label="Back to dashboard"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface-secondary"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
+          <span className="text-sm font-semibold text-foreground">Storefront</span>
+        </div>
+        <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-md">
+            <ErrorState
+              title="We couldn’t load your storefront"
+              description="Something went wrong while loading your settings. Please try again."
+              onRetry={() => void storefront.refetch()}
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const liveProducts: StorefrontProduct[] = (productsQuery.data ?? [])
     .filter((product) => product.status === 'published')
@@ -247,138 +329,126 @@ export function StorefrontBuilderView() {
   }
 
   const isBusy = save.isPending
+  const saveStatus: SaveStatus = save.isPending
+    ? 'saving'
+    : dirty
+      ? 'unsaved'
+      : isPublished
+        ? 'published'
+        : storefront.data?.config
+          ? 'draft'
+          : 'new'
+  const saveDetail =
+    !dirty && !save.isPending && isPublished && storefront.data?.published_at
+      ? `Published ${timeAgo(storefront.data.published_at)}`
+      : null
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Storefront"
-        description="Design your public PayPage. Save a draft any time, and publish when you’re ready."
-        actions={
-          <>
-            <StatusPill tone={isPublished ? 'green' : 'amber'} label={isPublished ? 'Published' : 'Draft'} />
-            {username ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  isIconOnly
-                  aria-label="Copy your PayPage link"
-                  onPress={handleCopy}
-                >
-                  {copied ? (
-                    <Check className="size-4 text-success" aria-hidden="true" />
-                  ) : (
-                    <Copy className="size-4" aria-hidden="true" />
-                  )}
-                </Button>
-                <a
-                  href={`/@${username}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
-                >
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                  View live
-                </a>
-              </>
-            ) : null}
-          </>
-        }
+    <div
+      className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background"
+      role="region"
+      aria-label="Storefront visual builder"
+    >
+      <EditorToolbar
+        username={username}
+        isPublished={isPublished}
+        dirty={dirty}
+        isBusy={isBusy}
+        canPublish={canPublish}
+        saveStatus={saveStatus}
+        saveDetail={saveDetail}
+        copied={copied}
+        device={device}
+        onDeviceChange={setDevice}
+        mobileView={mobileView}
+        onMobileViewChange={setMobileView}
+        onBack={() => navigate('/dashboard')}
+        onCopyLink={() => void handleCopy()}
+        onPrimary={() => {
+          if (isPublished) void handleSave(true)
+          else setConfirmPublish(true)
+        }}
+        onUnpublish={() => setConfirmUnpublish(true)}
       />
 
       {!emailVerified ? (
-        <Alert status="warning">
-          <Alert.Indicator>
-            <MailWarning className="size-5" aria-hidden="true" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>Verify your email to publish</Alert.Title>
-            <Alert.Description>
-              You can design and save your storefront now. Publishing unlocks once your email is
-              confirmed.
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
+        <p role="note" className="flex shrink-0 items-center gap-2 border-b border-warning/30 bg-warning-soft px-4 py-2 text-xs leading-4 text-warning-soft-foreground">
+          <MailWarning className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            Verify your email to publish — designing and saving work now.
+          </span>
+        </p>
       ) : null}
 
-      <div className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[240px_minmax(0,1fr)_360px]">
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface lg:h-full">
-          <StorefrontBuilderPalette
+      <div className="flex min-h-0 flex-1">
+        <aside
+          aria-label="Page structure"
+          className={cn(
+            'min-h-0 w-full shrink-0 flex-col border-separator bg-surface sm:mx-auto sm:max-w-md xl:mx-0 xl:w-70 xl:border-r',
+            mobileView === 'structure' ? 'flex' : 'hidden',
+            'xl:flex',
+          )}
+        >
+          <StructurePanel
             components={draft.components}
             selectedKind={selectedKind}
-            onSelect={setSelectedKind}
+            onSelect={handleSelect}
             onToggle={toggleComponent}
-            onMove={moveComponent}
-            onRemove={removeComponent}
+            onMoveTo={moveComponentTo}
+            onMoveStep={moveComponent}
             onAdd={addComponent}
+            announce={announce}
           />
-        </div>
+        </aside>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-          <StorefrontBuilderPreview
-            profile={previewProfile}
+        <div
+          className={cn(
+            'min-h-0 min-w-0 flex-1 flex-col',
+            mobileView === 'canvas' ? 'flex' : 'hidden',
+            'xl:flex',
+          )}
+        >
+          <EditorCanvas
+            data={{
+              profile: previewProfile,
+              config: draft,
+              products: liveProducts,
+              sessions: liveSessions,
+              testimonials: previewTestimonials,
+              faq: previewFaq,
+              stats: previewStats,
+            }}
             config={draft}
-            products={liveProducts}
-            sessions={liveSessions}
-            testimonials={previewTestimonials}
-            faq={previewFaq}
-            stats={previewStats}
+            device={device}
+            selectedKind={selectedKind}
+            onSelectKind={handleSelect}
+            focusSignal={focusSignal}
           />
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface lg:h-full">
-          <StorefrontBuilderSettings
+        <aside
+          aria-label="Inspector"
+          className={cn(
+            'min-h-0 w-full shrink-0 flex-col border-separator bg-surface sm:mx-auto sm:max-w-md xl:mx-0 xl:w-80 xl:border-l',
+            mobileView === 'inspector' ? 'flex' : 'hidden',
+            'xl:flex',
+          )}
+        >
+          <InspectorPanel
             theme={draft.theme}
-            onPatchTheme={patchTheme}
             components={draft.components}
             selectedKind={selectedKind}
+            onPatchTheme={patchTheme}
             onPatchComponent={patchComponent}
+            onToggle={toggleComponent}
+            onRemove={removeComponent}
             creatorId={profile.id}
           />
-        </div>
+        </aside>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {isPublished ? (
-          <>
-            <Button isPending={isBusy} isDisabled={!dirty || isBusy} onPress={() => handleSave(true)}>
-              <Save className="size-4" aria-hidden="true" />
-              Save changes
-            </Button>
-            <Button variant="danger" isDisabled={isBusy} onPress={() => setConfirmUnpublish(true)}>
-              <EyeOff className="size-4" aria-hidden="true" />
-              Unpublish
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button isPending={isBusy} isDisabled={!canPublish || isBusy} onPress={() => setConfirmPublish(true)}>
-              <Send className="size-4" aria-hidden="true" />
-              Publish
-            </Button>
-            <Button variant="tertiary" isDisabled={!dirty || isBusy} onPress={() => handleSave(false)}>
-              <Save className="size-4" aria-hidden="true" />
-              Save draft
-            </Button>
-          </>
-        )}
-
-        <span className="ml-auto flex items-center gap-2" role="status">
-          {save.isPending ? (
-            <StatusPill tone="amber" label="Saving…" />
-          ) : dirty ? (
-            <StatusPill tone="amber" label="Unsaved changes" />
-          ) : isPublished ? (
-            <StatusPill tone="green" label="Published" />
-          ) : storefront.data?.config ? (
-            <StatusPill tone="slate" label="Draft saved" />
-          ) : (
-            <StatusPill tone="slate" label="Not published" />
-          )}
-          {!dirty && !save.isPending && isPublished && storefront.data?.published_at ? (
-            <span className="text-xs text-muted">Published {timeAgo(storefront.data.published_at)}</span>
-          ) : null}
-        </span>
+      <div aria-live="polite" className="visually-hidden">
+        {announcement}
       </div>
 
       <ConfirmDialog

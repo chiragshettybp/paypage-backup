@@ -56,7 +56,7 @@ export function SessionDetailPage() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn’t load this session"
           description="Something went wrong on our end. Please try again."
@@ -80,7 +80,7 @@ export function SessionDetailPage() {
   if (!session) {
     return (
       <StorefrontTheme accentColor={config.accentColor}>
-        <div className="mx-auto max-w-2xl px-4 py-16">
+        <div className="page-narrow page-pad-airy">
           <div className="mb-6">
             <BackToStorefront username={username} />
           </div>
@@ -103,19 +103,19 @@ export function SessionDetailPage() {
         style={{ ...storefrontThemeVars(config.theme), background: 'var(--storefront-page-bg)' }}
         className="min-h-screen"
       >
-        <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
-        <BackToStorefront username={username} />
-        <div className="mt-4">
-          <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
-        </div>
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+          <BackToStorefront username={username} />
+          <div className="mt-4">
+            <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
+          </div>
 
-        <div className="mt-6 space-y-6">
+          <div className="mt-6 space-y-6">
           <div className="space-y-3">
             <StorefrontMerchBadges featured={session.is_featured} bestseller={session.is_bestseller} />
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">
               {session.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm leading-5 text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-4" aria-hidden="true" />
                 {session.duration_minutes} minutes
@@ -127,12 +127,12 @@ export function SessionDetailPage() {
           </div>
 
           {session.description?.trim() ? (
-            <div className="whitespace-pre-line text-sm leading-relaxed text-muted">
+            <div className="whitespace-pre-line text-sm leading-6 text-muted">
               {session.description}
             </div>
           ) : null}
 
-          <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+          <div className="rounded-xl border border-border bg-surface shadow-sm p-4 sm:p-5">
             {slotsQuery.isLoading ? (
               <p className="text-sm text-muted">Loading available times…</p>
             ) : slots.length > 0 ? (
@@ -146,7 +146,7 @@ export function SessionDetailPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface p-4">
+          <div className="rounded-xl border border-border bg-surface shadow-sm p-4">
             <Button
               fullWidth
               size="lg"

@@ -59,17 +59,17 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-foreground">Add your social links</h2>
-        <p className="text-sm text-muted">
+      <div className="space-y-1.5">
+        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Add your social links</h2>
+        <p className="text-sm leading-5 text-muted">
           Add at least one social link so visitors can find you.
         </p>
       </div>
 
       <div className="space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Social links</h3>
-          <p className="text-xs text-muted">Add at least one.</p>
+        <div className="space-y-0.5">
+          <h3 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Social links</h3>
+          <p className="text-xs leading-4 text-muted">Add at least one.</p>
         </div>
         {SOCIAL_PLATFORMS.map((platform) => {
           const Icon = ICONS[platform.key]
@@ -90,17 +90,17 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
           )
         })}
         {requireOne ? (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-xs font-medium leading-4 text-danger">
             Add at least one social link to continue.
           </p>
         ) : null}
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" onPress={onBack} isDisabled={pending}>
+        <Button type="button" variant="ghost" className="min-h-11" onPress={onBack} isDisabled={pending}>
           Back
         </Button>
-        <Button type="submit" variant="primary" isPending={pending} isDisabled={pending || requireOne}>
+        <Button type="submit" variant="primary" className="min-h-11" isPending={pending} isDisabled={pending || requireOne}>
           Continue
         </Button>
       </div>

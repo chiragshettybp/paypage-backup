@@ -8,7 +8,7 @@ interface AuthCardProps {
 
 export function AuthCard({ children, className }: AuthCardProps) {
   return (
-    <section className={cn('w-full rounded-2xl border border-border/60 bg-surface p-5 shadow-sm', className)}>
+    <section className={cn('card p-5 sm:p-6', className)}>
       {children}
     </section>
   )

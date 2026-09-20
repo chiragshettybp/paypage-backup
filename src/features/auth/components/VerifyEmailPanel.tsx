@@ -62,14 +62,14 @@ export function VerifyEmailPanel({ email }: { email: string }) {
 
       <AuthCard className="space-y-5">
         <div className="rounded-xl bg-surface-secondary px-4 py-3 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <p className="text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
             Verification sent to
           </p>
-          <p className="mt-0.5 break-all text-sm font-semibold text-foreground">{email}</p>
+          <p className="mt-0.5 break-all text-sm font-semibold leading-5 text-foreground">{email}</p>
         </div>
 
-        <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-3 text-xs leading-relaxed text-foreground">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+        <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-5 text-warning-soft-foreground">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>Waiting for verification. Click the link in the email to activate your account.</p>
         </div>
 
@@ -78,14 +78,14 @@ export function VerifyEmailPanel({ email }: { email: string }) {
           fullWidth
           isPending={checking}
           onPress={handleContinue}
-          className="h-12 rounded-xl text-[15px] font-semibold"
+          className="min-h-12 rounded-xl text-sm font-semibold"
         >
           I have verified, continue
           <CheckCircle2 className="size-4" aria-hidden="true" />
         </Button>
 
         {checkMessage ? (
-          <p className="text-center text-xs font-medium text-danger" role="alert">
+          <p className="text-center text-xs font-medium leading-4 text-danger" role="alert">
             {checkMessage}
           </p>
         ) : null}
@@ -97,24 +97,24 @@ export function VerifyEmailPanel({ email }: { email: string }) {
             isPending={resend.isPending}
             isDisabled={cooldown > 0 || resend.isPending}
             onPress={handleResend}
-            className="h-11 rounded-xl font-semibold"
+            className="min-h-11 rounded-xl text-sm font-semibold"
           >
             {cooldown > 0 ? `Resend email in ${cooldown}s` : 'Resend verification email'}
           </Button>
           {resend.isSuccess ? (
-            <p className="text-center text-xs text-success" role="status">
+            <p className="text-center text-xs font-medium leading-4 text-success" role="status">
               Verification email sent.
             </p>
           ) : null}
           {resend.isError ? (
-            <p className="text-center text-xs text-danger" role="alert">
+            <p className="text-center text-xs font-medium leading-4 text-danger" role="alert">
               {errorMessage(resend.error)}
             </p>
           ) : null}
         </div>
 
-        <div className="border-t border-border/60 pt-4">
-          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">
+        <div className="border-t border-separator pt-4">
+          <p className="mb-2 text-center text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
             Open your inbox
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -124,7 +124,7 @@ export function VerifyEmailPanel({ email }: { email: string }) {
                 href={link.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-border/60 bg-surface-secondary text-xs font-semibold text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border border-border bg-surface-secondary px-2 text-xs font-semibold leading-4 text-foreground transition-colors hover:border-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {link.label}
                 <ExternalLink className="size-3" aria-hidden="true" />
@@ -134,9 +134,9 @@ export function VerifyEmailPanel({ email }: { email: string }) {
         </div>
       </AuthCard>
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm leading-5 text-muted">
         Wrong address?{' '}
-        <Link to="/signup" className="font-medium text-accent hover:underline">
+        <Link to="/signup" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Start over
         </Link>
       </p>

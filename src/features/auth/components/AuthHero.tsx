@@ -14,17 +14,17 @@ export function AuthHero({ icon, title, subtitle, className }: AuthHeroProps) {
       {icon ? (
         <div className="relative mb-4 flex items-center justify-center">
           <span
-            className="absolute inset-0 scale-125 rounded-3xl bg-accent/20 blur-xl"
+            className="absolute inset-0 scale-125 rounded-full bg-accent/20 blur-xl"
             aria-hidden="true"
           />
-          <span className="relative inline-flex size-16 items-center justify-center rounded-2xl border border-border/50 bg-gradient-to-tr from-surface-secondary to-surface text-accent shadow-sm [&>svg]:size-8">
+          <span className="relative inline-flex size-16 items-center justify-center rounded-xl border border-border bg-gradient-to-tr from-surface-secondary to-surface text-foreground shadow-sm [&>svg]:size-8">
             {icon}
           </span>
         </div>
       ) : null}
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">{title}</h1>
       {subtitle ? (
-        <p className="mt-1.5 max-w-[300px] text-sm leading-relaxed text-muted">{subtitle}</p>
+        <p className="mt-1.5 max-w-xs text-sm leading-5 text-muted">{subtitle}</p>
       ) : null}
     </div>
   )

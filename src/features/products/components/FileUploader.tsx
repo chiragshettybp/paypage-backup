@@ -64,11 +64,12 @@ export function FileUploader({ currentPath, file, onChange, error, isDisabled }:
                 {displaySize ? `${displaySize} · ready to upload` : 'Stored privately — buyers get access after purchase.'}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
-                size="sm"
+                size="md"
                 variant="secondary"
                 type="button"
+                className="min-h-11"
                 isDisabled={isDisabled}
                 onPress={() => inputRef.current?.click()}
               >
@@ -76,11 +77,11 @@ export function FileUploader({ currentPath, file, onChange, error, isDisabled }:
                 Replace
               </Button>
               <Button
-                size="sm"
+                size="md"
                 variant="tertiary"
                 type="button"
                 isDisabled={isDisabled}
-                className="text-danger"
+                className="min-h-11 text-danger"
                 onPress={() => {
                   setLocalError(null)
                   onChange({ file: null, path: null })
@@ -101,8 +102,9 @@ export function FileUploader({ currentPath, file, onChange, error, isDisabled }:
               <p className="text-xs text-muted">PDF, ZIP, Office docs, images, audio, video and more — up to 100 MB.</p>
             </div>
             <Button
-              size="sm"
+              size="md"
               type="button"
+              className="min-h-11"
               isDisabled={isDisabled}
               onPress={() => inputRef.current?.click()}
             >

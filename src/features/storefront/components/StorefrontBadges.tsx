@@ -21,18 +21,18 @@ export function StorefrontBadges({ badges }: StorefrontBadgesProps) {
   if (badges.length === 0) return null
 
   return (
-    <div className="no-scrollbar flex items-center space-x-1.5 overflow-x-auto pt-1">
+    <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-1">
       {shown.map((badge) => (
         <span
           key={`${badge.label}-${badge.icon}`}
-          className="flex h-6 flex-shrink-0 items-center space-x-1 rounded-full border px-2.5 shadow-xs backdrop-blur-sm"
+          className="flex h-6 flex-shrink-0 items-center gap-1 rounded-full border px-2.5 shadow-xs backdrop-blur-sm"
           style={{
             backgroundColor: 'var(--storefront-header-chip-bg)',
             borderColor: 'var(--storefront-header-chip-border)',
           }}
         >
           <BadgeIcon name={badge.icon} kind={badge.kind} />
-          <span style={{ color: 'var(--storefront-header-text)' }} className="whitespace-nowrap text-[10px] font-medium">
+          <span style={{ color: 'var(--storefront-header-text)' }} className="whitespace-nowrap text-xs font-medium">
             {badge.label}
           </span>
         </span>

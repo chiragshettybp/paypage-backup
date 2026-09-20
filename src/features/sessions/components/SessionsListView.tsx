@@ -57,7 +57,7 @@ export function SessionsListView() {
         title="Sessions"
         description="Offer 1:1 time and manage the slots people can book."
         actions={
-          <Button onPress={() => navigate('/dashboard/sessions/new')}>
+          <Button className="min-h-11" onPress={() => navigate('/dashboard/sessions/new')}>
             <CalendarPlus className="size-4" aria-hidden="true" />
             Create session
           </Button>
@@ -65,7 +65,7 @@ export function SessionsListView() {
       />
 
       {hasAny ? (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="w-full max-w-sm">
             <FormField
               id="session-search"
@@ -136,10 +136,10 @@ export function SessionsListView() {
         />
       ) : (
         <>
-          <p className="text-xs text-muted">
+          <p className="text-xs leading-4 text-muted" role="status">
             {filtered.length} {filtered.length === 1 ? 'session' : 'sessions'}
           </p>
-          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             {filtered.map((session) => (
               <SessionRow key={session.id} session={session} />
             ))}

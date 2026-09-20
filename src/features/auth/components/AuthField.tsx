@@ -69,7 +69,7 @@ export function AuthField({
       <div className="flex items-center justify-between gap-2 px-0.5">
         <label
           htmlFor={id}
-          className="text-[11px] font-semibold uppercase tracking-wider text-muted"
+          className="text-sm font-medium leading-5 text-foreground"
         >
           {label}
           {required ? (
@@ -85,9 +85,9 @@ export function AuthField({
 
       <div
         className={cn(
-          'relative flex h-12 items-center rounded-xl border bg-surface-secondary px-3.5 transition-all',
-          'focus-within:border-accent/60 focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent/20',
-          error ? 'border-danger/70' : 'border-border/60',
+          'relative flex h-12 items-center rounded-xl border bg-surface-secondary px-4 transition-all',
+          'focus-within:border-focus focus-within:bg-surface focus-within:ring-2 focus-within:ring-focus/30 focus-within:outline-none',
+          error ? 'border-danger/70' : 'border-border',
           isDisabled && 'opacity-60',
         )}
       >
@@ -131,7 +131,7 @@ export function AuthField({
             type="button"
             onClick={onClear}
             aria-label={`Clear ${label.toLowerCase()}`}
-            className="ml-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground"
+            className="ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X className="size-4" />
           </button>
@@ -139,12 +139,12 @@ export function AuthField({
       </div>
 
       {description && !error ? (
-        <p id={descriptionId} className="px-0.5 text-xs leading-snug text-muted">
+        <p id={descriptionId} className="px-0.5 text-xs leading-4 text-muted">
           {description}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="px-0.5 text-xs font-medium text-danger">
+        <p id={errorId} role="alert" className="px-0.5 text-xs font-medium leading-4 text-danger">
           {error}
         </p>
       ) : null}
@@ -167,7 +167,7 @@ export function AuthPasswordField({ autoComplete = 'current-password', ...props 
           type="button"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? 'Hide password' : 'Show password'}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:text-foreground"
+          className="inline-flex size-10 items-center justify-center rounded-lg text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>

@@ -43,7 +43,7 @@ export function ProductDetailPage() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn’t load this product"
           description="Something went wrong on our end. Please try again."
@@ -66,7 +66,7 @@ export function ProductDetailPage() {
   if (!product) {
     return (
       <StorefrontTheme accentColor={config.accentColor}>
-        <div className="mx-auto max-w-2xl px-4 py-16">
+        <div className="page-narrow page-pad-airy">
           <div className="mb-6">
             <BackToStorefront username={username} />
           </div>
@@ -88,14 +88,14 @@ export function ProductDetailPage() {
         style={{ ...storefrontThemeVars(config.theme), background: 'var(--storefront-page-bg)' }}
         className="min-h-screen"
       >
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
-        <BackToStorefront username={username} />
-        <div className="mt-4">
-          <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
-        </div>
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+          <BackToStorefront username={username} />
+          <div className="mt-4">
+            <StorefrontMiniHeader profile={profile} username={username} accent={config.theme.accent} />
+          </div>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface-secondary">
+          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface-secondary shadow-sm">
             <div className="aspect-[4/3] w-full">
               {product.thumbnail_url ? (
                 <img
@@ -113,7 +113,7 @@ export function ProductDetailPage() {
 
           <div className="flex flex-col gap-5">
             <div className="space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">
                 {product.title}
               </h1>
               <span className="flex flex-wrap items-center gap-2">
@@ -128,14 +128,14 @@ export function ProductDetailPage() {
             </div>
 
             {product.description?.trim() ? (
-              <div className="whitespace-pre-line text-sm leading-relaxed text-muted">
+              <div className="whitespace-pre-line text-sm leading-6 text-muted">
                 {product.description}
               </div>
             ) : (
-              <p className="text-sm text-muted">This is a digital product. You’ll get access right after payment.</p>
+              <p className="text-sm leading-5 text-muted">This is a digital product. You’ll get access right after payment.</p>
             )}
 
-            <div className="rounded-2xl border border-border bg-surface p-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
               <Button
                 fullWidth
                 size="lg"

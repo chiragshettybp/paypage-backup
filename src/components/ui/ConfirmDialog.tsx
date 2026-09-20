@@ -36,15 +36,15 @@ export function ConfirmDialog({
                   <AlertTriangle className="size-5" aria-hidden="true" />
                 </Modal.Icon>
               ) : null}
-              <Modal.Heading>{title}</Modal.Heading>
+              <Modal.Heading className="text-base font-semibold leading-6 tracking-tight">{title}</Modal.Heading>
               <Modal.CloseTrigger aria-label="Close dialog" />
             </Modal.Header>
-            {description ? <Modal.Body>{description}</Modal.Body> : null}
+            {description ? <Modal.Body className="text-sm leading-5 text-muted">{description}</Modal.Body> : null}
             <Modal.Footer>
-              <Button variant="tertiary" isDisabled={isPending} onPress={() => onOpenChange(false)}>
+              <Button variant="tertiary" className="min-h-11" isDisabled={isPending} onPress={() => onOpenChange(false)}>
                 {cancelLabel}
               </Button>
-              <Button variant={tone === 'danger' ? 'danger' : 'primary'} isPending={isPending} onPress={onConfirm}>
+              <Button variant={tone === 'danger' ? 'danger' : 'primary'} className="min-h-11" isPending={isPending} onPress={onConfirm}>
                 {confirmLabel}
               </Button>
             </Modal.Footer>

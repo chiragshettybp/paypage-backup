@@ -31,7 +31,7 @@ export function OnboardingStepper({ current, total = STEPS.length }: { current: 
             </span>
             <span
               className={cn(
-                'hidden text-xs font-medium sm:inline',
+                'hidden text-xs font-medium leading-4 sm:inline',
                 active ? 'text-foreground' : 'text-muted',
               )}
             >
@@ -41,7 +41,7 @@ export function OnboardingStepper({ current, total = STEPS.length }: { current: 
               <span
                 aria-hidden="true"
                 className={cn(
-                  'h-px flex-1 rounded-full transition-colors',
+                  'h-0.5 flex-1 rounded-full transition-colors',
                   complete ? 'bg-success' : 'bg-border',
                 )}
               />

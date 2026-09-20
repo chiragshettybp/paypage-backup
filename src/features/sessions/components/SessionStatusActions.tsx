@@ -59,7 +59,7 @@ export function SessionStatusActions({ session }: SessionStatusActionsProps) {
       <Dropdown>
         <Dropdown.Trigger
           aria-label={`Actions for ${session.title}`}
-          className="inline-flex size-9 items-center justify-center rounded-xl text-muted hover:bg-surface-secondary hover:text-foreground"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </Dropdown.Trigger>

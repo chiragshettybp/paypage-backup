@@ -21,7 +21,7 @@ export function AuthScaffold({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-md sm:hidden">
-        <div className="mx-auto flex h-14 w-full max-w-[440px] items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between gap-2 px-4">
           {showBack ? (
             <button
               type="button"
@@ -39,13 +39,13 @@ export function AuthScaffold({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col px-5 pb-12 pt-6 sm:max-w-md sm:px-6 sm:pb-16 sm:pt-10">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
         <div className="hidden sm:mb-8 sm:flex sm:flex-col sm:items-center sm:gap-3">
           <Logo size="lg" to="/" />
           {showBack ? (
             <Link
               to={backTo}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium leading-5 text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <ArrowLeft className="size-4" />
               Back
@@ -55,13 +55,13 @@ export function AuthScaffold({
 
         <div className="flex flex-1 flex-col">{children}</div>
 
-        <p className="mt-8 text-center text-xs leading-relaxed text-muted">
+        <p className="mt-8 text-center text-xs leading-5 text-muted">
           By continuing you agree to our{' '}
-          <Link to="/terms" className="font-medium text-accent hover:underline">
+          <Link to="/terms" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
             Terms &amp; Conditions
           </Link>{' '}
           and{' '}
-          <Link to="/privacy" className="font-medium text-accent hover:underline">
+          <Link to="/privacy" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
             Privacy Policy
           </Link>
           .

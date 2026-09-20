@@ -99,7 +99,7 @@ export function ForgotPasswordForm() {
               variant="primary"
               fullWidth
               isPending={forgot.isPending}
-              className="h-12 rounded-xl text-[15px] font-semibold"
+              className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Send reset link
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function ForgotPasswordForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Remembered it?{' '}
-        <Link to="/login" className="font-medium text-accent hover:underline">
+        <Link to="/login" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Log in
         </Link>
       </p>

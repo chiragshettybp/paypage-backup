@@ -11,8 +11,8 @@ export interface MerchTagButtonProps {
 }
 
 const ICONS: Record<MerchTagKey, ReactNode> = {
-  is_featured: <Star className="size-3" aria-hidden="true" />,
-  is_bestseller: <TrendingUp className="size-3" aria-hidden="true" />,
+  is_featured: <Star className="size-3.5" aria-hidden="true" />,
+  is_bestseller: <TrendingUp className="size-3.5" aria-hidden="true" />,
 }
 
 const LABELS: Record<MerchTagKey, string> = {
@@ -35,7 +35,7 @@ export function MerchTagButton({ tag, active, pending, onToggle }: MerchTagButto
       title={`${active ? 'Remove' : 'Add'} ${label} tag`}
       onClick={onToggle}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 disabled:opacity-50',
+        'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-4 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50',
         active
           ? 'border-brand-600 bg-brand-500 text-brand-950'
           : 'border-border bg-surface text-muted hover:border-brand-300 hover:text-brand-800',

@@ -59,7 +59,7 @@ export function AvatarUploader({ avatarUrl, name }: AvatarUploaderProps) {
   const shown = preview ?? avatarUrl
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
       <Avatar size="lg" color="accent" className="size-20">
         {shown ? <Avatar.Image src={shown} alt="" /> : null}
         <Avatar.Fallback>{initials(name || 'PayPage')}</Avatar.Fallback>
@@ -78,7 +78,8 @@ export function AvatarUploader({ avatarUrl, name }: AvatarUploaderProps) {
           />
           <Button
             variant="secondary"
-            size="sm"
+            size="md"
+            className="min-h-11"
             isPending={upload.isPending}
             isDisabled={busy}
             onPress={() => inputRef.current?.click()}
@@ -89,11 +90,11 @@ export function AvatarUploader({ avatarUrl, name }: AvatarUploaderProps) {
           {avatarUrl && !preview ? (
             <Button
               variant="tertiary"
-              size="sm"
+              size="md"
               isPending={remove.isPending}
               isDisabled={busy}
               onPress={handleRemove}
-              className="text-danger"
+              className="min-h-11 text-danger"
             >
               <Trash2 className="size-4" aria-hidden="true" />
               Remove

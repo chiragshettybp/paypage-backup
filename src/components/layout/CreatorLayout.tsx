@@ -25,8 +25,8 @@ export function CreatorLayout() {
         headerActions={
           <Button
             variant="secondary"
-            size="sm"
-            className="hidden sm:inline-flex"
+            size="md"
+            className="hidden min-h-11 sm:inline-flex"
             onPress={() => navigate(viewHref)}
           >
             View PayPage

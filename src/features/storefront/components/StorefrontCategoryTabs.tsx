@@ -15,11 +15,11 @@ export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChan
 
   return (
     <section data-purpose="service-filters">
-      <div className="no-scrollbar flex items-center space-x-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
         {tabs.map((tab) => {
           const active = tab.value === value
           const className = cn(
-            'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold outline-none transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            'min-h-11 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold leading-4 outline-none transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
             active ? 'shadow-sm' : 'border font-medium',
           )
           const style = active

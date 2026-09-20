@@ -96,9 +96,9 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-foreground">Choose your PayPage username</h2>
-        <p className="text-sm text-muted">
+      <div className="space-y-1.5">
+        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Choose your PayPage username</h2>
+        <p className="text-sm leading-5 text-muted">
           This creates your public link: <span className="font-medium text-foreground">{typeof window !== 'undefined' ? window.location.origin : ''}/@yourname</span>
         </p>
       </div>
@@ -117,7 +117,7 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
                   onClick={() => pickSuggestion(s)}
                   disabled={pending}
                   className={[
-                    'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium leading-5 transition-colors',
                     isSelected
                       ? 'bg-accent text-accent-foreground border border-accent'
                       : 'bg-surface border border-border hover:bg-surface-secondary',
@@ -158,10 +158,10 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
       />
 
       <div className="flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" onPress={onBack} isDisabled={pending}>
+        <Button type="button" variant="ghost" className="min-h-11" onPress={onBack} isDisabled={pending}>
           Back
         </Button>
-        <Button type="submit" variant="primary" isPending={pending} isDisabled={pending || !usernameOk}>
+        <Button type="submit" variant="primary" className="min-h-11" isPending={pending} isDisabled={pending || !usernameOk}>
           Continue
         </Button>
       </div>

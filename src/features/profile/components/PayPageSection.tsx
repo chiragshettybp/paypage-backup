@@ -89,8 +89,9 @@ export function PayPageSection() {
             <span className="truncate text-sm font-medium text-foreground">{savedUrl}</span>
             <Button
               isIconOnly
-              size="sm"
+              size="md"
               variant="ghost"
+              className="min-h-11 min-w-11"
               aria-label="Copy PayPage link"
               onPress={handleCopy}
             >
@@ -102,8 +103,9 @@ export function PayPageSection() {
             </Button>
             <Button
               isIconOnly
-              size="sm"
+              size="md"
               variant="ghost"
+              className="min-h-11 min-w-11"
               aria-label="Open PayPage in a new tab"
               onPress={() => navigate(publicUrl(saved))}
             >
@@ -134,6 +136,7 @@ export function PayPageSection() {
             <Button
               type="submit"
               variant="primary"
+              className="min-h-11"
               isPending={updateUsername.isPending}
               isDisabled={!canSave}
             >
@@ -143,10 +146,10 @@ export function PayPageSection() {
         ) : null}
       </form>
 
-      <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4">
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium text-foreground">Storefront visibility</p>
-          <p className="text-xs text-muted">
+      <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold leading-5 text-foreground">Storefront visibility</p>
+          <p className="text-xs leading-4 text-muted">
             {visible
               ? 'Your PayPage is live and visible to anyone with the link.'
               : 'Your PayPage is hidden from visitors. Your data stays saved.'}

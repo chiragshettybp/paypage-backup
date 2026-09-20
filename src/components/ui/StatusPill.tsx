@@ -22,7 +22,7 @@ export function StatusPill({ tone, label, size = 'sm', className }: StatusPillPr
   const meta = toneToChip[tone] ?? toneToChip.slate
   return (
     <Chip color={meta.color} variant="soft" size={size} className={className}>
-      <Chip.Label className="inline-flex items-center gap-1.5">
+      <Chip.Label className="inline-flex items-center gap-1.5 text-xs font-medium leading-4">
         <span className={cn('size-1.5 shrink-0 rounded-full', meta.dot)} aria-hidden="true" />
         {label}
       </Chip.Label>

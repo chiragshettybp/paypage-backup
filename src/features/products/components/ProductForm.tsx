@@ -55,7 +55,7 @@ export function ProductForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="space-y-5 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <FormField
           id="product-title"
           label="Title"
@@ -88,7 +88,7 @@ export function ProductForm({
         />
       </div>
 
-      <div className="space-y-5 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <ThumbnailUploader
           currentUrl={values.thumbnail_url}
           file={values.thumbnailFile}
@@ -106,12 +106,12 @@ export function ProductForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" isPending={isSubmitting}>
+        <Button type="submit" className="min-h-11" isPending={isSubmitting}>
           {submitLabel}
         </Button>
         {extraActions}
         {onCancel ? (
-          <Button type="button" variant="tertiary" isDisabled={isSubmitting} onPress={onCancel}>
+          <Button type="button" variant="tertiary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
             {cancelLabel}
           </Button>
         ) : null}

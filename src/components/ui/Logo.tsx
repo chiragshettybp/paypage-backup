@@ -12,7 +12,7 @@ interface LogoProps {
 const sizeMap = {
   sm: { mark: 'h-6', text: 'text-base' },
   md: { mark: 'h-8', text: 'text-lg' },
-  lg: { mark: 'h-11', text: 'text-2xl' },
+  lg: { mark: 'h-10', text: 'text-xl' },
 } as const
 
 export function Logo({ to = '/', size = 'md', showWordmark = true, className }: LogoProps) {
@@ -42,7 +42,7 @@ export function Logo({ to = '/', size = 'md', showWordmark = true, className }: 
   return (
     <Link
       to={to}
-      className={cn(classes, 'rounded-xl focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2')}
+      className={cn(classes, 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus')}
     >
       {!showWordmark ? <span className="sr-only">{APP_NAME} home</span> : null}
       {content}

@@ -12,7 +12,7 @@ interface BookingConfirmationCardProps {
 export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirmationCardProps) {
   if (isLoading || !delivery) {
     return (
-      <div className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-5 shadow-sm">
         <Skeleton className="h-5 w-44 rounded-lg" />
         <Skeleton className="h-4 w-64 max-w-full rounded-lg" />
       </div>
@@ -20,18 +20,18 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+    <div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">Your session</h2>
+        <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Your session</h2>
         <StatusPill
           tone={delivery.booking_status === 'confirmed' ? 'green' : 'amber'}
           label={delivery.booking_status === 'confirmed' ? 'Confirmed' : 'Processing'}
         />
       </div>
 
-      <div className="space-y-3 text-sm">
+      <div className="space-y-3 text-sm leading-5">
         {delivery.item_title ? (
-          <p className="font-medium text-foreground">{delivery.item_title}</p>
+          <p className="font-medium leading-5 text-foreground">{delivery.item_title}</p>
         ) : null}
         {delivery.booking?.start_time ? (
           <div className="flex items-start gap-3">
@@ -39,7 +39,7 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
             <div>
               <p className="text-foreground">{formatDateTime(delivery.booking.start_time)}</p>
               {delivery.duration_minutes ? (
-                <p className="text-xs text-muted">{delivery.duration_minutes} minutes</p>
+                <p className="mt-0.5 text-xs leading-4 text-muted">{delivery.duration_minutes} minutes</p>
               ) : null}
             </div>
           </div>
@@ -52,13 +52,13 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
         ) : null}
       </div>
 
-      <p className="rounded-xl bg-surface-secondary p-3 text-xs text-muted">
+      <p className="rounded-xl bg-surface-secondary p-3 text-xs leading-5 text-muted">
         The creator will reach out at{' '}
         <span className="font-medium text-foreground">{delivery.buyer_email}</span> to confirm the
         meeting details. Keep an eye on your inbox.
       </p>
 
-      <p className="inline-flex items-center gap-2 text-xs text-muted">
+      <p className="inline-flex items-center gap-2 text-xs leading-4 text-muted">
         <Mail className="size-3.5" aria-hidden="true" />
         Confirmation sent to your email
       </p>

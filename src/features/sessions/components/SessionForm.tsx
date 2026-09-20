@@ -49,7 +49,7 @@ export function SessionForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <div className="space-y-5 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <FormField
           id="session-title"
           label="Title"
@@ -92,18 +92,18 @@ export function SessionForm({
             required
           />
         </div>
-        <p className="text-xs text-muted">
+        <p className="text-xs leading-4 text-muted">
           Slots are generated in increments of this duration when you add availability.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" isPending={isSubmitting}>
+        <Button type="submit" className="min-h-11" isPending={isSubmitting}>
           {submitLabel}
         </Button>
         {extraActions}
         {onCancel ? (
-          <Button type="button" variant="tertiary" isDisabled={isSubmitting} onPress={onCancel}>
+          <Button type="button" variant="tertiary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
             Cancel
           </Button>
         ) : null}

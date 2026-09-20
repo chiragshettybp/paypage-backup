@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { Sparkles } from 'lucide-react'
+import { Eyebrow } from '../../../components/ui/Eyebrow'
 
 export function LandingHero() {
   const navigate = useNavigate()
@@ -26,39 +27,39 @@ export function LandingHero() {
             playsInline
             preload="auto"
             aria-label="PayPage demo"
-            className="pointer-events-none block h-auto w-full bg-surface-secondary lg:rounded-2xl lg:shadow-2xl"
+            className="pointer-events-none block h-auto w-full bg-surface-secondary lg:rounded-2xl lg:shadow-xl lg:ring-1 lg:ring-border"
           />
         </div>
 
         <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 text-center sm:px-6 lg:max-w-none lg:px-0 lg:pb-0 lg:pt-0 lg:text-left">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
-            <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <Eyebrow icon={<Sparkles className="size-3.5 text-brand-700" aria-hidden="true" />}>
             One link to sell your work
-          </span>
+          </Eyebrow>
 
-          <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl xl:text-6xl">
-            Your link in bio, <span className="text-accent">built to sell.</span>
+          <h1 className="mt-5 text-balance text-4xl font-bold leading-display-4xl tracking-tight text-foreground sm:text-5xl sm:leading-display-5xl xl:text-6xl xl:leading-display-6xl">
+            Your link in bio, <span className="text-brand-700">built to sell.</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base text-muted sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-6 text-muted sm:text-lg sm:leading-7 lg:mx-0">
             PayPage gives creators a beautiful storefront for digital products and 1:1 sessions. No
             subscriptions — PayPage only earns when you do.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-            <Button size="lg" variant="primary" onPress={() => navigate('/signup')}>
+            <Button size="lg" variant="primary" className="min-h-12 w-full sm:w-auto" onPress={() => navigate('/signup')}>
               Create your PayPage
             </Button>
             <Button
               size="lg"
               variant="tertiary"
+              className="min-h-12 w-full sm:w-auto"
               onPress={() => document.getElementById('example')?.scrollIntoView()}
             >
               See an example
             </Button>
           </div>
 
-          <p className="mt-4 text-xs text-muted">
+          <p className="mt-4 text-xs leading-4 text-muted">
             0% upfront · Pay only when you earn · Set up in minutes
           </p>
         </div>

@@ -4,12 +4,12 @@ import { cn } from '../../lib/utils'
 export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
     <div
-      className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-3 py-16"
+      className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-4 py-16"
       role="status"
       aria-live="polite"
     >
       <Spinner size="lg" color="accent" />
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-sm leading-5 text-muted">{label}</p>
     </div>
   )
 }
@@ -27,12 +27,12 @@ export function PageSkeleton() {
   return (
     <div className="space-y-6" aria-hidden="true">
       <div className="space-y-2">
-        <Skeleton className="h-8 w-52 rounded-xl" />
-        <Skeleton className="h-4 w-80 max-w-full rounded-lg" />
+        <Skeleton className="h-8 w-52 rounded-lg" />
+        <Skeleton className="h-4 w-80 max-w-full rounded-md" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <Skeleton key={index} className="h-28 rounded-2xl" />
+          <Skeleton key={index} className="h-28 rounded-xl" />
         ))}
       </div>
     </div>

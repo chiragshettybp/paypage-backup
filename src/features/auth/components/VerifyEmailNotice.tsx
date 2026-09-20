@@ -53,7 +53,8 @@ export function VerifyEmailNotice() {
       </Alert.Content>
       <Button
         variant="secondary"
-        size="sm"
+        size="md"
+        className="min-h-11 shrink-0"
         isDisabled={isSending || cooldown > 0}
         isPending={isSending}
         onPress={handleResend}

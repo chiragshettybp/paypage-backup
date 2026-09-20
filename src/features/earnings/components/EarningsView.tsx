@@ -61,12 +61,12 @@ export function EarningsView() {
           {!balance.data.invariant_ok ? (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4"
+              className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft p-4 shadow-sm"
             >
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold text-foreground">We’re reconciling your balance</p>
-                <p className="text-sm text-muted">
+                <p className="text-sm font-semibold leading-5 text-foreground">We’re reconciling your balance</p>
+                <p className="mt-0.5 text-sm leading-5 text-muted">
                   A transaction is being checked by our team. Your available balance may update shortly.
                 </p>
               </div>
@@ -75,8 +75,8 @@ export function EarningsView() {
         </>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-foreground">Transactions</h2>
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Transactions</h2>
 
         {transactions.isLoading ? (
           <ListSkeleton rows={5} />
@@ -94,7 +94,7 @@ export function EarningsView() {
           />
         ) : (
           <div className="space-y-4">
-            <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+            <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
               {rows.map((transaction) => (
                 <TransactionItem key={transaction.id} transaction={transaction} />
               ))}

@@ -23,12 +23,12 @@ export function StorefrontProductsSection({
   return (
     <section className="pt-2" data-purpose="digital-products-section">
       <div className="mb-2.5 flex items-center justify-between px-0.5">
-        <div className="flex items-center space-x-1.5">
-          <h2 className="text-sm font-bold tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold leading-5 tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
             Digital Products
           </h2>
           <span
-            className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold"
+            className="rounded-full border px-2 py-0.5 text-xs font-semibold leading-4"
             style={{
               backgroundColor: 'var(--storefront-badge-bg)',
               borderColor: 'var(--storefront-badge-text)',
@@ -40,7 +40,7 @@ export function StorefrontProductsSection({
         </div>
       </div>
       {gridMode ? (
-        <ul className="grid grid-cols-2 gap-2.5">
+        <ul className="grid grid-cols-2 gap-3">
           {products.map((product) => (
             <StorefrontDigitalProductCard
               key={product.id}

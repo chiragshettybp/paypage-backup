@@ -43,16 +43,16 @@ export function StorefrontDigitalProductCard({
             <>
               <div className="absolute inset-0 flex flex-col justify-between p-2 text-white">
                 {compact ? (
-                  <span className="flex items-center space-x-1.5 text-xs font-semibold text-white">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <FileText className="h-3.5 w-3.5 text-white/90" strokeWidth={2} aria-hidden="true" />
                     <span className="truncate">{product.title}</span>
                   </span>
                 ) : (
                   <>
-                    <span className="self-end font-mono text-[11px] text-white/80">Digital download</span>
-                    <span className="flex items-center space-x-1.5 text-white">
+                    <span className="self-end font-mono text-xs text-white/80">Digital download</span>
+                      <span className="flex items-center gap-1.5 text-white">
                       <FileText className="h-5 w-5 text-white/90" strokeWidth={2} aria-hidden="true" />
-                      <span className="truncate text-left text-[11px] font-semibold text-white">
+                      <span className="truncate text-left text-xs font-semibold text-white">
                         {product.title}
                       </span>
                     </span>
@@ -72,14 +72,14 @@ export function StorefrontDigitalProductCard({
         </div>
         <h3
           id={titleId}
-          className={compact ? 'mb-1 line-clamp-2 text-xs font-bold leading-snug' : 'mb-1 line-clamp-2 text-[13px] font-bold leading-snug'}
+          className={compact ? 'mb-1 line-clamp-2 text-xs font-bold leading-4 tracking-tight' : 'mb-1 line-clamp-2 text-sm font-bold leading-5 tracking-tight'}
           style={{ color: 'var(--storefront-primary-text)' }}
         >
           {product.title}
         </h3>
         {!compact && product.description?.trim() ? (
           <p
-            className="line-clamp-2 text-[10px] font-medium"
+            className="line-clamp-2 text-xs font-medium leading-4"
             style={{ color: 'var(--storefront-secondary-text)' }}
           >
             {product.description}
@@ -97,7 +97,7 @@ export function StorefrontDigitalProductCard({
           {formatInrWhole(product.price)}
         </span>
         <span
-          className="flex items-center space-x-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-transform active:scale-95"
+          className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-4 transition-transform active:scale-95"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           <span>Get</span>
@@ -114,8 +114,8 @@ export function StorefrontDigitalProductCard({
   )
 
   const classes = compact
-    ? 'flex w-auto cursor-pointer flex-col justify-between rounded-2xl border p-2.5 shadow-xs transition-shadow hover:shadow-md'
-    : 'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border p-3.5 shadow-sm transition-shadow hover:shadow-md'
+    ? 'flex w-auto cursor-pointer flex-col justify-between rounded-2xl border p-3 shadow-xs transition-shadow hover:shadow-md'
+    : 'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border p-4 shadow-sm transition-shadow hover:shadow-md'
   const style = {
     backgroundColor: 'var(--storefront-card-bg)',
     borderColor: 'var(--storefront-card-border)',

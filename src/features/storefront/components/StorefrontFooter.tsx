@@ -16,7 +16,7 @@ export function StorefrontFooter() {
           Verified &amp; Secure Payments
         </span>
         <span
-          className="flex items-center gap-1 text-[11px] font-medium"
+          className="flex items-center gap-1 text-xs font-medium leading-4"
           style={{ color: 'var(--storefront-secondary-text)' }}
         >
           Powered by{' '}

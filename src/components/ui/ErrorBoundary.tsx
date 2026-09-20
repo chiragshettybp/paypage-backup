@@ -39,16 +39,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         </header>
         <main className="flex flex-1 items-center justify-center px-4 pb-16 sm:px-6">
           <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-            <p className="text-sm font-semibold tracking-widest text-accent">500</p>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Something went wrong</h1>
-            <p className="text-sm text-muted">
+            <p className="text-xs font-semibold uppercase leading-4 tracking-widest text-muted">500</p>
+            <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">Something went wrong</h1>
+            <p className="max-w-md text-sm leading-5 text-muted">
               An unexpected error interrupted this page. You can try again, or head back to the home page.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              <Button variant="primary" onPress={this.handleReload}>
+              <Button variant="primary" className="min-h-11" onPress={this.handleReload}>
                 Go to home
               </Button>
-              <Button variant="secondary" onPress={this.handleReset}>
+              <Button variant="secondary" className="min-h-11" onPress={this.handleReset}>
                 Try again
               </Button>
             </div>

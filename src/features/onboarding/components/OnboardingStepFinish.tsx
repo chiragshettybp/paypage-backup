@@ -32,21 +32,22 @@ export function OnboardingStepFinish() {
       </span>
 
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold text-foreground">Your PayPage is ready 🎉</h2>
+        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Your PayPage is ready 🎉</h2>
         <p className="text-sm text-muted">
           Share this link in your bio and start selling your products and sessions.
         </p>
       </div>
 
       {url ? (
-        <div className="rounded-xl border border-border bg-surface-secondary p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Your PayPage link</p>
-          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-            <span className="truncate text-sm font-semibold text-foreground">{url}</span>
+        <div className="rounded-xl border border-border bg-surface-secondary p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase leading-4 tracking-wider text-muted">Your PayPage link</p>
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+            <span className="min-w-0 truncate text-sm font-semibold leading-5 text-foreground">{url}</span>
             <Button
               isIconOnly
-              size="sm"
+              size="md"
               variant="ghost"
+              className="min-h-11 min-w-11 shrink-0"
               aria-label="Copy PayPage link"
               onPress={handleCopy}
             >
@@ -61,11 +62,11 @@ export function OnboardingStepFinish() {
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-        <Button variant="primary" onPress={() => navigate('/dashboard')}>
+        <Button variant="primary" className="min-h-11" onPress={() => navigate('/dashboard')}>
           Go to Dashboard
         </Button>
         {username ? (
-          <Button variant="secondary" onPress={() => navigate(publicUrl(username))}>
+          <Button variant="secondary" className="min-h-11" onPress={() => navigate(publicUrl(username))}>
             <ExternalLink className="size-4" aria-hidden="true" />
             View my PayPage
           </Button>

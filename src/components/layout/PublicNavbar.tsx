@@ -10,17 +10,17 @@ export function PublicNavbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-separator bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="container-marketing flex h-16 items-center justify-between gap-4">
         <Logo />
-        <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Account" className="flex items-center gap-2">
           {loading ? (
-            <Skeleton className="h-9 w-28 rounded-full" />
+            <Skeleton className="h-10 w-28 rounded-full" />
           ) : session ? (
             <>
               <Button
                 variant="ghost"
-                size="sm"
-                className="hidden sm:inline-flex"
+                size="md"
+                className="hidden min-h-10 sm:inline-flex"
                 onPress={() => navigate('/dashboard')}
               >
                 Dashboard
@@ -29,10 +29,10 @@ export function PublicNavbar() {
             </>
           ) : (
             <>
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onPress={() => navigate('/login')}>
+              <Button variant="ghost" size="md" className="hidden min-h-10 sm:inline-flex" onPress={() => navigate('/login')}>
                 Log in
               </Button>
-              <Button variant="primary" size="sm" onPress={() => navigate('/signup')}>
+              <Button variant="primary" size="md" className="min-h-10" onPress={() => navigate('/signup')}>
                 Get started
               </Button>
             </>

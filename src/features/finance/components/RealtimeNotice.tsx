@@ -44,7 +44,7 @@ export function RealtimeNotice() {
         <div
           key={notice.id}
           role="status"
-          className="notice-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-border bg-surface p-3 shadow-lg"
+          className="notice-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg"
         >
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/20 text-foreground">
             <BellRing className="size-4" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function RealtimeNotice() {
           <button
             type="button"
             onClick={() => dismiss(notice.id)}
-            className="rounded-full p-1 text-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             aria-label="Dismiss notification"
           >
             <X className="size-4" aria-hidden="true" />

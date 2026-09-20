@@ -33,35 +33,35 @@ export function BookingCard({ booking, role }: BookingCardProps) {
   const isCompleting = complete.isPending && complete.variables === booking.id
 
   return (
-    <li className="px-4 py-4">
+    <li className="px-4 py-4 transition-colors hover:bg-surface-secondary/50">
       <article
         className="flex flex-col gap-3"
         aria-label={`Booking for ${booking.session_title ?? 'a session'}`}
       >
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
             <CalendarClock className="size-5" aria-hidden="true" />
           </span>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-foreground">
+              <h3 className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">
                 {booking.session_title ?? 'Session'}
               </h3>
               <StatusPill tone={status.tone} label={status.label} />
             </div>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-              <User className="size-3" aria-hidden="true" />
+            <p className="mt-0.5 flex items-center gap-1 text-xs leading-4 text-muted">
+              <User className="size-3.5" aria-hidden="true" />
               {role === 'seller' ? 'Client' : 'Creator'}: {counterparty}
             </p>
             {startTime ? (
-              <p className="text-xs text-muted">
+              <p className="text-xs leading-4 text-muted">
                 {formatDateTime(booking.slot_start_time)}
                 {booking.slot_end_time ? ` – ${formatTime(booking.slot_end_time)}` : ''}
                 {booking.duration_minutes ? ` · ${booking.duration_minutes} min` : ''}
               </p>
             ) : (
-              <p className="text-xs text-muted">Schedule to be confirmed</p>
+              <p className="text-xs leading-4 text-muted">Schedule to be confirmed</p>
             )}
           </div>
 
@@ -82,8 +82,9 @@ export function BookingCard({ booking, role }: BookingCardProps) {
         {canComplete ? (
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="sm"
+              size="md"
               variant="secondary"
+              className="min-h-11"
               isDisabled={!hasStarted || isCompleting}
               onPress={() =>
                 complete.mutate(booking.id, {

@@ -4,8 +4,8 @@ import { APP_NAME } from '../../../lib/constants'
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
-      <div className="space-y-2 text-sm leading-relaxed text-muted">{children}</div>
+      <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">{title}</h2>
+      <div className="space-y-2 text-sm leading-6 text-muted">{children}</div>
     </section>
   )
 }
@@ -13,11 +13,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function TermsPage() {
   return (
     <article className="space-y-8">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+      <header className="space-y-1.5">
+        <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">
           Terms &amp; Conditions
         </h1>
-        <p className="text-sm text-muted">Last updated: 19 September 2026</p>
+        <p className="text-sm leading-5 text-muted">Last updated: 19 September 2026</p>
       </header>
 
       <Section title="1. Agreement">

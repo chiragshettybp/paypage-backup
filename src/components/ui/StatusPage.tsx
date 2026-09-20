@@ -33,16 +33,16 @@ export function StatusPage({
       <main className="flex flex-1 items-center justify-center px-4 pb-16 sm:px-6">
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
           {icon ? (
-            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-surface text-muted">
+            <span className="inline-flex size-14 items-center justify-center rounded-xl border border-border bg-surface text-muted shadow-sm">
               {icon}
             </span>
           ) : null}
-          <p className="text-sm font-semibold tracking-widest text-accent">{code}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-          <p className="text-sm text-muted">{description}</p>
+          <p className="text-xs font-semibold uppercase leading-4 tracking-widest text-muted">{code}</p>
+          <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">{title}</h1>
+          <p className="max-w-md text-sm leading-5 text-muted">{description}</p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
             {primaryAction ?? (
-              <Button variant="primary" onPress={() => navigate('/')}>
+              <Button variant="primary" className="min-h-11" onPress={() => navigate('/')}>
                 Go to home
               </Button>
             )}

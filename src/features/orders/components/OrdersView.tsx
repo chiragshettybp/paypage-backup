@@ -49,7 +49,7 @@ export function OrdersView() {
         description="Every digital product sale you’ve made — and every product you’ve bought."
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <Tabs
           selectedKey={tab}
           onSelectionChange={(key) => updateParams({ tab: String(key), page: null })}
@@ -117,7 +117,7 @@ export function OrdersView() {
         )
       ) : (
         <div className="space-y-4">
-          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             {orders.map((order) => (
               <OrderCard key={order.id} order={order} role={role} />
             ))}

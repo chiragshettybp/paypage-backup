@@ -42,7 +42,7 @@ export function StorefrontProfileHeader({
 
   const cta = (
     <span
-      className="px-4 py-2 text-xs font-semibold rounded-full shadow-sm transition-all hover:opacity-90 active:scale-95"
+      className="inline-flex min-h-9 items-center rounded-full px-4 py-2 text-xs font-semibold leading-4 shadow-sm transition-all hover:opacity-90 active:scale-95"
       style={{ backgroundColor: 'var(--storefront-header-text)', color: 'var(--storefront-header-bg)' }}
     >
       Start your page
@@ -51,12 +51,12 @@ export function StorefrontProfileHeader({
 
   return (
     <header
-      className="px-4 pt-4 pb-6"
+      className="px-5 pb-6 pt-5"
       style={{ backgroundColor: 'var(--storefront-header-bg)', color: 'var(--storefront-header-text)' }}
       data-purpose="creator-profile-header"
     >
       <nav aria-label="Top navigation" className="mb-5 flex items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2 rounded-lg" aria-label={`${APP_NAME} home`}>
+        <Link to="/" className="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" aria-label={`${APP_NAME} home`}>
           <img
             src="/storefront-logo.png"
             alt=""
@@ -80,7 +80,7 @@ export function StorefrontProfileHeader({
         )}
       </nav>
 
-      <div className="mb-4 flex items-center space-x-4" data-purpose="avatar-and-stats">
+      <div className="mb-4 flex items-center gap-4" data-purpose="avatar-and-stats">
         {showProfile ? (
           <div className="relative flex-shrink-0">
             <div className="h-16 w-16 overflow-hidden rounded-full border-2 shadow-md ring-2 ring-black/10" style={{ borderColor: 'var(--storefront-header-chip-border)' }}>
@@ -116,28 +116,28 @@ export function StorefrontProfileHeader({
         ) : null}
 
         {showStats ? (
-          <div className="grid flex-1 grid-cols-3 divide-x text-center" style={{ borderColor: 'var(--storefront-header-stats-divider)' }}>
-            <div className="flex flex-col px-1">
-              <span className="text-base font-extrabold leading-tight tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
+          <div className="grid min-w-0 flex-1 grid-cols-3 divide-x text-center" style={{ borderColor: 'var(--storefront-header-stats-divider)' }}>
+            <div className="flex min-w-0 flex-col px-0.5">
+              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
                 {ratingValue}
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-tight" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
                 {ratingLabel}
               </span>
             </div>
-            <div className="flex flex-col px-1">
-              <span className="text-base font-extrabold leading-tight tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
+            <div className="flex min-w-0 flex-col px-0.5">
+              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
                 {stats.bookings_count != null ? stats.bookings_count : <EmptyStat />}
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-tight" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
                 bookings
               </span>
             </div>
-            <div className="flex flex-col px-1">
-              <span className="text-base font-extrabold leading-tight tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
+            <div className="flex min-w-0 flex-col px-0.5">
+              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
                 {stats.testimonials_count}
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-tight" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
                 {testimonialLabel}
               </span>
             </div>
@@ -147,11 +147,11 @@ export function StorefrontProfileHeader({
 
       {showProfile ? (
         <div className="mb-3 space-y-1.5" data-purpose="profile-bio">
-          <h1 className="text-lg font-extrabold tracking-normal" style={{ color: 'var(--storefront-header-text)' }}>
+          <h1 className="text-lg font-bold leading-7 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
             {name}
           </h1>
           {profile.bio?.trim() ? (
-            <p className="text-xs font-normal leading-relaxed" style={{ color: 'var(--storefront-header-bio)' }}>
+            <p className="text-sm font-normal leading-5" style={{ color: 'var(--storefront-header-bio)' }}>
               {profile.bio}
             </p>
           ) : null}

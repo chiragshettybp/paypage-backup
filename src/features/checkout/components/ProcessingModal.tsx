@@ -14,13 +14,13 @@ export function ProcessingModal({ isOpen, title, description }: ProcessingModalP
         <Modal.Container placement="center" size="sm">
           <Modal.Dialog>
             <Modal.Header>
-              <Modal.Icon className="bg-accent-soft text-accent">
+              <Modal.Icon className="bg-accent-soft text-accent-soft-foreground">
                 <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               </Modal.Icon>
-              <Modal.Heading>{title}</Modal.Heading>
+              <Modal.Heading className="text-base font-semibold leading-6 tracking-tight">{title}</Modal.Heading>
             </Modal.Header>
             <Modal.Body>
-              <div className="flex items-center gap-3 text-sm text-muted">
+              <div className="flex items-center gap-3 text-sm leading-5 text-muted">
                 <Spinner size="sm" color="accent" />
                 <span>{description}</span>
               </div>

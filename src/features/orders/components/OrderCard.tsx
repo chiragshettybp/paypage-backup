@@ -43,10 +43,10 @@ export function OrderCard({ order, role }: OrderCardProps) {
   const isDownloading = download.isPending && download.variables?.id === order.id
 
   return (
-    <li className="px-4 py-4">
+    <li className="px-4 py-4 transition-colors hover:bg-surface-secondary/50">
       <article className="flex flex-col gap-3" aria-label={`Order for ${order.product_title ?? 'a product'}`}>
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-secondary text-muted">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-secondary text-muted">
             {order.product_thumbnail_url ? (
               <img
                 src={order.product_thumbnail_url}
@@ -61,15 +61,15 @@ export function OrderCard({ order, role }: OrderCardProps) {
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-foreground">
+              <h3 className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">
                 {order.product_title ?? 'Product'}
               </h3>
               <StatusPill tone={status.tone} label={status.label} />
             </div>
-            <p className="mt-0.5 truncate text-xs text-muted">
+            <p className="mt-0.5 truncate text-xs leading-4 text-muted">
               {role === 'seller' ? 'Buyer' : 'Seller'}: {counterparty}
             </p>
-            <p className="text-xs text-muted">{formatDateTime(order.created_at)}</p>
+            <p className="text-xs leading-4 text-muted">{formatDateTime(order.created_at)}</p>
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-0.5">
@@ -89,8 +89,9 @@ export function OrderCard({ order, role }: OrderCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           {role === 'buyer' && order.status === 'paid' ? (
             <Button
-              size="sm"
+              size="md"
               variant="secondary"
+              className="min-h-11"
               isDisabled={isDownloading}
               onPress={() =>
                 download.mutate(order, {
@@ -109,8 +110,9 @@ export function OrderCard({ order, role }: OrderCardProps) {
 
           {role === 'seller' ? (
             <Button
-              size="sm"
+              size="md"
               variant="ghost"
+              className="min-h-11"
               aria-expanded={expanded}
               aria-controls={detailsId}
               onPress={() => setExpanded((value) => !value)}

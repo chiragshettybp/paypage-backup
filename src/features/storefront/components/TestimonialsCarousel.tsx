@@ -65,7 +65,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
   return (
     <section data-purpose="testimonials-section">
       <div className="relative overflow-hidden">
-        <ul ref={trackRef} className="mt-2 flex space-x-3 overflow-x-hidden pb-1">
+        <ul ref={trackRef} className="mt-2 flex gap-3 overflow-x-hidden pb-1">
           {items.map((t, i) => (
             <TestimonialCard
               key={t.id}
@@ -78,7 +78,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
         </ul>
       </div>
       <div className="mt-3 flex items-center justify-between px-0.5">
-        <div className="flex space-x-2">
+        <div className="flex gap-2">
           <button
             type="button"
             aria-label="Previous testimonial"
@@ -138,7 +138,7 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
   return (
     <li className={cn('flex-shrink-0 min-w-0', fullWidth ? 'w-full' : first ? 'w-[85%]' : 'w-[75%]')}>
       <article
-        className="relative flex h-full min-h-[175px] flex-col justify-between rounded-2xl border p-4 shadow-sm"
+        className="relative flex h-full min-h-44 flex-col justify-between rounded-2xl border p-4 shadow-sm"
         style={{
           backgroundColor: 'var(--storefront-card-bg)',
           borderColor: 'var(--storefront-card-border)',
@@ -154,7 +154,7 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
             </span>
             {item.is_pinned ? (
               <span
-                className="inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                className="inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider"
                 style={{
                   backgroundColor: 'var(--storefront-badge-bg)',
                   borderColor: 'var(--storefront-badge-text)',
@@ -164,13 +164,13 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
                 Pinned
               </span>
             ) : (
-              <span className="whitespace-nowrap text-[10px] font-semibold" style={{ color: 'var(--storefront-secondary-text)' }}>
+              <span className="whitespace-nowrap text-xs font-semibold" style={{ color: 'var(--storefront-secondary-text)' }}>
                 {dayMonthLabel(item.created_at)}
               </span>
             )}
           </div>
           <p
-            className={cn('text-[12.5px] font-medium leading-relaxed', bodyClamped ? '' : 'line-clamp-3')}
+            className={cn('text-xs font-medium leading-5', bodyClamped ? '' : 'line-clamp-3')}
             style={{ color: 'var(--storefront-primary-text)' }}
           >
             {item.content}
@@ -182,7 +182,7 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
               {item.customer_name}
             </p>
             {item.customer_designation ? (
-              <span className="mt-1 block text-[10px]" style={{ color: 'var(--storefront-secondary-text)' }}>
+              <span className="mt-1 block text-xs" style={{ color: 'var(--storefront-secondary-text)' }}>
                 {item.customer_designation}
               </span>
             ) : null}
@@ -192,7 +192,7 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
               type="button"
               onClick={onToggle}
               aria-expanded={expanded}
-              className="cursor-pointer rounded text-[11px] font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              className="cursor-pointer rounded text-xs font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
               style={{ color: 'var(--storefront-badge-text)' }}
             >
               {expanded ? 'Show less' : 'Read more'}

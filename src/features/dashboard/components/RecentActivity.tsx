@@ -72,7 +72,7 @@ export function RecentActivity(props: RecentActivityProps) {
   }
 
   return (
-    <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+    <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       {items.map((item) => {
         const Icon = item.icon
         return (

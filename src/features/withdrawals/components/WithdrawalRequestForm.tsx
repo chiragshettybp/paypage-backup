@@ -102,17 +102,17 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
             inputMode="numeric"
             className={cn(localError && 'border-danger')}
           />
-          <p className="mt-1 text-xs text-danger" role="alert">
+          <p className="mt-1.5 text-xs font-medium leading-4 text-danger" role="alert">
             {localError || (amount && Number(amount) > availableBalance ? `Exceeds available balance (${formatInr(availableBalance)})` : '')}
           </p>
         </TextField>
 
-        <div className="rounded-xl border border-border bg-surface-secondary p-4 text-sm text-muted">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="rounded-xl border border-border bg-surface-secondary p-4 text-sm leading-5 text-muted shadow-sm">
+          <div className="mb-2 flex items-center gap-2">
             <Info className="size-4 shrink-0" aria-hidden="true" />
-            <span className="font-medium text-foreground">Withdrawal details</span>
+            <span className="font-semibold text-foreground">Withdrawal details</span>
           </div>
-          <ul className="space-y-1 pl-6 list-disc">
+          <ul className="list-disc space-y-1.5 pl-6">
             <li>Minimum withdrawal: {formatInr(MIN_WITHDRAWAL_AMOUNT, 0)}</li>
             <li>Whole rupees only (no decimals)</li>
             <li>Only your NET earnings are withdrawable (platform commission already deducted)</li>

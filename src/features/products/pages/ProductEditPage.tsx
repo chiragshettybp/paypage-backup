@@ -50,7 +50,7 @@ export function ProductEditPage() {
   if (!product || !initialValues) {
     return (
       <div className="space-y-6">
-        <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=products')}>
+        <Button variant="tertiary" size="md" className="min-h-11 self-start" onPress={() => navigate('/dashboard?view=products')}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to products
         </Button>
@@ -70,7 +70,7 @@ export function ProductEditPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=products')}>
+      <Button variant="tertiary" size="md" className="min-h-11 self-start" onPress={() => navigate('/dashboard?view=products')}>
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to products
       </Button>

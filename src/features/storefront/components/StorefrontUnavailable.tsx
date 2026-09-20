@@ -11,13 +11,13 @@ export function StorefrontUnavailable({ username }: StorefrontUnavailableProps) 
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
-      <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-surface-secondary text-muted">
+      <span className="inline-flex size-14 items-center justify-center rounded-xl border border-border bg-surface-secondary text-muted shadow-sm">
         <UserX className="size-6" aria-hidden="true" />
       </span>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">
         This PayPage isn’t available
       </h1>
-      <p className="text-sm text-muted">
+      <p className="max-w-sm text-sm leading-5 text-muted">
         {username ? (
           <>
             <span className="font-medium text-foreground">@{username}</span> may have changed their
@@ -27,7 +27,7 @@ export function StorefrontUnavailable({ username }: StorefrontUnavailableProps) 
           'This link may have changed, or the page is temporarily hidden.'
         )}
       </p>
-      <Button variant="primary" onPress={() => navigate('/')}>
+      <Button variant="primary" className="min-h-11" onPress={() => navigate('/')}>
         Go to PayPage
       </Button>
     </div>

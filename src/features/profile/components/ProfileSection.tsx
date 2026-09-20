@@ -103,6 +103,7 @@ export function ProfileSection() {
           <Button
             type="submit"
             variant="primary"
+            className="min-h-11"
             isPending={update.isPending}
             isDisabled={!dirty || update.isPending}
           >

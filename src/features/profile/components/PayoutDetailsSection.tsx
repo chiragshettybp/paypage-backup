@@ -94,10 +94,11 @@ export function PayoutDetailsSection() {
           required
         />
         <div className="flex items-center justify-between gap-4">
-          <p className="text-xs text-muted">Used only to send your withdrawals.</p>
+          <p className="text-xs leading-4 text-muted">Used only to send your withdrawals.</p>
           <Button
             type="submit"
             variant="primary"
+            className="min-h-11"
             isPending={update.isPending}
             isDisabled={!dirty || update.isPending}
           >

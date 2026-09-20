@@ -22,7 +22,7 @@ export function Pagination({ page, pageSize, total, onPageChange, itemLabel = 'i
       className="flex flex-col items-center justify-between gap-3 sm:flex-row"
       aria-label={`Pagination, ${total} ${itemLabel}`}
     >
-      <p className="text-xs text-muted" aria-live="polite">
+      <p className="text-xs leading-4 text-muted tabular-nums" aria-live="polite">
         Showing <span className="font-medium text-foreground">{start}</span>–
         <span className="font-medium text-foreground">{end}</span> of{' '}
         <span className="font-medium text-foreground">{total}</span> {itemLabel}
@@ -30,7 +30,8 @@ export function Pagination({ page, pageSize, total, onPageChange, itemLabel = 'i
       <div className="flex items-center gap-2">
         <Button
           variant="secondary"
-          size="sm"
+          size="md"
+          className="min-h-11"
           isDisabled={isFirst}
           onPress={() => onPageChange(page - 1)}
           aria-label="Previous page"
@@ -38,12 +39,13 @@ export function Pagination({ page, pageSize, total, onPageChange, itemLabel = 'i
           <ChevronLeft className="size-4" aria-hidden="true" />
           Previous
         </Button>
-        <span className="text-xs text-muted">
+        <span className="text-xs leading-4 text-muted tabular-nums" aria-current="page">
           Page {page + 1} of {pageCount}
         </span>
         <Button
           variant="secondary"
-          size="sm"
+          size="md"
+          className="min-h-11"
           isDisabled={isLast}
           onPress={() => onPageChange(page + 1)}
           aria-label="Next page"

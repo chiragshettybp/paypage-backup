@@ -82,7 +82,7 @@ export function WithdrawalsView() {
               ) : (
                 <Link
                   to="/dashboard?view=settings"
-                  className="rounded font-medium text-accent-soft-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="rounded font-medium text-accent-soft-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Add your bank details in Settings
                 </Link>
@@ -99,8 +99,8 @@ export function WithdrawalsView() {
         />
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-foreground">Withdrawal history</h2>
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Withdrawal history</h2>
 
         {withdrawals.isLoading ? (
           <ListSkeleton rows={3} />
@@ -117,7 +117,7 @@ export function WithdrawalsView() {
             description="Your withdrawal requests will appear here once you make them."
           />
         ) : (
-          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             {rows.map((withdrawal) => (
               <WithdrawalRow key={withdrawal.id} withdrawal={withdrawal} />
             ))}

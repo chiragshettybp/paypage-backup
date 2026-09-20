@@ -77,8 +77,8 @@ export function DashboardOverview() {
             />
           </div>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Recent activity</h2>
             <RecentActivity
               orders={data.recentOrders}
               bookings={data.recentBookings}

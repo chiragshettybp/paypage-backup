@@ -97,7 +97,7 @@ export function ResetPasswordForm() {
               variant="primary"
               fullWidth
               isPending={reset.isPending}
-              className="h-12 rounded-xl text-[15px] font-semibold"
+              className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Update password
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function ResetPasswordForm() {
       </AuthCard>
 
       <p className="mt-6 text-center text-sm text-muted">
-        <Link to="/login" className="font-medium text-accent hover:underline">
+        <Link to="/login" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Back to log in
         </Link>
       </p>

@@ -27,26 +27,26 @@ export function SaleBreakdown({
   return (
     <dl className={className}>
       <div className="flex items-center justify-between gap-4 py-1">
-        <dt className="text-xs text-muted">Item price</dt>
-        <dd className="text-xs text-foreground">
+        <dt className="text-xs leading-4 text-muted">Item price</dt>
+        <dd className="text-xs leading-4 text-foreground tabular-nums">
           <Amount value={grossAmount} />
         </dd>
       </div>
       <div className="flex items-center justify-between gap-4 py-1">
-        <dt className="text-xs text-muted">Platform commission ({commissionRate}%)</dt>
-        <dd className="text-xs text-danger">
+        <dt className="text-xs leading-4 text-muted">Platform commission ({commissionRate}%)</dt>
+        <dd className="text-xs leading-4 text-danger tabular-nums">
           −<Amount value={commissionAmount} />
         </dd>
       </div>
       <div className="flex items-center justify-between gap-4 py-1">
-        <dt className="text-xs text-muted">Payment processing ({transactionFeeRate}%)</dt>
-        <dd className="text-xs text-danger">
+        <dt className="text-xs leading-4 text-muted">Payment processing ({transactionFeeRate}%)</dt>
+        <dd className="text-xs leading-4 text-danger tabular-nums">
           −<Amount value={transactionFeeAmount} />
         </dd>
       </div>
       <div className="mt-1 flex items-center justify-between gap-4 border-t border-border pt-2">
-        <dt className="text-xs font-semibold text-foreground">You receive</dt>
-        <dd className="text-sm font-semibold text-success">
+        <dt className="text-xs font-semibold leading-4 text-foreground">You receive</dt>
+        <dd className="text-sm font-semibold leading-5 text-success tabular-nums">
           <Amount value={creatorNetAmount} tone="positive" />
         </dd>
       </div>

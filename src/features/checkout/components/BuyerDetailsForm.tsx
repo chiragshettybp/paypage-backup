@@ -20,10 +20,10 @@ export function BuyerDetailsForm({
   isDisabled = false,
 }: BuyerDetailsFormProps) {
   return (
-    <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <section aria-labelledby="buyer-details-heading" className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div>
-        <h2 className="text-sm font-semibold text-foreground">Your details</h2>
-        <p className="text-xs text-muted">
+        <h2 id="buyer-details-heading" className="text-sm font-semibold leading-5 tracking-tight text-foreground">Your details</h2>
+        <p className="mt-0.5 text-xs leading-4 text-muted">
           We’ll send your receipt and delivery here. No account needed.
         </p>
       </div>

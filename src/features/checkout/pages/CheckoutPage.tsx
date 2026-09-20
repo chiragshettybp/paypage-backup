@@ -71,7 +71,7 @@ export function CheckoutPage() {
 
   if (!validType || !id) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="Checkout not found"
           description="This checkout link is invalid or has expired."
@@ -86,7 +86,7 @@ export function CheckoutPage() {
 
   if (itemQuery.isError) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn’t load this checkout"
           description="Something went wrong while preparing your order. Please try again."
@@ -98,7 +98,7 @@ export function CheckoutPage() {
 
   if (!item) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title={type === 'session' ? 'That time slot is no longer available' : 'This item is no longer available'}
           description={
@@ -223,8 +223,8 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
-      <div className="mb-6 flex items-center gap-2 text-sm text-muted">
+    <div className="page-narrow page-pad-comfort">
+      <div className="mb-6 flex items-center gap-2 text-sm leading-5 text-muted">
         <ShoppingBag className="size-4" aria-hidden="true" />
         <span>Secure checkout</span>
       </div>
@@ -248,17 +248,17 @@ export function CheckoutPage() {
         />
 
         {!canPay ? (
-          <p className="rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-muted">
+          <p role="note" className="rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm leading-5 text-warning-soft-foreground">
             Online payments aren’t available right now. Please try again later.
           </p>
         ) : null}
 
-        <Button fullWidth size="lg" isPending={isBusy} isDisabled={!canPay || isBusy} onPress={handlePay}>
+        <Button fullWidth size="lg" className="min-h-12" isPending={isBusy} isDisabled={!canPay || isBusy} onPress={handlePay}>
           <Lock className="size-4" aria-hidden="true" />
           Pay <Amount value={item.price} /> securely
         </Button>
 
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-xs leading-4 text-muted">
           Payments are processed securely by Razorpay. You’ll get a receipt by email.
         </p>
       </div>

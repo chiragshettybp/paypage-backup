@@ -66,7 +66,7 @@ export function LoginForm() {
         <img
           src="/login-man.png"
           alt="Login illustration"
-          className="pointer-events-none block max-w-[50%] h-auto rounded-xl"
+          className="pointer-events-none block h-auto w-full max-w-56 rounded-xl"
         />
       </div>
       <AuthHero
@@ -122,7 +122,7 @@ export function LoginForm() {
               labelAction={
                 <Link
                   to="/forgot-password"
-                  className="text-[11px] font-semibold text-accent hover:underline"
+                  className="rounded text-xs font-semibold leading-4 text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Forgot password?
                 </Link>
@@ -136,7 +136,7 @@ export function LoginForm() {
               variant="primary"
               fullWidth
               isPending={login.isPending}
-              className="h-12 rounded-xl text-[15px] font-semibold"
+              className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Log in
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -147,14 +147,15 @@ export function LoginForm() {
             <div className="text-center">
               <Button
                 variant="ghost"
-                size="sm"
+                size="md"
+                className="min-h-11"
                 isPending={resend.isPending}
                 onPress={() => resend.mutate(email)}
               >
                 Resend verification email
               </Button>
               {resend.isSuccess ? (
-                <p className="mt-1 text-xs text-success" role="status">
+                <p className="mt-1.5 text-xs font-medium leading-4 text-success" role="status">
                   Verification email sent.
                 </p>
               ) : null}
@@ -163,9 +164,9 @@ export function LoginForm() {
         </div>
       </AuthCard>
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm leading-5 text-muted">
         New to PayPage?{' '}
-        <Link to="/signup" className="font-medium text-accent hover:underline">
+        <Link to="/signup" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Create an account
         </Link>
       </p>

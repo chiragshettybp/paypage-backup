@@ -95,7 +95,7 @@ export function SignupForm() {
         <img
           src="/signup-man.png"
           alt="Signup illustration"
-          className="pointer-events-none block max-w-[40%] h-auto rounded-xl"
+          className="pointer-events-none block h-auto w-full max-w-44 rounded-xl"
         />
       </div>
       <AuthHero
@@ -178,11 +178,11 @@ export function SignupForm() {
                   </Checkbox.Control>
                   <span className="text-sm text-muted">
                     I agree to the{' '}
-                    <Link to="/terms" className="font-medium text-accent hover:underline">
+                    <Link to="/terms" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                       Terms & Conditions
                     </Link>{' '}
                     and{' '}
-                    <Link to="/privacy" className="font-medium text-accent hover:underline">
+                    <Link to="/privacy" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                       Privacy Policy
                     </Link>
                     .
@@ -201,7 +201,7 @@ export function SignupForm() {
               variant="primary"
               fullWidth
               isPending={signUp.isPending}
-              className="h-12 rounded-xl text-[15px] font-semibold"
+              className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Create account
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -212,7 +212,7 @@ export function SignupForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-accent hover:underline">
+        <Link to="/login" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Log in
         </Link>
       </p>

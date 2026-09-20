@@ -7,7 +7,7 @@ const TONES: Record<BadgeTone, string> = {
   neutral: 'bg-surface-secondary text-muted',
   success: 'bg-success/10 text-success',
   danger: 'bg-danger/10 text-danger',
-  accent: 'bg-accent/15 text-accent',
+  accent: 'bg-accent-soft text-accent-soft-foreground',
 }
 
 interface FieldBadgeProps {
@@ -20,7 +20,7 @@ export function FieldBadge({ tone = 'neutral', children, className }: FieldBadge
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+        'inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-4',
         TONES[tone],
         className,
       )}

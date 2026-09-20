@@ -119,7 +119,7 @@ export function AccountSection() {
             required
           />
           <div className="flex justify-end">
-            <Button type="submit" variant="primary" isPending={changePassword.isPending} isDisabled={changePassword.isPending}>
+            <Button type="submit" variant="primary" className="min-h-11" isPending={changePassword.isPending} isDisabled={changePassword.isPending}>
               Update password
             </Button>
           </div>
@@ -128,7 +128,7 @@ export function AccountSection() {
 
       <SettingsSection title="Session" description="Sign out of this device.">
         <div className="flex justify-end">
-          <Button variant="secondary" onPress={handleSignOut}>
+          <Button variant="secondary" className="min-h-11" onPress={handleSignOut}>
             <LogOut className="size-4" aria-hidden="true" />
             Sign out
           </Button>

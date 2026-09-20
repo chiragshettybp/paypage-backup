@@ -46,7 +46,7 @@ export function PaymentFailedPage() {
 
   if (status === 'captured') {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="Good news — your payment went through"
           description="We’ve confirmed your payment after all. Open your confirmation to continue."
@@ -68,22 +68,22 @@ export function PaymentFailedPage() {
     : null
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16">
-      <div className="space-y-5 rounded-2xl border border-border bg-surface p-8 text-center">
+    <div className="page-narrow page-pad-airy">
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-6 text-center shadow-sm sm:p-8">
         <XCircle className="mx-auto size-10 text-danger" aria-hidden="true" />
         <div className="space-y-2">
-          <h1 className="text-xl font-bold text-foreground">{copy.title}</h1>
-          <p className="text-sm text-muted">{copy.description}</p>
+          <h1 className="text-balance text-xl font-bold leading-7 tracking-tight text-foreground">{copy.title}</h1>
+          <p className="mx-auto max-w-md text-sm leading-5 text-muted">{copy.description}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
           {retryHref ? (
-            <Button onPress={() => navigate(retryHref)}>Try again</Button>
+            <Button className="min-h-11" onPress={() => navigate(retryHref)}>Try again</Button>
           ) : (
-            <Button onPress={() => navigate(-1)}>Go back</Button>
+            <Button className="min-h-11" onPress={() => navigate(-1)}>Go back</Button>
           )}
           {username ? (
-            <Button variant="secondary" onPress={() => navigate(`/@${username}`)}>
+            <Button variant="secondary" className="min-h-11" onPress={() => navigate(`/@${username}`)}>
               <Store className="size-4" aria-hidden="true" />
               Back to storefront
             </Button>
@@ -104,7 +104,7 @@ export function PaymentFailedPage() {
         {type === 'session' && id && username ? (
           <p className="text-xs text-muted">
             Tip: pick a different time on the{' '}
-            <Link to={retryPath ?? `/@${username}`} className="font-medium text-accent hover:underline">
+            <Link to={retryPath ?? `/@${username}`} className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               session page
             </Link>
             .

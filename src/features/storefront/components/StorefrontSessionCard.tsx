@@ -24,16 +24,16 @@ export function StorefrontSessionCard({
   const card = (
     <>
       <div
-        className="mb-2 flex items-center justify-between gap-3 text-[11px] font-medium"
+        className="mb-2 flex items-center justify-between gap-3 text-xs font-medium leading-4"
         style={{ color: 'var(--storefront-secondary-text)' }}
       >
         <span className="truncate">Video meeting · {session.duration_minutes} mins</span>
         {rating != null ? (
           <span
-            className="flex flex-shrink-0 items-center text-xs font-semibold"
+            className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold leading-4"
             style={{ color: 'var(--storefront-primary-text)' }}
           >
-            <span className="mr-1 text-[12px]" style={{ color: 'var(--storefront-accent)' }}>
+            <span className="text-xs" style={{ color: 'var(--storefront-accent)' }} aria-hidden="true">
               ★
             </span>
             <span>{formatRating(rating)}</span>
@@ -43,7 +43,7 @@ export function StorefrontSessionCard({
 
       <h2
         id={titleId}
-        className="text-lg font-extrabold leading-snug tracking-tight"
+        className="text-lg font-bold leading-7 tracking-tight"
         style={{ color: 'var(--storefront-primary-text)' }}
       >
         {session.title}
@@ -69,14 +69,14 @@ export function StorefrontSessionCard({
           />
           {free ? (
             <span
-              className="inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+              className="inline-flex min-h-8 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase leading-4 tracking-wider"
               style={freePillStyle()}
             >
               Free
             </span>
           ) : (
             <span
-              className="text-lg font-extrabold tracking-tight tabular-nums"
+              className="text-lg font-bold leading-7 tracking-tight tabular-nums"
               style={{ color: 'var(--storefront-primary-text)' }}
             >
               {formatInrWhole(session.price)}

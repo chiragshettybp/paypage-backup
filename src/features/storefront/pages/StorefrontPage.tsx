@@ -37,7 +37,7 @@ export function StorefrontPage() {
 
   if (query.isError) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn't load this PayPage"
           description="Something went wrong on our end. Please try again."

@@ -109,16 +109,16 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
 
   return (
     <section className="space-y-4" aria-labelledby="testimonials-editor-title">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 id="testimonials-editor-title" className="text-base font-semibold text-foreground">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="testimonials-editor-title" className="text-base font-semibold leading-6 tracking-tight text-foreground">
             Testimonials
           </h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs leading-4 text-muted">
             Pinned stories show first, then the rest follow the carousel order.
           </p>
         </div>
-        <Button size="sm" onPress={() => setShowAdd((v) => !v)}>
+        <Button size="md" className="min-h-11 shrink-0" onPress={() => setShowAdd((v) => !v)}>
           <Plus className="size-4" aria-hidden="true" />
           Add testimonial
         </Button>
@@ -129,7 +129,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
       ) : null}
 
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
+        <p className="rounded-xl border border-border bg-surface shadow-sm p-5 text-sm text-muted">
           No testimonials yet. Add the first customer story to show it on your live page.
         </p>
       ) : (
@@ -137,7 +137,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
           {items.map((row, index) => (
             <li
               key={row.id}
-              className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4"
+              className="flex items-start gap-3 rounded-xl border border-border bg-surface shadow-sm p-4"
             >
               <div className="flex flex-col items-center gap-0.5 pt-0.5">
                 <button
@@ -172,12 +172,12 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
                     </span>
                   ) : null}
                   {row.is_pinned ? (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary">
                       Pinned
                     </span>
                   ) : null}
                   {!row.is_published ? (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted">
                       Draft
                     </span>
                   ) : null}
@@ -192,7 +192,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
                   title={row.is_published ? 'Hide testimonial' : 'Show testimonial'}
                   onClick={() => publish.mutate(row)}
                   className={cn(
-                    'rounded-md px-1.5 py-1 text-[11px] font-semibold transition hover:bg-muted/40',
+                    'inline-flex min-h-8 items-center rounded-md px-2 py-1 text-xs font-semibold leading-4 transition hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     row.is_published ? 'text-green-700' : 'text-muted',
                   )}
                 >
@@ -204,7 +204,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
                   title={row.is_pinned ? 'Unpin' : 'Pin to top'}
                   onClick={() => pin.mutate(row)}
                   className={cn(
-                    'rounded-md p-1.5 transition hover:bg-muted/40',
+                    'inline-flex size-10 items-center justify-center rounded-md transition hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     row.is_pinned ? 'text-primary' : 'text-muted',
                   )}
                 >
@@ -215,7 +215,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
                   aria-label="Delete"
                   title="Delete"
                   onClick={() => remove.mutate(row.id)}
-                  className="rounded-md p-1.5 text-muted transition hover:bg-danger/10 hover:text-danger"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-muted transition hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -247,7 +247,7 @@ export function AddTestimonialForm({ onSubmit, creating }: AddTestimonialFormPro
 
   return (
     <form
-      className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+      className="space-y-3 rounded-xl border border-border bg-surface shadow-sm p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!canSave) return
@@ -296,7 +296,8 @@ export function AddTestimonialForm({ onSubmit, creating }: AddTestimonialFormPro
       <div className="flex justify-end gap-2">
         <Button
           type="submit"
-          size="sm"
+          size="md"
+          className="min-h-11"
           isDisabled={!canSave || creating}
         >
           <Save className="size-4" aria-hidden="true" />

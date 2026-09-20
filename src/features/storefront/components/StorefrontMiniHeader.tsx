@@ -8,7 +8,7 @@ export function BackToStorefront({ username }: { username: string }) {
   return (
     <Link
       to={`/@${username}`}
-      className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium leading-5 text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       Back to @{username}

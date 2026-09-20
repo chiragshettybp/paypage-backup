@@ -57,7 +57,7 @@ export function ProductsListView() {
         title="Products"
         description="Create and manage the digital products you sell from your PayPage."
         actions={
-          <Button onPress={() => navigate('/dashboard/products/new')}>
+          <Button className="min-h-11" onPress={() => navigate('/dashboard/products/new')}>
             <PackagePlus className="size-4" aria-hidden="true" />
             Create product
           </Button>
@@ -65,7 +65,7 @@ export function ProductsListView() {
       />
 
       {hasAny ? (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="w-full max-w-sm">
             <FormField
               id="product-search"
@@ -136,10 +136,10 @@ export function ProductsListView() {
         />
       ) : (
         <>
-          <p className="text-xs text-muted">
+          <p className="text-xs leading-4 text-muted" role="status">
             {filtered.length} {filtered.length === 1 ? 'product' : 'products'}
           </p>
-          <ul className="divide-y divide-separator overflow-hidden rounded-2xl border border-border bg-surface">
+          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             {filtered.map((product) => (
               <ProductRow key={product.id} product={product} />
             ))}

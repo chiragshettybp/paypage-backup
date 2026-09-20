@@ -51,7 +51,7 @@ export function SessionEditPage() {
   if (!session || !initialValues) {
     return (
       <div className="space-y-6">
-        <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=sessions')}>
+        <Button variant="tertiary" size="md" className="min-h-11 self-start" onPress={() => navigate('/dashboard?view=sessions')}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to sessions
         </Button>
@@ -69,7 +69,7 @@ export function SessionEditPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="tertiary" size="sm" onPress={() => navigate('/dashboard?view=sessions')}>
+      <Button variant="tertiary" size="md" className="min-h-11 self-start" onPress={() => navigate('/dashboard?view=sessions')}>
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to sessions
       </Button>

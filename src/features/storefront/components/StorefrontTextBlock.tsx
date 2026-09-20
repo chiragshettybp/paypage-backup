@@ -9,7 +9,7 @@ export function StorefrontTextBlock({ text }: StorefrontTextBlockProps) {
   return (
     <p
       className={cn(
-        'text-sm leading-relaxed',
+        'text-sm leading-6',
         text.align === 'center' && 'text-center',
         text.align === 'right' && 'text-right',
       )}
@@ -26,7 +26,7 @@ interface StorefrontButtonBlockProps {
 
 export function StorefrontButtonBlock({ button }: StorefrontButtonBlockProps) {
   const className =
-    'inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition-all hover:opacity-90 active:scale-95'
+    'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold leading-5 transition-all hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-95'
   const style = { backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }
 
   if (!button.url) {
@@ -54,7 +54,7 @@ export function StorefrontTestimonialCta({ cta }: StorefrontTestimonialCtaProps)
   return (
     <p
       className={cn(
-        'text-sm font-semibold leading-relaxed',
+        'text-sm font-semibold leading-6',
         cta.align === 'left' && 'text-left',
         cta.align === 'center' && 'text-center',
         cta.align === 'right' && 'text-right',

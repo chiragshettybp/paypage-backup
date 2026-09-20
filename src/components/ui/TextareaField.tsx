@@ -55,7 +55,7 @@ export function TextareaField({
       className={className}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <Label>
+        <Label className="text-sm font-medium leading-5 text-foreground">
           {label}
           {required ? (
             <span className="text-danger" aria-hidden="true">
@@ -65,7 +65,7 @@ export function TextareaField({
           ) : null}
         </Label>
         {showCount ? (
-          <span className="text-xs text-muted" aria-hidden="true">
+          <span className="text-xs tabular-nums leading-4 text-muted" aria-hidden="true">
             {value.length}/{maxLength}
           </span>
         ) : null}
@@ -77,9 +77,9 @@ export function TextareaField({
         maxLength={maxLength}
         rows={rows}
       />
-      {description && !error ? <p className="mt-1 text-xs text-muted">{description}</p> : null}
+      {description && !error ? <p className="mt-1.5 text-xs leading-4 text-muted">{description}</p> : null}
       {error ? (
-        <p id={errorId} role="alert" className="mt-1 text-xs text-danger">
+        <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium leading-4 text-danger">
           {error}
         </p>
       ) : null}

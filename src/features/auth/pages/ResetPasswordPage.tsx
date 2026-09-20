@@ -41,7 +41,7 @@ export function ResetPasswordPage() {
           </Button>
           <Link
             to="/login"
-            className="block text-center text-sm font-medium text-accent hover:underline"
+            className="block rounded text-center text-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Back to log in
           </Link>

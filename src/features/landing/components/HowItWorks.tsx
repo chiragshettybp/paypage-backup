@@ -1,4 +1,6 @@
 import { LayoutTemplate, PackagePlus, Share2 } from 'lucide-react'
+import { Card } from '../../../components/ui/Card'
+import { Eyebrow } from '../../../components/ui/Eyebrow'
 
 const STEPS = [
   {
@@ -23,34 +25,29 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+    <section className="container-marketing py-16 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <span className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
-          How it works
-        </span>
-        <h2 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <Eyebrow>How it works</Eyebrow>
+        <h2 className="mt-4 text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">
           How PayPage works
         </h2>
-        <p className="mt-2 text-sm text-muted sm:text-base">
+        <p className="mt-2 text-sm leading-5 text-muted sm:text-base sm:leading-6">
           Everything you need to sell your work from a single link.
         </p>
       </div>
 
-      <ol className="mt-10 grid gap-6 sm:grid-cols-3">
+      <ol className="mt-10 grid gap-4 md:grid-cols-3">
         {STEPS.map((step, index) => (
-          <li
-            key={step.title}
-            className="rounded-2xl border border-border bg-surface p-6 shadow-sm"
-          >
-            <span className="inline-flex size-11 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
+          <Card key={step.title} as="li" padding="md">
+            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
               <step.icon className="size-5" aria-hidden="true" />
             </span>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">
+            <p className="mt-4 text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
               Step {index + 1}
             </p>
-            <h3 className="mt-1 text-base font-semibold text-foreground">{step.title}</h3>
-            <p className="mt-2 text-sm text-muted">{step.description}</p>
-          </li>
+            <h3 className="mt-1.5 text-base font-semibold leading-6 tracking-tight text-foreground">{step.title}</h3>
+            <p className="mt-2 text-sm leading-5 text-muted">{step.description}</p>
+          </Card>
         ))}
       </ol>
     </section>

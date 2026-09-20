@@ -30,10 +30,10 @@ export function StorefrontSocialLinks({ entries, tone = 'default', className }: 
               rel="noopener noreferrer"
               aria-label={`${entry.label} (opens in a new tab)`}
               className={cn(
-                'inline-flex size-11 items-center justify-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+                'inline-flex size-11 items-center justify-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                 tone === 'onImage'
                   ? 'border-white/30 bg-black/20 text-white hover:bg-black/35'
-                  : 'border-border bg-surface text-foreground hover:border-accent hover:text-accent',
+                  : 'border-border bg-surface text-foreground hover:border-muted hover:text-foreground',
               )}
             >
               <Icon className="size-5" aria-hidden="true" />

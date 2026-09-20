@@ -14,8 +14,8 @@ export function ProductRow({ product }: { product: Product }) {
   const tags = useProductTags()
 
   return (
-    <li className="flex items-center gap-3 px-3 py-3 sm:px-4">
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-secondary">
+    <li className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-surface-secondary/50">
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-secondary">
         {product.thumbnail_url ? (
           <img
             src={product.thumbnail_url}
@@ -34,16 +34,16 @@ export function ProductRow({ product }: { product: Product }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={`/dashboard/products/${product.id}`}
-            className="truncate text-sm font-semibold text-foreground hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
+            className="truncate rounded text-sm font-semibold leading-5 tracking-tight text-foreground hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {product.title}
           </Link>
           <StatusPill tone={meta.tone} label={meta.label} />
         </div>
-        <p className="mt-0.5 line-clamp-1 text-xs text-muted">
+        <p className="mt-0.5 line-clamp-1 text-xs leading-4 text-muted">
           {product.description?.trim() || 'No description yet.'}
         </p>
-        <div className="mt-1 flex items-center gap-3 text-xs text-muted">
+        <div className="mt-1 flex items-center gap-2 text-xs leading-4 text-muted">
           <span className="inline-flex items-center gap-1">
             <FileText className="size-3.5" aria-hidden="true" />
             {product.file_path ? 'File attached' : 'No file'}

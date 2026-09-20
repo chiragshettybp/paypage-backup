@@ -8,8 +8,8 @@ export interface StorefrontMerchBadgesProps {
 }
 
 const ICONS: Record<'featured' | 'bestseller', ReactNode> = {
-  featured: <Star className="size-2.5" aria-hidden="true" />,
-  bestseller: <TrendingUp className="size-2.5" aria-hidden="true" />,
+  featured: <Star className="size-3" aria-hidden="true" />,
+  bestseller: <TrendingUp className="size-3" aria-hidden="true" />,
 }
 
 /**
@@ -24,7 +24,7 @@ export function StorefrontMerchBadges({ featured, bestseller, className }: Store
     <>
       {featured ? (
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[9px] font-bold uppercase leading-none tracking-wide"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide"
           style={{ backgroundColor: 'var(--storefront-badge-bg, #fef004)', color: 'var(--storefront-badge-text, #0b0b0f)' }}
         >
           {ICONS.featured}
@@ -33,7 +33,7 @@ export function StorefrontMerchBadges({ featured, bestseller, className }: Store
       ) : null}
       {bestseller ? (
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[9px] font-bold uppercase leading-none tracking-wide"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide"
           style={{ backgroundColor: 'var(--storefront-badge-bg, #fef004)', color: 'var(--storefront-badge-text, #0b0b0f)' }}
         >
           {ICONS.bestseller}

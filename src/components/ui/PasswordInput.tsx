@@ -20,6 +20,7 @@ export function PasswordInput({ autoComplete = 'current-password', ...props }: P
           isIconOnly
           size="sm"
           variant="ghost"
+          className="min-h-10 min-w-10"
           aria-label={visible ? 'Hide password' : 'Show password'}
           onPress={() => setVisible((current) => !current)}
         >
