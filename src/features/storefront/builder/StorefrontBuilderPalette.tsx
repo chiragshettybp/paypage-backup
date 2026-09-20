@@ -52,9 +52,9 @@ export function StorefrontBuilderPalette({
         <p className="text-xs text-muted">Reorder, show or hide the pieces of your storefront.</p>
       </div>
 
-      <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3" role="listbox" aria-label="Storefront sections">
+      <ul className="min-h-0 max-h-[50vh] flex-1 space-y-1.5 overflow-y-auto px-3 lg:max-h-none" role="list" aria-label="Storefront sections">
         {components.map((component, index) => (
-          <li key={component.kind} role="option" aria-selected={selectedKind === component.kind}>
+          <li key={component.kind}>
             <div
               className={cn(
                 'flex items-center gap-1 rounded-xl border px-2 py-2 transition',
@@ -67,6 +67,7 @@ export function StorefrontBuilderPalette({
                 type="button"
                 title={component.visible ? 'Hide section' : 'Show section'}
                 aria-label={`${component.visible ? 'Hide' : 'Show'} ${COMPONENT_LABELS[component.kind]}`}
+                aria-pressed={component.visible}
                 onClick={() => onToggle(component.kind)}
                 className={cn(
                   'rounded-md p-1 transition',
@@ -79,6 +80,7 @@ export function StorefrontBuilderPalette({
               <button
                 type="button"
                 onClick={() => onSelect(component.kind)}
+                aria-current={selectedKind === component.kind ? 'true' : undefined}
                 className="min-w-0 flex-1 truncate rounded-md px-1 py-0.5 text-left text-sm font-medium text-foreground transition hover:bg-muted/30"
               >
                 {COMPONENT_LABELS[component.kind]}

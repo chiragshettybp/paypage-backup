@@ -91,12 +91,17 @@ export function StorefrontBuilderView() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
-  async function handleSave(publish: boolean) {
+async function handleSave(publish: boolean) {
     if (!user) return
+    const snapshot = JSON.stringify(draft)
     try {
       const result = await save.mutateAsync({ config: { ...draft }, publish })
-      setDraft(resolveStorefrontConfig(result.config))
+      if (JSON.stringify(draft) === snapshot) {
+        setDraft(resolveStorefrontConfig(result.config))
+      }
       toast.success(publish ? (isPublished ? 'Changes published.' : 'Your PayPage is live.') : 'Saved as a draft.')
+      setConfirmPublish(false)
+      setConfirmUnpublish(false)
     } catch (error) {
       toast.danger(errorMessage(error))
     }
@@ -349,13 +354,22 @@ export function StorefrontBuilderView() {
           </>
         )}
 
-        {dirty ? (
-          <span className="text-xs font-medium text-warning" role="status">
-            Unsaved changes
-          </span>
-        ) : isPublished && storefront.data?.published_at ? (
-          <span className="text-xs text-muted">Published {timeAgo(storefront.data.published_at)}</span>
-        ) : null}
+        <span className="ml-auto flex items-center gap-2" role="status">
+          {save.isPending ? (
+            <StatusPill tone="amber" label="Saving…" />
+          ) : dirty ? (
+            <StatusPill tone="amber" label="Unsaved changes" />
+          ) : isPublished ? (
+            <StatusPill tone="green" label="Published" />
+          ) : storefront.data?.config ? (
+            <StatusPill tone="slate" label="Draft saved" />
+          ) : (
+            <StatusPill tone="slate" label="Not published" />
+          )}
+          {!dirty && !save.isPending && isPublished && storefront.data?.published_at ? (
+            <span className="text-xs text-muted">Published {timeAgo(storefront.data.published_at)}</span>
+          ) : null}
+        </span>
       </div>
 
       <ConfirmDialog

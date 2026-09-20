@@ -1,5 +1,7 @@
-import { Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { StorefrontComponent, StorefrontTheme } from '../../../lib/types'
+import { cn } from '../../../lib/utils'
 import { FaqEditor } from '../components/StorefrontFaqEditor'
 import { TestimonialsEditor } from '../components/StorefrontTestimonialsEditor'
 
@@ -36,27 +38,46 @@ const FONT_OPTIONS = [
   { key: 'Playfair Display, Georgia, serif', label: 'Playfair Display' },
 ]
 
-const THEME_TOKENS: {
-  key: keyof StorefrontTheme
-  label: string
-  group: 'Header' | 'Page' | 'Buttons' | 'Cards' | 'Tabs'
+const COLOR_GROUPS: {
+  title: string
+  tokens: { key: keyof StorefrontTheme; label: string }[]
 }[] = [
-  { key: 'headerBackground', label: 'Header background', group: 'Header' },
-  { key: 'headerText', label: 'Header text', group: 'Header' },
-  { key: 'pageBackground', label: 'Page background', group: 'Page' },
-  { key: 'primaryText', label: 'Body text', group: 'Page' },
-  { key: 'secondaryText', label: 'Muted text', group: 'Page' },
-  { key: 'accent', label: 'Accent (verified, pins)', group: 'Page' },
-  { key: 'buttonBackground', label: 'Button background', group: 'Buttons' },
-  { key: 'buttonText', label: 'Button text', group: 'Buttons' },
-  { key: 'cardBackground', label: 'Card background', group: 'Cards' },
-  { key: 'cardBorder', label: 'Card border', group: 'Cards' },
-  { key: 'badgeBackground', label: 'Badge fill', group: 'Cards' },
-  { key: 'badgeText', label: 'Badge text', group: 'Cards' },
-  { key: 'tabActiveBackground', label: 'Active tab', group: 'Tabs' },
-  { key: 'tabActiveText', label: 'Active tab text', group: 'Tabs' },
-  { key: 'tabInactiveBackground', label: 'Inactive tab', group: 'Tabs' },
-  { key: 'tabInactiveText', label: 'Inactive tab text', group: 'Tabs' },
+  {
+    title: 'Appearance',
+    tokens: [
+      { key: 'headerBackground', label: 'Header background' },
+      { key: 'headerText', label: 'Header text' },
+      { key: 'pageBackground', label: 'Page background' },
+      { key: 'primaryText', label: 'Body text' },
+      { key: 'secondaryText', label: 'Muted text' },
+      { key: 'accent', label: 'Accent (verified, pins)' },
+    ],
+  },
+  {
+    title: 'Buttons',
+    tokens: [
+      { key: 'buttonBackground', label: 'Button background' },
+      { key: 'buttonText', label: 'Button text' },
+    ],
+  },
+  {
+    title: 'Cards & badges',
+    tokens: [
+      { key: 'cardBackground', label: 'Card background' },
+      { key: 'cardBorder', label: 'Card border' },
+      { key: 'badgeBackground', label: 'Badge fill' },
+      { key: 'badgeText', label: 'Badge text' },
+    ],
+  },
+  {
+    title: 'Tabs',
+    tokens: [
+      { key: 'tabActiveBackground', label: 'Active tab' },
+      { key: 'tabActiveText', label: 'Active tab text' },
+      { key: 'tabInactiveBackground', label: 'Inactive tab' },
+      { key: 'tabInactiveText', label: 'Inactive tab text' },
+    ],
+  },
 ]
 
 const inputClass =
@@ -81,7 +102,40 @@ function Field({
   )
 }
 
+const HEX_RE = /^#(?:[0-9a-f]{6}|[0-9a-f]{3})$/i
+
+function normalizeHex(input: string): string | null {
+  const match = input.trim().match(HEX_RE)
+  if (!match) return null
+  let hex = match[0].toLowerCase()
+  if (hex.length === 4) {
+    hex = `#${Array.from(hex.slice(1)).map((c) => c + c).join('')}`
+  }
+  return hex
+}
+
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [text, setText] = useState(value)
+  const [touched, setTouched] = useState(false)
+
+  useEffect(() => {
+    setText(value)
+    setTouched(false)
+  }, [value])
+
+  const invalid = touched && normalizeHex(text) === null
+
+  const commit = () => {
+    const normalized = normalizeHex(text)
+    if (normalized) {
+      setText(normalized)
+      onChange(normalized)
+    } else {
+      setText(value)
+    }
+    setTouched(false)
+  }
+
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-1.5">
       <span className="text-xs font-medium text-foreground">{label}</span>
@@ -95,14 +149,37 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
         />
         <input
           type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-[4.5rem] rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs text-foreground outline-none focus:border-accent"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setTouched(true)
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit()
+          }}
+          aria-invalid={invalid}
+          className={cn(
+            'w-[4.5rem] rounded-md border bg-surface px-1.5 py-0.5 text-xs text-foreground outline-none focus:border-accent',
+            invalid ? 'border-danger/70 focus:border-danger' : 'border-border',
+          )}
           aria-label={`${label} hex`}
           spellCheck={false}
         />
       </span>
     </div>
+  )
+}
+
+function DesignGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-xl border border-border bg-surface px-3 py-2" open>
+      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="size-3.5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-2.5 space-y-2">{children}</div>
+    </details>
   )
 }
 
@@ -134,41 +211,48 @@ export function StorefrontBuilderSettings({
         </div>
 
         <div className="space-y-2">
-          <Field label="Font">
-            <select
-              className={selectClass}
-              value={theme.fontFamily}
-              onChange={(e) => onPatchTheme({ fontFamily: e.target.value })}
-            >
-              {FONT_OPTIONS.map((option) => (
-                <option key={option.key} value={option.key} style={{ fontFamily: option.key }}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Product layout">
-            <select
-              className={selectClass}
-              value={theme.contentType}
-              onChange={(e) =>
-                onPatchTheme({ contentType: e.target.value === 'grid' ? 'grid' : 'products' })
-              }
-            >
-              <option value="products">Horizontal cards</option>
-              <option value="grid">Compact grid</option>
-            </select>
-          </Field>
-        </div>
-
-        <div className="space-y-1.5">
-          {THEME_TOKENS.map((token) => (
-            <ColorField
-              key={token.key}
-              label={token.label}
-              value={theme[token.key]}
-              onChange={(value) => onPatchTheme({ [token.key]: value } as Partial<StorefrontTheme>)}
-            />
+          <DesignGroup title="Typography">
+            <Field label="Font">
+              <select
+                className={selectClass}
+                value={theme.fontFamily}
+                onChange={(e) => onPatchTheme({ fontFamily: e.target.value })}
+              >
+                {FONT_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key} style={{ fontFamily: option.key }}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </DesignGroup>
+          <DesignGroup title="Layout">
+            <Field label="Product layout">
+              <select
+                className={selectClass}
+                value={theme.contentType}
+                onChange={(e) =>
+                  onPatchTheme({ contentType: e.target.value === 'grid' ? 'grid' : 'products' })
+                }
+              >
+                <option value="products">Horizontal cards</option>
+                <option value="grid">Compact grid</option>
+              </select>
+            </Field>
+          </DesignGroup>
+          {COLOR_GROUPS.map((group) => (
+            <DesignGroup key={group.title} title={group.title}>
+              <div className="space-y-1.5">
+                {group.tokens.map((token) => (
+                  <ColorField
+                    key={token.key}
+                    label={token.label}
+                    value={theme[token.key]}
+                    onChange={(value) => onPatchTheme({ [token.key]: value } as Partial<StorefrontTheme>)}
+                  />
+                ))}
+              </div>
+            </DesignGroup>
           ))}
         </div>
       </section>
