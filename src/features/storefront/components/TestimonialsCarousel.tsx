@@ -48,7 +48,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
           <button
             type="button"
             onClick={() => setShowAll(false)}
-            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95"
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             style={{
               backgroundColor: 'var(--storefront-card-bg)',
               borderColor: 'var(--storefront-card-border)',
@@ -83,7 +83,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
             type="button"
             aria-label="Previous testimonial"
             onClick={() => step(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border shadow-xs transition-all hover:opacity-90 active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full border shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             style={{
               backgroundColor: 'var(--storefront-card-bg)',
               borderColor: 'var(--storefront-card-border)',
@@ -96,7 +96,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
             type="button"
             aria-label="Next testimonial"
             onClick={() => step(1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-all hover:opacity-90 active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             style={{
               backgroundColor: 'var(--storefront-button-bg)',
               color: 'var(--storefront-button-text)',
@@ -108,7 +108,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95"
+          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
           style={{
             backgroundColor: 'var(--storefront-card-bg)',
             borderColor: 'var(--storefront-card-border)',
@@ -191,7 +191,8 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
             <button
               type="button"
               onClick={onToggle}
-              className="cursor-pointer text-[11px] font-semibold hover:underline"
+              aria-expanded={expanded}
+              className="cursor-pointer rounded text-[11px] font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
               style={{ color: 'var(--storefront-badge-text)' }}
             >
               {expanded ? 'Show less' : 'Read more'}

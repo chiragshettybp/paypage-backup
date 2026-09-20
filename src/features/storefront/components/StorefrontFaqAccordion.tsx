@@ -19,7 +19,7 @@ export function StorefrontFaqAccordion({ items }: StorefrontFaqAccordionProps) {
             style={{ backgroundColor: 'var(--storefront-card-bg)', borderColor: 'var(--storefront-card-border)' }}
           >
             <summary
-              className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+              className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden"
               style={{ color: 'var(--storefront-primary-text)' }}
             >
               {item.question}

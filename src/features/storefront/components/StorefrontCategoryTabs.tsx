@@ -19,7 +19,7 @@ export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChan
         {tabs.map((tab) => {
           const active = tab.value === value
           const className = cn(
-            'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold outline-none transition-all active:scale-95',
+            'whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold outline-none transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
             active ? 'shadow-sm' : 'border font-medium',
           )
           const style = active
@@ -33,7 +33,7 @@ export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChan
                 borderColor: 'var(--storefront-tab-inactive-text)',
                 color: 'var(--storefront-primary-text)',
               }
-          const props = active ? { 'aria-current': 'page' as const } : {}
+          const props = active ? { 'aria-pressed': true } : { 'aria-pressed': false }
           return (
             <button
               key={tab.value}
