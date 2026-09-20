@@ -51,7 +51,7 @@ export function StorefrontRenderer({ data, config, interactive = true }: Storefr
   const hasSessions = sessions.length > 0
 
   const body = (
-    <main className="flex-1 space-y-4 px-3.5 pb-12 pt-4">
+    <main className="flex-1 space-y-4 px-5 pb-14 pt-4">
       {visible('testimonials') && testimonials.length > 0 ? <TestimonialsCarousel items={testimonials} /> : null}
 
       {categoryFromData && (hasProducts || hasSessions) ? (

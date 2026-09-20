@@ -22,10 +22,16 @@ export function StorefrontSessionCard({
 
   const card = (
     <>
-      <div className="mb-2.5 flex items-center justify-between gap-3 text-xs font-medium" style={{ color: 'var(--storefront-secondary-text)' }}>
+      <div
+        className="mb-2 flex items-center justify-between gap-3 text-[11px] font-medium"
+        style={{ color: 'var(--storefront-secondary-text)' }}
+      >
         <span className="truncate">Video meeting · {session.duration_minutes} mins</span>
         {rating != null ? (
-          <span className="flex flex-shrink-0 items-center text-xs font-semibold" style={{ color: 'var(--storefront-primary-text)' }}>
+          <span
+            className="flex flex-shrink-0 items-center text-xs font-semibold"
+            style={{ color: 'var(--storefront-primary-text)' }}
+          >
             <span className="mr-1 text-[12px]" style={{ color: 'var(--storefront-accent)' }}>
               ★
             </span>
@@ -33,31 +39,49 @@ export function StorefrontSessionCard({
           </span>
         ) : null}
       </div>
-      <div className="mb-4">
-        <h2 id={titleId} className="text-base font-extrabold tracking-tight" style={{ color: 'var(--storefront-primary-text)' }}>
-          {session.title}
-        </h2>
-        {session.description?.trim() ? (
-          <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--storefront-secondary-text)' }}>
-            {session.description}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex items-center justify-between pt-1">
+
+      <h2
+        id={titleId}
+        className="text-lg font-extrabold leading-snug tracking-tight"
+        style={{ color: 'var(--storefront-primary-text)' }}
+      >
+        {session.title}
+      </h2>
+
+      {session.description?.trim() ? (
+        <p
+          className="mt-1.5 max-w-lg text-xs leading-relaxed"
+          style={{ color: 'var(--storefront-secondary-text)' }}
+        >
+          {session.description}
+        </p>
+      ) : null}
+
+      <div
+        className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5"
+        style={{ borderColor: 'var(--storefront-card-border)' }}
+      >
         {free ? (
-          <span className="inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider" style={freePillStyle()}>
+          <span
+            className="inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider"
+            style={freePillStyle()}
+          >
             Free
           </span>
         ) : (
-          <span className="text-base font-extrabold tracking-tight tabular-nums" style={{ color: 'var(--storefront-primary-text)' }}>
+          <span
+            className="text-lg font-extrabold tracking-tight tabular-nums"
+            style={{ color: 'var(--storefront-primary-text)' }}
+          >
             {formatInrWhole(session.price)}
           </span>
         )}
         <span
-          className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-transform hover:brightness-110 active:scale-95"
+          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold shadow-xs transition hover:brightness-110 active:scale-95"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
-          <svg className="h-4 w-4 fill-current" viewBox="0 0 20 20" aria-hidden="true">
+          {free ? 'Book' : 'Book now'}
+          <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true">
             <path
               clipRule="evenodd"
               d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
@@ -77,7 +101,8 @@ export function StorefrontSessionCard({
     }
   }
 
-  const classes = 'cursor-pointer rounded-2xl border p-4 shadow-sm transition-shadow hover:shadow-md'
+  const classes =
+    'block cursor-pointer rounded-2xl border p-4 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:p-5'
   const style = {
     backgroundColor: 'var(--storefront-card-bg)',
     borderColor: 'var(--storefront-card-border)',
