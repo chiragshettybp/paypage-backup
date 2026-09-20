@@ -2,6 +2,7 @@ import { RESERVED_USERNAMES } from './constants'
 import { ACCENT_COLOR_DEFAULT, STOREFRONT_LIMITS } from './constants'
 import type { StorefrontConfig } from './types'
 import { supabase } from './supabase'
+import { DEFAULT_STOREFRONT_THEME } from '../features/storefront/lib/storefront'
 
 export type UsernameCheck =
   | { valid: true; reason: null }
@@ -189,6 +190,9 @@ export function validateStorefrontConfig(input: Partial<StorefrontConfig>): Stor
       bannerText,
       showProducts: input.showProducts ?? true,
       showSessions: input.showSessions ?? true,
+      showTestimonials: input.showTestimonials ?? true,
+      components: [],
+      theme: { ...DEFAULT_STOREFRONT_THEME, accent: accentColor },
     },
   }
 }

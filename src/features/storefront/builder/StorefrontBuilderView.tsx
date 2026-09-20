@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, toast } from '@heroui/react'
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  EyeOff,
-  MailWarning,
-  Save,
-  Send,
-} from 'lucide-react'
+import { Check, Copy, ExternalLink, EyeOff, MailWarning, Save, Send } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { PageSkeleton } from '../../../components/ui/LoadingState'
 import { ErrorState } from '../../../components/ui/ErrorState'
@@ -17,16 +9,32 @@ import { StatusPill } from '../../../components/ui/StatusPill'
 import { useAuth } from '../../../hooks/useAuth'
 import { useMyProducts } from '../../products/hooks/useProductMutations'
 import { useMySessions } from '../../sessions/hooks/useSessionMutations'
-import { removePublicUrlObject, uploadPublicFile } from '../../../lib/api'
-import { STORAGE_BUCKETS } from '../../../lib/constants'
-import { errorMessage, validateStorefrontConfig } from '../../../lib/validators'
+import { errorMessage } from '../../../lib/validators'
 import { timeAgo } from '../../../lib/format'
-import type { StorefrontConfig } from '../../../lib/types'
+import type {
+  StorefrontComponent,
+  StorefrontComponentType,
+  StorefrontConfig,
+  StorefrontFaqItem,
+  StorefrontProduct,
+  StorefrontSession,
+} from '../../../lib/types'
 import { useMyStorefront } from '../hooks/useMyStorefront'
 import { useSaveStorefront } from '../hooks/useStorefrontMutations'
-import { DEFAULT_STOREFRONT_CONFIG, resolveStorefrontConfig } from '../lib/storefront'
-import { StorefrontForm } from './StorefrontForm'
-import { StorefrontLivePreview } from './StorefrontLivePreview'
+import { defaultComponents, resolveStorefrontConfig } from '../lib/storefront'
+import { useMyTestimonials } from '../components/StorefrontTestimonialsEditor'
+import { useMyFaqItems } from '../components/StorefrontFaqEditor'
+import { StorefrontBuilderPalette } from './StorefrontBuilderPalette'
+import { StorefrontBuilderPreview } from './StorefrontBuilderPreview'
+import { StorefrontBuilderSettings } from './StorefrontBuilderSettings'
+
+type ComponentKind = StorefrontComponent['kind']
+
+const LEGACY_FLAG_KIND = {
+  products: 'showProducts',
+  sessions: 'showSessions',
+  testimonials: 'showTestimonials',
+} as const
 
 export function StorefrontBuilderView() {
   const { user, profile, canPublish, emailVerified } = useAuth()
@@ -34,11 +42,12 @@ export function StorefrontBuilderView() {
   const save = useSaveStorefront()
   const productsQuery = useMyProducts()
   const sessionsQuery = useMySessions()
+  const testimonialsQuery = useMyTestimonials(profile?.id ?? null)
+  const faqQuery = useMyFaqItems(profile?.id ?? null)
 
-  const [draft, setDraft] = useState<StorefrontConfig>(DEFAULT_STOREFRONT_CONFIG)
-  const [backgroundFile, setBackgroundFile] = useState<File | null>(null)
+  const [draft, setDraft] = useState<StorefrontConfig>(() => resolveStorefrontConfig(null))
   const [initialized, setInitialized] = useState(false)
-  const [showErrors, setShowErrors] = useState(false)
+  const [selectedKind, setSelectedKind] = useState<ComponentKind | null>('profile')
   const [copied, setCopied] = useState(false)
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [confirmPublish, setConfirmPublish] = useState(false)
@@ -57,10 +66,10 @@ export function StorefrontBuilderView() {
   const isPublished = storefront.data?.is_published ?? false
   const username = profile?.username ?? null
 
-  const dirty = useMemo(() => {
-    if (backgroundFile) return true
-    return JSON.stringify(draft) !== JSON.stringify(savedConfig)
-  }, [draft, savedConfig, backgroundFile])
+  const dirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(savedConfig),
+    [draft, savedConfig],
+  )
 
   useEffect(() => {
     if (!dirty) return
@@ -72,59 +81,13 @@ export function StorefrontBuilderView() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
-  const validation = useMemo(() => validateStorefrontConfig(draft), [draft])
-  const accentError =
-    showErrors && !validation.valid
-      ? (validation.errors.find((message) => message.toLowerCase().includes('accent')) ?? null)
-      : null
-  const backgroundError =
-    showErrors && !validation.valid
-      ? (validation.errors.find((message) => message.toLowerCase().includes('background')) ?? null)
-      : null
-
-  function patch(next: Partial<StorefrontConfig>) {
-    setDraft((current) => ({ ...current, ...next }))
-  }
-
-  function handleBackgroundChange(next: { file: File | null; url: string | null }) {
-    setBackgroundFile(next.file)
-    patch({ backgroundUrl: next.url })
-  }
-
   async function handleSave(publish: boolean) {
-    setShowErrors(true)
-    if (!validation.valid) {
-      toast.danger('Please fix the highlighted fields before saving.')
-      return
-    }
     if (!user) return
-
-    let uploadedUrl: string | null = null
     try {
-      let backgroundUrl = draft.backgroundUrl
-      if (backgroundFile) {
-        uploadedUrl = await uploadPublicFile(STORAGE_BUCKETS.storefrontImages, user.id, backgroundFile)
-        backgroundUrl = uploadedUrl
-      }
-
-      const result = await save.mutateAsync({
-        config: { ...draft, backgroundUrl },
-        publish,
-      })
-
-      const previousUrl = savedConfig.backgroundUrl
-      if (previousUrl && previousUrl !== backgroundUrl) {
-        await removePublicUrlObject(STORAGE_BUCKETS.storefrontImages, previousUrl).catch(() => {})
-      }
-
+      const result = await save.mutateAsync({ config: { ...draft }, publish })
       setDraft(resolveStorefrontConfig(result.config))
-      setBackgroundFile(null)
-      setShowErrors(false)
       toast.success(publish ? (isPublished ? 'Changes published.' : 'Your PayPage is live.') : 'Saved as a draft.')
     } catch (error) {
-      if (uploadedUrl) {
-        await removePublicUrlObject(STORAGE_BUCKETS.storefrontImages, uploadedUrl).catch(() => {})
-      }
       toast.danger(errorMessage(error))
     }
   }
@@ -138,6 +101,66 @@ export function StorefrontBuilderView() {
     } catch {
       toast.danger('Could not copy the link. Please copy it manually.')
     }
+  }
+
+  function patchTheme(patch: Partial<StorefrontConfig['theme']>) {
+    setDraft((current) => ({ ...current, theme: { ...current.theme, ...patch } }))
+  }
+
+  function patchComponent(kind: ComponentKind, patch: Partial<StorefrontComponent>) {
+    setDraft((current) => ({
+      ...current,
+      components: current.components.map((component) =>
+        component.kind === kind ? ({ ...component, ...patch } as StorefrontComponent) : component,
+      ),
+    }))
+  }
+
+  function toggleComponent(kind: ComponentKind) {
+    setDraft((current) => {
+      const components = current.components.map((component) =>
+        component.kind === kind
+          ? ({ ...component, visible: component.visible === false } as StorefrontComponent)
+          : component,
+      )
+      const flag = LEGACY_FLAG_KIND[kind as keyof typeof LEGACY_FLAG_KIND]
+      const toggled = components.find((component) => component.kind === kind)
+      return flag && toggled
+        ? { ...current, [flag]: toggled.visible !== false, components }
+        : { ...current, components }
+    })
+  }
+
+  function moveComponent(kind: ComponentKind, dir: -1 | 1) {
+    setDraft((current) => {
+      const components = [...current.components]
+      const from = components.findIndex((c) => c.kind === kind)
+      const to = from + dir
+      if (from < 0 || to < 0 || to >= components.length) return current
+      ;[components[from], components[to]] = [components[to], components[from]]
+      return { ...current, components }
+    })
+  }
+
+  function removeComponent(kind: ComponentKind) {
+    setDraft((current) => ({
+      ...current,
+      components: current.components.filter((component) => component.kind !== kind),
+    }))
+  }
+
+  function addComponent(kind: StorefrontComponentType) {
+    setDraft((current) => {
+      if (current.components.some((component) => component.kind === kind)) return current
+      const base = defaultComponents().find((component) => component.kind === kind)
+      if (!base) return current
+      const flag = LEGACY_FLAG_KIND[kind as keyof typeof LEGACY_FLAG_KIND]
+      return {
+        ...current,
+        ...(flag ? { [flag]: true } : {}),
+        components: [...current.components, { ...base, visible: true }],
+      }
+    })
   }
 
   if (storefront.isLoading) return <PageSkeleton />
@@ -154,8 +177,41 @@ export function StorefrontBuilderView() {
 
   if (!profile) return <PageSkeleton />
 
-  const liveProducts = (productsQuery.data ?? []).filter((product) => product.status === 'published')
-  const liveSessions = (sessionsQuery.data ?? []).filter((session) => session.status === 'active')
+  const liveProducts: StorefrontProduct[] = (productsQuery.data ?? []).map((product) => ({
+    id: product.id,
+    creator_id: product.creator_id,
+    title: product.title,
+    description: product.description,
+    price: product.price,
+    thumbnail_url: product.thumbnail_url,
+    status: product.status,
+  }))
+  const liveSessions: StorefrontSession[] = (sessionsQuery.data ?? [])
+    .filter((session) => session.status === 'active')
+    .map((session) => ({
+      id: session.id,
+      creator_id: session.creator_id,
+      title: session.title,
+      description: session.description,
+      duration_minutes: session.duration_minutes,
+      price: session.price,
+      status: session.status,
+    }))
+  const previewTestimonials = testimonialsQuery.data ?? []
+  const previewFaq: StorefrontFaqItem[] = (faqQuery.data ?? [])
+    .filter((item) => item.is_published)
+    .map((item) => ({ id: item.id, question: item.question, answer: item.answer, position: item.position }))
+
+  const previewProfile = {
+    id: profile.id,
+    username: profile.username,
+    name: profile.name,
+    avatar_url: profile.avatar_url,
+    bio: profile.bio,
+    social_links: profile.social_links,
+    storefront_visible: profile.storefront_visible,
+  }
+
   const isBusy = save.isPending
 
   return (
@@ -211,82 +267,81 @@ export function StorefrontBuilderView() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
-          <StorefrontForm
-            values={draft}
-            onChange={patch}
-            backgroundFile={backgroundFile}
-            onBackgroundChange={handleBackgroundChange}
-            accentError={accentError}
-            backgroundError={backgroundError}
-            isDisabled={isBusy}
+      <div className="grid gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[240px_minmax(0,1fr)_360px]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface lg:h-full">
+          <StorefrontBuilderPalette
+            components={draft.components}
+            selectedKind={selectedKind}
+            onSelect={setSelectedKind}
+            onToggle={toggleComponent}
+            onMove={moveComponent}
+            onRemove={removeComponent}
+            onAdd={addComponent}
           />
-
-          <div className="flex flex-wrap items-center gap-2">
-            {isPublished ? (
-              <>
-                <Button isPending={isBusy} isDisabled={!dirty || isBusy} onPress={() => handleSave(true)}>
-                  <Save className="size-4" aria-hidden="true" />
-                  Save changes
-                </Button>
-                <Button
-                  variant="danger"
-                  isDisabled={isBusy}
-                  onPress={() => setConfirmUnpublish(true)}
-                >
-                  <EyeOff className="size-4" aria-hidden="true" />
-                  Unpublish
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  isPending={isBusy}
-                  isDisabled={!canPublish || isBusy}
-                  onPress={() => setConfirmPublish(true)}
-                >
-                  <Send className="size-4" aria-hidden="true" />
-                  Publish
-                </Button>
-                <Button
-                  variant="tertiary"
-                  isDisabled={!dirty || isBusy}
-                  onPress={() => handleSave(false)}
-                >
-                  <Save className="size-4" aria-hidden="true" />
-                  Save draft
-                </Button>
-              </>
-            )}
-
-            {dirty ? (
-              <span className="text-xs font-medium text-warning" role="status">
-                Unsaved changes
-              </span>
-            ) : isPublished && storefront.data?.published_at ? (
-              <span className="text-xs text-muted">
-                Published {timeAgo(storefront.data.published_at)}
-              </span>
-            ) : null}
-          </div>
         </div>
 
-        <div className="lg:sticky lg:top-6 lg:self-start">
-          <StorefrontLivePreview
-            profile={profile}
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <StorefrontBuilderPreview
+            profile={previewProfile}
             config={draft}
             products={liveProducts}
             sessions={liveSessions}
+            testimonials={previewTestimonials}
+            faq={previewFaq}
           />
         </div>
+
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface lg:h-full">
+          <StorefrontBuilderSettings
+            theme={draft.theme}
+            onPatchTheme={patchTheme}
+            components={draft.components}
+            selectedKind={selectedKind}
+            onPatchComponent={patchComponent}
+            creatorId={profile.id}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {isPublished ? (
+          <>
+            <Button isPending={isBusy} isDisabled={!dirty || isBusy} onPress={() => handleSave(true)}>
+              <Save className="size-4" aria-hidden="true" />
+              Save changes
+            </Button>
+            <Button variant="danger" isDisabled={isBusy} onPress={() => setConfirmUnpublish(true)}>
+              <EyeOff className="size-4" aria-hidden="true" />
+              Unpublish
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button isPending={isBusy} isDisabled={!canPublish || isBusy} onPress={() => setConfirmPublish(true)}>
+              <Send className="size-4" aria-hidden="true" />
+              Publish
+            </Button>
+            <Button variant="tertiary" isDisabled={!dirty || isBusy} onPress={() => handleSave(false)}>
+              <Save className="size-4" aria-hidden="true" />
+              Save draft
+            </Button>
+          </>
+        )}
+
+        {dirty ? (
+          <span className="text-xs font-medium text-warning" role="status">
+            Unsaved changes
+          </span>
+        ) : isPublished && storefront.data?.published_at ? (
+          <span className="text-xs text-muted">Published {timeAgo(storefront.data.published_at)}</span>
+        ) : null}
       </div>
 
       <ConfirmDialog
         isOpen={confirmPublish}
         onOpenChange={setConfirmPublish}
         title="Publish your storefront?"
-        description="Your hero, colours and sections will go live on your public PayPage."
+        description="Your theme, sections and content will go live on your public PayPage."
         confirmLabel="Publish"
         isPending={isBusy}
         onConfirm={() => {

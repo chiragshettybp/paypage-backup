@@ -3,11 +3,10 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { APP_NAME } from '../../../lib/constants'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import { StorefrontBanner, StorefrontHero } from '../components/StorefrontHero'
-import { StorefrontCatalog } from '../components/StorefrontCatalog'
+import { StorefrontRenderer } from '../components/StorefrontRenderer'
 import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
-import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
+import { StorefrontTheme } from '../components/StorefrontTheme'
 import { useStorefront } from '../hooks/useStorefront'
 import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 
@@ -37,7 +36,7 @@ export function StorefrontPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
         <ErrorState
-          title="We couldn’t load this PayPage"
+          title="We couldn't load this PayPage"
           description="Something went wrong on our end. Please try again."
           onRetry={() => void query.refetch()}
         />
@@ -53,17 +52,7 @@ export function StorefrontPage() {
 
   return (
     <StorefrontTheme accentColor={config.accentColor}>
-      <StorefrontBanner text={config.bannerText} />
-      <StorefrontHero profile={data.profile} config={config} />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <StorefrontCatalog
-          username={username}
-          config={config}
-          products={data.products}
-          sessions={data.sessions}
-          showEmptyStates
-        />
-      </div>
+      <StorefrontRenderer data={data} config={config} />
     </StorefrontTheme>
   )
 }

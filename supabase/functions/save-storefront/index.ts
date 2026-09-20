@@ -23,10 +23,68 @@ const STOREFRONT_LIMITS = {
   heroTitle: 60,
   tagline: 140,
   bannerText: 120,
+  fontFamily: 80,
+  badgeLabel: 40,
+  badgeIcon: 24,
+  cardTitle: 80,
+  cardDescription: 280,
+  cardLinkLabel: 60,
+  cardLinkUrl: 300,
+  textContent: 1400,
+  buttonLabel: 80,
+  buttonUrl: 300,
 } as const
 
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 const DEFAULT_ACCENT = '#7c3aed'
+
+const COMPONENT_KINDS = new Set([
+  'profile',
+  'stats',
+  'badges',
+  'testimonials',
+  'categories',
+  'products',
+  'sessions',
+  'custom_card',
+  'text',
+  'button',
+  'testimonial_cta',
+  'faq',
+  'footer',
+])
+
+const THEME_FALLBACK: Record<string, string> = {
+  headerBackground: '#145932',
+  headerText: '#ffffff',
+  pageBackground: '#f4efe6',
+  primaryText: '#161616',
+  secondaryText: '#6b7280',
+  accent: '#f5a623',
+  buttonBackground: '#161616',
+  buttonText: '#ffffff',
+  cardBackground: '#ffffff',
+  cardBorder: '#f3f4f6',
+  badgeBackground: '#eef2ff',
+  badgeText: '#434ce8',
+  tabActiveBackground: '#161616',
+  tabActiveText: '#ffffff',
+  tabInactiveBackground: '#ece6d9',
+  tabInactiveText: '#161616',
+  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+}
+
+const COLOR_THEME_KEYS = Object.keys(THEME_FALLBACK).filter((key) => key !== 'fontFamily')
+
+interface StoredComponent {
+  kind: string
+  visible: boolean
+  [key: string]: unknown
+}
+
+interface StoredTheme {
+  [key: string]: string
+}
 
 interface StorefrontConfig {
   heroTitle: string
@@ -36,6 +94,9 @@ interface StorefrontConfig {
   bannerText: string
   showProducts: boolean
   showSessions: boolean
+  showTestimonials: boolean
+  components: StoredComponent[]
+  theme: StoredTheme
 }
 
 function json(body: unknown, status: number): Response {
@@ -76,6 +137,149 @@ function isOwnStorefrontImage(url: string, ownerId: string): boolean {
   }
 }
 
+function hexColor(v: unknown, key: string, errors: string[]): string {
+  if (typeof v !== 'string' || !v.trim()) {
+    if (v !== undefined) errors.push(`${key} must be a hex color like #5b6ee1`)
+    return THEME_FALLBACK[key] ?? ''
+  }
+  const cleaned = v.trim().slice(0, 7)
+  if (!ACCENT_COLOR_RE.test(cleaned)) {
+    errors.push(`${key} must be a hex color like #5b6ee1`)
+    return THEME_FALLBACK[key] ?? ''
+  }
+  return cleaned
+}
+
+function normalizeTheme(input: unknown): { theme: StoredTheme; errors: string[] } {
+  if (input === undefined || input === null) {
+    return { theme: { ...THEME_FALLBACK }, errors: [] }
+  }
+  if (!isRecord(input)) return { theme: { ...THEME_FALLBACK }, errors: ['theme must be an object'] }
+
+  const errors: string[] = []
+  const theme: StoredTheme = { ...THEME_FALLBACK }
+
+  for (const key of COLOR_THEME_KEYS) theme[key] = hexColor(input[key], key, errors)
+
+  if (input.fontFamily !== undefined && input.fontFamily !== null) {
+    if (typeof input.fontFamily !== 'string') {
+      errors.push('theme.fontFamily must be a string')
+    } else {
+      theme.fontFamily = input.fontFamily.trim().slice(0, STOREFRONT_LIMITS.fontFamily) || THEME_FALLBACK.fontFamily
+    }
+  }
+
+  const contentType = input.contentType
+  if (contentType !== undefined && contentType !== null && contentType !== 'products' && contentType !== 'grid') {
+    errors.push('theme.contentType must be "products" or "grid"')
+  }
+
+  return { theme, errors }
+}
+
+function cleanStringValue(v: unknown, key: string, max: number, errors: string[]): string | null {
+  if (typeof v !== 'string') {
+    if (v !== undefined && v !== null) errors.push(`${key} must be a string`)
+    return null
+  }
+  const cleaned = v.trim().slice(0, max)
+  if (!cleaned) return null
+  return cleaned
+}
+
+function normalizeComponent(entry: unknown, errors: string[], index: number): StoredComponent | null {
+  if (!isRecord(entry)) {
+    errors.push(`components[${index}] must be an object`)
+    return null
+  }
+  const kind = typeof entry.kind === 'string' ? entry.kind : ''
+  if (!COMPONENT_KINDS.has(kind)) {
+    errors.push(`components[${index}] has invalid kind`)
+    return null
+  }
+  const visible = typeof entry.visible === 'boolean' ? entry.visible : true
+
+  const component: StoredComponent = { kind, visible }
+
+  if (kind === 'badges') {
+    const badges: Array<{ label: string; icon: string; kind: string }> = []
+    if (Array.isArray(entry.badges)) {
+      for (const raw of entry.badges) {
+        if (!isRecord(raw)) continue
+        const label = cleanStringValue(raw.label, 'badge label', STOREFRONT_LIMITS.badgeLabel, errors) ?? ''
+        if (!label) continue
+        const icon = cleanStringValue(raw.icon, 'badge icon', STOREFRONT_LIMITS.badgeIcon, errors) ?? 'sparkle'
+        const badgeKind = raw.kind === 'outline' || raw.kind === 'gold' || raw.kind === 'accent' ? raw.kind : 'accent'
+        badges.push({ label, icon, kind: badgeKind })
+        if (badges.length >= 8) break
+      }
+    }
+    component.badges = badges
+  } else if (kind === 'custom_card') {
+    if (isRecord(entry.card)) {
+      const card: Record<string, unknown> = {}
+      const title = cleanStringValue(entry.card.title, 'card title', STOREFRONT_LIMITS.cardTitle, errors)
+      const description = cleanStringValue(entry.card.description, 'card description', STOREFRONT_LIMITS.cardDescription, errors)
+      if (title) card.title = title
+      else card.title = ''
+      card.description = description ?? ''
+      const icon = cleanStringValue(entry.card.icon, 'card icon', STOREFRONT_LIMITS.badgeIcon, errors)
+      card.icon = icon ?? 'sparkle'
+      const linkLabel = cleanStringValue(entry.card.linkLabel, 'card link label', STOREFRONT_LIMITS.cardLinkLabel, errors)
+      card.linkLabel = linkLabel ?? null
+      const linkUrl = cleanStringValue(entry.card.linkUrl, 'card link url', STOREFRONT_LIMITS.cardLinkUrl, errors)
+      card.linkUrl = linkUrl ?? null
+      component.card = card
+    } else {
+      component.card = { title: '', description: '', icon: 'sparkle', linkLabel: null, linkUrl: null }
+    }
+  } else if (kind === 'text') {
+    if (isRecord(entry.text)) {
+      const content = cleanStringValue(entry.text.content, 'text content', STOREFRONT_LIMITS.textContent, errors) ?? ''
+      const align = entry.text.align === 'center' || entry.text.align === 'right' ? entry.text.align : 'left'
+      component.text = { content, align }
+    } else {
+      component.text = { content: '', align: 'left' }
+    }
+  } else if (kind === 'button') {
+    if (isRecord(entry.button)) {
+      const label = cleanStringValue(entry.button.label, 'button label', STOREFRONT_LIMITS.buttonLabel, errors) ?? ''
+      const url = cleanStringValue(entry.button.url, 'button url', STOREFRONT_LIMITS.buttonUrl, errors) ?? ''
+      component.button = { label, url }
+    } else {
+      component.button = { label: '', url: '' }
+    }
+  } else if (kind === 'testimonial_cta') {
+    if (isRecord(entry.cta)) {
+      const content = cleanStringValue(entry.cta.content, 'cta content', STOREFRONT_LIMITS.textContent, errors) ?? ''
+      const align = entry.cta.align === 'left' || entry.cta.align === 'right' ? entry.cta.align : 'center'
+      component.cta = { content, align }
+    } else {
+      component.cta = { content: '', align: 'center' }
+    }
+  }
+
+  return component
+}
+
+function normalizeComponents(input: unknown, errors: string[]): StoredComponent[] {
+  if (input === undefined || input === null) return []
+  if (!Array.isArray(input)) {
+    errors.push('components must be an array')
+    return []
+  }
+  const seen = new Set<string>()
+  const components: StoredComponent[] = []
+  for (let index = 0; index < input.length && components.length < 40; index += 1) {
+    const component = normalizeComponent(input[index], errors, index)
+    if (!component) continue
+    if (seen.has(component.kind)) continue
+    seen.add(component.kind)
+    components.push(component)
+  }
+  return components
+}
+
 function normalizeAndValidate(
   input: unknown,
   ownerId: string,
@@ -94,6 +298,7 @@ function normalizeAndValidate(
   if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('accentColor must be a hex color like #7c3aed')
   const showProducts = boolFrom(input.showProducts, 'showProducts', errors)
   const showSessions = boolFrom(input.showSessions, 'showSessions', errors)
+  const showTestimonials = boolFrom(input.showTestimonials, 'showTestimonials', errors)
 
   let backgroundUrl: string | null = null
   if (typeof input.backgroundUrl === 'string' && input.backgroundUrl.trim()) {
@@ -107,11 +312,26 @@ function normalizeAndValidate(
     errors.push('backgroundUrl must be a string or null')
   }
 
+  const { theme, errors: themeErrors } = normalizeTheme(input.theme)
+  errors.push(...themeErrors)
+  const components = normalizeComponents(input.components, errors)
+
   if (errors.length > 0) return { ok: false, errors }
 
   return {
     ok: true,
-    config: { heroTitle, tagline, accentColor, backgroundUrl, bannerText, showProducts, showSessions },
+    config: {
+      heroTitle,
+      tagline,
+      accentColor,
+      backgroundUrl,
+      bannerText,
+      showProducts,
+      showSessions,
+      showTestimonials,
+      components,
+      theme,
+    },
   }
 }
 

@@ -1,224 +1,185 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Quote, Star } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../../lib/utils'
-import { fetchPublishedTestimonialsByCreator } from '../../../lib/api'
-import type { BlurredComponentToken, StorefrontTestimonial } from '../../../lib/types'
-import { StorefrontSection } from './StorefrontSection'
+import { dayMonthLabel } from '../lib/storefront'
+import type { StorefrontTestimonial, StorefrontTheme } from '../../../lib/types'
 
 interface TestimonialsCarouselProps {
-  creatorId: string
-  username: string
-  heading?: string
-  hostTheme: BlurredComponentToken
+  items: StorefrontTestimonial[]
+  theme: StorefrontTheme
 }
 
-const VISIBLE_SLIDES = 6
-
-export function TestimonialsCarousel({
-  creatorId,
-  username,
-  heading = 'What students and buyers say · ',
-  hostTheme,
-}: TestimonialsCarouselProps) {
-  const [items, setItems] = useState<StorefrontTestimonial[]>([])
+export function TestimonialsCarousel({ items, theme }: TestimonialsCarouselProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [showAll, setShowAll] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const trackRef = useRef<HTMLUListElement>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(false)
-    fetchPublishedTestimonialsByCreator(creatorId)
-      .then((rows) => {
-        if (cancelled) return
-        setItems(rows)
-        setLoading(false)
-      })
-      .catch(() => {
-        if (can F_()) return
-        setError(true)
-        setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [creatorId])
+  const step = (dir: 1 | -1) => {
+    const track = trackRef.current
+    if (!track) return
+    const card = track.querySelector('li')
+    const width = (card?.getBoundingClientRect().width ?? 280) + 12
+    track.scrollBy({ left: width * dir, behavior: 'smooth' })
+  }
 
-  const pinned = useMemo(() => items.filter((t) => t.is_pinned), [items])
-  const unpinned = useMemo(() => items.filter((t) => !t.is_pinned), [items])
-  const showMore =
-    !showAll && (pinned.length + unpinned.length) > VISIBLE_SLIDES
+  const toggleExpand = (id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
-  if (loading) {
+  if (showAll) {
     return (
-      <StorefrontSection id="testimonials" heading={heading + `@${username}`}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-          {Array.from({ length: VISIBLE_SLIDES }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse rounded-2xl border border-border bg-surface p-5"
-              aria-hidden="true"
-            >
-              <div className="h-4 w-24 rounded bg-muted" />
-              <div className="mt-3 h-3 w-full rounded bg-muted" />
-              <div className="mt-2 h-3 w-4/5 rounded bg-muted" />
-            </div>
+      <section data-purpose="testimonials-section">
+        <ul className="grid gap-3 md:grid-cols-2">
+          {items.map((t) => (
+            <TestimonialCard
+              key={t.id}
+              item={t}
+              theme={theme}
+              first
+              expanded={expanded.has(t.id)}
+              onToggle={() => toggleExpand(t.id)}
+            />
           ))}
-        </div>
-      </StorefrontSection>
-    )
-  }
-
-  if (error) {
-    return (
-      <StorefrontSection id="testimonials" heading={heading + `@${username}`}>
-        <p className="text-sm text-muted">
-          Testimonials could not be loaded right now. Please refresh.
-        </p>
-      </StorefrontSection>
-    )
-  }
-
-  if (items.length === 0) {
-    return (
-      <StorefrontSection id="testimonials" heading={heading + `@${username}`}>
-        <p className="text-sm text-muted">
-          No testimonials yet — this creator hasn’t shared customer stories.
-        </p>
-      </StorefrontSection>
-    )
-  }
-
-  const visible = showAll ? [...pinned, ...unpinned] : [...pinned, ...unpinned].slice(0, VISIBLE_SLIDES)
-
-  return (
-    <StorefrontSection id="testimonials" heading={heading + `@${username}`}>
-      <ul id={`testimonials-${username}`} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((t) => (
-          <TestimonialCard
-            key={t.id}
-            item={t}
-            expanded={expanded.has(t.id)}
-            hostTheme={hostTheme}
-            onToggle={() =>
-              setExpanded((prev) => {
-                const next = new Set(prev)
-                if (next.has(t.id)) next.delete(t.id)
-                else next.add(t.id)
-                return next
-              })
-            }
-          />
-        ))}
-      </ul>
-
-      {showMore ? (
-        <div className="mt-8 flex justify-center">
+        </ul>
+        <div className="mt-3 flex items-center justify-between px-0.5">
           <button
             type="button"
-            onClick={() => setShowAll(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent"
+            onClick={() => setShowAll(false)}
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-gray-900 bg-white px-4 text-xs font-semibold text-gray-900 shadow-xs transition-all hover:bg-gray-900 hover:text-white"
           >
-            Show all {pinned.length + unpinned.length}
+            Show carousel
           </button>
         </div>
-      ) : null}
-    </StorefrontSection>
-  )
-}
+      </section>
+    )
+  }
 
-function clamps(text: string, max: number): string {
-  return text.length <= max ? text : text.slice(0, max).trimEnd() + '…'
+  return (
+    <section data-purpose="testimonials-section">
+      <div className="relative overflow-hidden">
+        <ul ref={trackRef} className="mt-2 flex space-x-3 overflow-x-hidden pb-1">
+          {items.map((t, i) => (
+            <TestimonialCard
+              key={t.id}
+              item={t}
+              theme={theme}
+              first={i === 0}
+              expanded={expanded.has(t.id)}
+              onToggle={() => toggleExpand(t.id)}
+            />
+          ))}
+        </ul>
+      </div>
+      <div className="mt-3 flex items-center justify-between px-0.5">
+        <div className="flex space-x-2">
+          <button
+            type="button"
+            aria-label="Previous testimonial"
+            onClick={() => step(-1)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200/80 bg-white text-gray-700 shadow-xs transition-all hover:bg-gray-50 active:scale-95"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next testimonial"
+            onClick={() => step(1)}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-white shadow-xs transition-all hover:bg-gray-800 active:scale-95"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-gray-900 bg-white px-4 text-xs font-semibold text-gray-900 shadow-xs transition-all hover:bg-gray-900 hover:text-white active:scale-95"
+        >
+          <span>Show all {items.length}</span>
+          <ChevronRight className="ml-1.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  )
 }
 
 interface TestimonialCardProps {
   item: StorefrontTestimonial
+  theme: StorefrontTheme
+  first?: boolean
   expanded: boolean
-  hostTheme: BlurredComponentToken
   onToggle: () => void
 }
 
-function TestimonialCard({ item, expanded, hostTheme, onToggle }: TestimonialCardProps) {
-  const { is_pinned: pinned, customer_name: name, customer_designation: designation } = item
-  const LONG = 180
-  const truncatable = item.content.length > LONG
-  const body = expanded ? item.content : clamps(item.content, LONG)
+function TestimonialCard({ item, theme, first, expanded, onToggle }: TestimonialCardProps) {
+  const long = item.content.length > 150
+  const bodyClamped = expanded || !long
 
   return (
-    <li
-      className={cn(
-        'flex flex-col gap-3 rounded-2xl border bg-surface p-5',
-        pinned ? 'border-primary/40 shadow-sm' : 'border-border',
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        {item.rating ? (
-          <div className="flex items-center gap-1" aria-label={`${item.rating} out of 5`}>
-            <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden="true" />
-            <span className="text-sm font-semibold">{item.rating.toFixed(1)}</span>
-          </div>
-        ) : (
-          <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Quote className="size-3.5" aria-hidden="true" />
-          </span>
-        )}
-        {pinned ? (
-          <span
-            className="rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
-            style={{
-              backgroundColor: hostTheme.badgeBackground,
-              color: hostTheme.badgeText,
-            }}
-          >
-            PINNED
-          </span>
-        ) : null}
-      </div>
-
-      <p
-        className={cn(
-          'text-sm leading-relaxed text-foreground',
-          expanded ? '' : 'line-clamp-*-none',
-        )}
+    <li className={cn('flex-shrink-0', first ? 'w-[85%]' : 'w-[75%]')}>
+      <article
+        className="relative flex min-h-[175px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+        style={{ backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }}
       >
-        {body}
-        {!expanded && truncatable ? (
-          <>
-            {' '}
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <span
+              className="select-none font-serif text-2xl font-bold leading-none"
+              style={{ color: theme.badgeText }}
+            >
+              &ldquo;
+            </span>
+            {item.is_pinned ? (
+              <span
+                className="inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  backgroundColor: theme.badgeBackground,
+                  borderColor: theme.badgeText,
+                  color: theme.badgeText,
+                }}
+              >
+                Pinned
+              </span>
+            ) : (
+              <span className="whitespace-nowrap text-[10px] font-semibold" style={{ color: theme.secondaryText }}>
+                {dayMonthLabel(item.created_at)}
+              </span>
+            )}
+          </div>
+          <p
+            className={cn('text-[12.5px] font-medium leading-relaxed', bodyClamped ? '' : 'line-clamp-3')}
+            style={{ color: theme.primaryText }}
+          >
+            {item.content}
+          </p>
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t pt-3" style={{ borderColor: theme.cardBorder }}>
+          <div>
+            <p className="text-xs font-bold leading-none" style={{ color: theme.primaryText }}>
+              {item.customer_name}
+            </p>
+            {item.customer_designation ? (
+              <span className="mt-1 block text-[10px]" style={{ color: theme.secondaryText }}>
+                {item.customer_designation}
+              </span>
+            ) : null}
+          </div>
+          {long ? (
             <button
               type="button"
               onClick={onToggle}
-              className="whitespace-nowrap font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              className="cursor-pointer text-[11px] font-semibold hover:underline"
+              style={{ color: theme.badgeText }}
             >
-              read more
+              {expanded ? 'Show less' : 'Read more'}
             </button>
-          </>
-        ) : null}
-      </p>
-
-      <div className="mt-auto flex items-center gap-2.5">
-        <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-          style={{ backgroundColor: hostTheme.badgeBackground, color: hostTheme.badgeText }}
-        >
-          {nameTrimmed(name)}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-          {designation ? (
-            <p className="truncate text-xs text-muted">{designation}</p>
           ) : null}
         </div>
-      </div>
+      </article>
     </li>
   )
-}
-
-function nameTrimmed(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 0) return '—'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }

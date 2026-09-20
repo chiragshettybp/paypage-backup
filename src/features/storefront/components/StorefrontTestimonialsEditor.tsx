@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { Button, Checkbox, Textarea, Input } from '@heroui/react'
+import { Button, Checkbox } from '@heroui/react'
 import { ChevronDown, ChevronUp, GripVertical, Pin, Plus, Save, Star, Trash2 } from 'lucide-react'
 import { cn } from '../../../lib/utils'
+import { FormField } from '../../../components/ui/FormField'
+import { TextareaField } from '../../../components/ui/TextareaField'
 import {
   createTestimonial,
   deleteTestimonial,
@@ -10,7 +12,7 @@ import {
   reorderTestimonials,
   updateTestimonial,
 } from '../../../lib/api'
-import type { Testimonial, StorefrontTestimonial } from '../../../lib/types'
+import type { Testimonial } from '../../../lib/types'
 
 const ROWS_KEY = (creatorId: string) => ['my-testimonials', creatorId] as const
 
@@ -21,8 +23,8 @@ function requireCreatorId(creatorId: string | null): string {
 
 export function useMyTestimonials(
   creatorId: string | null,
-): UseQueryResult<StorefrontTestimonial[], Error> {
-  return useQuery<StorefrontTestimonial[]>({
+): UseQueryResult<Testimonial[], Error> {
+  return useQuery<Testimonial[]>({
     queryKey: ROWS_KEY(creatorId ?? ''),
     queryFn: () => fetchMyTestimonials(requireCreatorId(creatorId)),
     enabled: Boolean(creatorId),
@@ -61,7 +63,7 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
 
   const pin = useMutation({
     mutationKey: ['pin-testimonial'],
-    mutationFn: async (row: StorefrontTestimonial) =>
+    mutationFn: async (row: Testimonial) =>
       updateTestimonial(row.id, { is_pinned: !row.is_pinned }),
     onSuccess: invalidate,
   })
@@ -108,7 +110,8 @@ export function TestimonialsEditor({ creatorId }: TestimonialsEditorProps) {
             Pinned stories show first, then the rest follow the carousel order.
           </p>
         </div>
-        <Button size="sm" startContent={<Plus className="size-4" />} onPress={() => setShowAdd((v) => !v)}>
+        <Button size="sm" onPress={() => setShowAdd((v) => !v)}>
+          <Plus className="size-4" aria-hidden="true" />
           Add testimonial
         </Button>
       </div>
@@ -236,37 +239,47 @@ export function AddTestimonialForm({ onSubmit, creating }: AddTestimonialFormPro
         })
       }}
     >
-      <Input
+      <FormField
         label="Customer name"
         placeholder="e.g. Priya S."
         value={customerName}
-        onValueChange={setCustomerName}
-        isRequired
+        onChange={setCustomerName}
+        required
       />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input
+        <FormField
           label="Rating (0–5)"
           placeholder="Optional"
-          type="number"
-          min={0}
-          max={5}
+          inputMode="numeric"
           value={rating}
-          onValueChange={setRating}
+          onChange={setRating}
         />
-        <Checkbox isSelected={isPinned} onValueChange={(v) => setIsPinned(Boolean(v))} className="pt-6">
-          Pin to top
-        </Checkbox>
+        <div className="flex items-center pt-6">
+          <Checkbox isSelected={isPinned} onChange={setIsPinned}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="text-sm">Pin to top</span>
+            </Checkbox.Content>
+          </Checkbox>
+        </div>
       </div>
-      <Textarea
+      <TextareaField
         label="The story"
         placeholder="“We got our first sale within a week — thanks for making it so easy.”"
         value={content}
-        onValueChange={setContent}
-        minRows={3}
-        isRequired
+        onChange={setContent}
+        rows={3}
+        required
       />
       <div className="flex justify-end gap-2">
-        <Button type="submit" size="sm" startContent={<Save className="size-4" />} isDisabled={!canSave} isLoading={creating}>
+        <Button
+          type="submit"
+          size="sm"
+          isDisabled={!canSave || creating}
+        >
+          <Save className="size-4" aria-hidden="true" />
           Save testimonial
         </Button>
       </div>

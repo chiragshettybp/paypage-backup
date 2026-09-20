@@ -1,0 +1,132 @@
+import { useMemo, useState } from 'react'
+import type { PublicStorefront, StorefrontCategoryValue, StorefrontConfig } from '../../../lib/types'
+import { resolveStorefrontConfig } from '../lib/storefront'
+import { StorefrontProfileHeader } from './StorefrontProfileHeader'
+import { TestimonialsCarousel } from './TestimonialsCarousel'
+import { StorefrontCategoryTabs } from './StorefrontCategoryTabs'
+import { StorefrontProductsSection } from './StorefrontProductsSection'
+import { StorefrontSessionsSection } from './StorefrontSessionsSection'
+import { StorefrontCustomCard } from './StorefrontCustomCard'
+import { StorefrontTextBlock, StorefrontButtonBlock, StorefrontTestimonialCta } from './StorefrontTextBlock'
+import { StorefrontFaqAccordion } from './StorefrontFaqAccordion'
+import { StorefrontFooter } from './StorefrontFooter'
+
+interface StorefrontRendererProps {
+  data: PublicStorefront
+  config?: StorefrontConfig
+  interactive?: boolean
+}
+
+export function StorefrontRenderer({ data, config, interactive = true }: StorefrontRendererProps) {
+  const resolved = useMemo(() => resolveStorefrontConfig(config ?? data.config), [config, data.config])
+  const { profile, products, sessions, testimonials } = data
+  const theme = resolved.theme
+  const username = profile.username ?? profile.id
+  const [activeCategory, setActiveCategory] = useState<StorefrontCategoryValue>('all')
+
+  const badgeItems = useMemo(() => {
+    const badges = resolved.components.find((c) => c.kind === 'badges')
+    return badges?.kind === 'badges' ? badges.badges : []
+  }, [resolved.components])
+
+  const visible = (kind: string): boolean => {
+    const component = resolved.components.find((c) => c.kind === kind)
+    return component?.visible !== false
+  }
+
+  const { showProfile, showStats, showBadges, showHeader } = useMemo(() => {
+    const showProfile = visible('profile')
+    const showStats = visible('stats')
+    const showBadges = visible('badges')
+    return { showProfile, showStats, showBadges, showHeader: showProfile || showStats || showBadges }
+  }, [resolved.components])
+
+  const showProducts = visible('products')
+  const showSessions = visible('sessions')
+
+  const categoryFromData = resolved.components.find((c) => c.kind === 'categories')?.visible !== false
+  const hasProducts = products.length > 0
+  const hasSessions = sessions.length > 0
+
+  const body = (
+    <main className="flex-1 space-y-4 px-3.5 pb-12 pt-4">
+      {visible('testimonials') && testimonials.length > 0 ? <TestimonialsCarousel items={testimonials} theme={theme} /> : null}
+
+      {categoryFromData && (hasProducts || hasSessions) ? (
+        <StorefrontCategoryTabs
+          value={activeCategory}
+          theme={theme}
+          hasProducts={hasProducts}
+          hasSessions={hasSessions}
+          onChange={setActiveCategory}
+          interactive={interactive}
+        />
+      ) : null}
+
+      <StorefrontProductsSection
+        username={username}
+        products={products}
+        theme={theme}
+        interactive={interactive}
+        hidden={!showProducts || activeCategory === 'sessions'}
+      />
+      <StorefrontSessionsSection
+        username={username}
+        sessions={sessions}
+        theme={theme}
+        rating={data.stats.rating_avg}
+        interactive={interactive}
+        hidden={!showSessions || activeCategory === 'products'}
+      />
+
+      {resolved.components.map((component) => {
+        if (component.kind === 'profile' || component.kind === 'stats' || component.kind === 'badges') return null
+        if (component.kind === 'testimonials' || component.kind === 'categories') return null
+        if (component.kind === 'products' || component.kind === 'sessions') return null
+        if (!component.visible) return null
+        switch (component.kind) {
+          case 'custom_card':
+            if (!component.card.title && !component.card.description) return null
+            return <StorefrontCustomCard key={component.kind} card={component.card} theme={theme} />
+          case 'text':
+            if (!component.text.content) return null
+            return <StorefrontTextBlock key={component.kind} text={component.text} theme={theme} />
+          case 'button':
+            if (!component.button.label) return null
+            return <StorefrontButtonBlock key={component.kind} button={component.button} theme={theme} />
+          case 'testimonial_cta':
+            if (!component.cta.content) return null
+            return <StorefrontTestimonialCta key={component.kind} cta={component.cta} theme={theme} />
+          case 'faq':
+            if (data.faq.length === 0) return null
+            return <StorefrontFaqAccordion key={component.kind} items={data.faq} theme={theme} />
+          default:
+            return null
+        }
+      })}
+
+      {visible('footer') ? <StorefrontFooter theme={theme} /> : null}
+    </main>
+  )
+
+  return (
+    <div
+      className="flex min-h-screen w-full flex-col overflow-x-hidden"
+      style={{ backgroundColor: theme.pageBackground, fontFamily: theme.fontFamily, color: theme.primaryText }}
+    >
+      {showHeader ? (
+        <StorefrontProfileHeader
+          profile={profile}
+          stats={data.stats}
+          badges={badgeItems}
+          theme={theme}
+          interactive={interactive}
+          showProfile={showProfile}
+          showStats={showStats}
+          showBadges={showBadges}
+        />
+      ) : null}
+      {body}
+    </div>
+  )
+}

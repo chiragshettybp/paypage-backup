@@ -8,6 +8,7 @@ import type {
   DeliveryInfo,
   EnrichedBooking,
   EnrichedOrder,
+  FaqItem,
   LedgerEntry,
   Order,
   Paged,
@@ -19,9 +20,13 @@ import type {
   Session,
   SessionSlot,
   StorefrontConfig,
+  StorefrontFaqItem,
   StorefrontProduct,
   StorefrontProfile,
   StorefrontSession,
+  StorefrontStats,
+  StorefrontTestimonial,
+  Testimonial,
   TransactionRow,
   VerifiedPayment,
   Withdrawal,
@@ -102,12 +107,46 @@ export async function fetchActiveSessionsByCreator(
 export async function fetchStorefront(username: string): Promise<PublicStorefront | null> {
   const profile = await fetchStorefrontProfile(username)
   if (!profile) return null
-  const [config, products, sessions] = await Promise.all([
+  const [config, products, sessions, testimonials, faq, stats] = await Promise.all([
     fetchPublishedStorefrontConfig(profile.id),
     fetchPublishedProductsByCreator(profile.id),
     fetchActiveSessionsByCreator(profile.id),
+    fetchPublishedTestimonialsByCreator(profile.id),
+    fetchPublishedFaqByCreator(profile.id),
+    fetchStorefrontStats(profile.id),
   ])
-  return { profile, config, products, sessions }
+  return {
+    profile,
+    config,
+    products,
+    sessions,
+    testimonials,
+    faq,
+    stats: stats ?? deriveStorefrontStats(testimonials, null),
+  }
+}
+
+/** Bookings count comes from a security-definer aggregate RPC (no anon RLS on bookings/orders). */
+export async function fetchStorefrontStats(creatorId: string): Promise<StorefrontStats | null> {
+  const { data, error } = await supabase.rpc('storefront_stats', { p_creator_id: creatorId })
+  if (error) return null
+  const result = data as StorefrontStats | null
+  if (result && result.testimonials_count > 0) return result
+  return null
+}
+
+export function deriveStorefrontStats(
+  testimonials: StorefrontTestimonial[],
+  bookingsCount: number | null,
+): StorefrontStats {
+  const rated = testimonials.filter((t) => t.rating != null)
+  const sum = rated.reduce((acc, t) => acc + (t.rating ?? 0), 0)
+  return {
+    rating_avg: rated.length > 0 ? Math.round((sum / rated.length) * 10) / 10 : null,
+    rating_count: rated.length,
+    testimonials_count: testimonials.length,
+    bookings_count: bookingsCount,
+  }
 }
 
 export async function fetchStorefrontHeader(
@@ -231,7 +270,7 @@ export async function updateTestimonial(id: string, patch: Partial<Testimonial>)
 }
 
 export async function deleteTestimonial(id: string): Promise<void> {
-  const { data, error } = await supabase.from('testimonials').delete().eq('id', id)
+  const { error } = await supabase.from('testimonials').delete().eq('id', id)
   if (error) throw error
 }
 
@@ -253,13 +292,66 @@ export async function fetchPublishedTestimonialsByCreator(
 ): Promise<StorefrontTestimonial[]> {
   const { data, error } = await supabase
     .from('testimonials')
-    .select('id, creator_id, customer_name, customer_designation, content, rating, is_pinned, position')
+    .select('id, creator_id, customer_name, customer_designation, content, rating, is_pinned, position, created_at')
     .eq('creator_id', creatorId)
     .eq('is_published', true)
     .order('is_pinned', { ascending: false })
     .order('position', { ascending: true })
   if (error) throw error
   return (data ?? []) as StorefrontTestimonial[]
+}
+
+// ---------------------------------------------------------------------------
+// FAQ items (owner CRUD + public read) — phase 0009 datastore
+// ---------------------------------------------------------------------------
+export async function fetchMyFaqItems(creatorId: string): Promise<FaqItem[]> {
+  const { data, error } = await supabase
+    .from('faq_items')
+    .select('*')
+    .eq('creator_id', creatorId)
+    .order('position', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as FaqItem[]
+}
+
+export async function createFaqItem(creatorId: string, input: Partial<FaqItem>): Promise<FaqItem> {
+  const { data, error } = await supabase
+    .from('faq_items')
+    .insert({ creator_id: creatorId, ...input })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as FaqItem
+}
+
+export async function updateFaqItem(id: string, patch: Partial<FaqItem>): Promise<FaqItem> {
+  const { data, error } = await supabase.from('faq_items').update(patch).eq('id', id).select('*').single()
+  if (error) throw error
+  return data as FaqItem
+}
+
+export async function deleteFaqItem(id: string): Promise<void> {
+  const { error } = await supabase.from('faq_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Reorders FAQ items; `ids` is the full creator-scoped order (position). */
+export async function reorderFaqItems(creatorId: string, ids: string[]): Promise<void> {
+  const rows = ids.map((id, position) => ({ id, creator_id: creatorId, position }))
+  const { error } = await supabase.from('faq_items').upsert(rows, { ignoreDuplicates: false })
+  if (error) throw error
+}
+
+/** Public FAQ — only published items of a publicly-visible creator (RLS-driven). */
+export async function fetchPublishedFaqByCreator(creatorId: string): Promise<StorefrontFaqItem[]> {
+  const { data, error } = await supabase
+    .from('faq_items')
+    .select('id, question, answer, position')
+    .eq('creator_id', creatorId)
+    .eq('is_published', true)
+    .order('position', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as StorefrontFaqItem[]
 }
 
 // ---------------------------------------------------------------------------

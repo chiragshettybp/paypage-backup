@@ -1,13 +1,6 @@
-import { StorefrontCatalog } from '../../storefront/components/StorefrontCatalog'
-import { StorefrontBanner, StorefrontHero } from '../../storefront/components/StorefrontHero'
+import { StorefrontRenderer } from '../../storefront/components/StorefrontRenderer'
 import { StorefrontTheme } from '../../storefront/components/StorefrontTheme'
-import {
-  EXAMPLE_CONFIG,
-  EXAMPLE_PRODUCTS,
-  EXAMPLE_PROFILE,
-  EXAMPLE_SESSIONS,
-  EXAMPLE_USERNAME,
-} from '../lib/example'
+import { EXAMPLE_STOREFRONT, EXAMPLE_USERNAME } from '../lib/example'
 
 export function StorefrontExample() {
   return (
@@ -36,16 +29,9 @@ export function StorefrontExample() {
         </div>
 
         <div inert className="pointer-events-none select-none">
-          <StorefrontTheme accentColor={EXAMPLE_CONFIG.accentColor}>
-            <StorefrontBanner text={EXAMPLE_CONFIG.bannerText} />
-            <StorefrontHero profile={EXAMPLE_PROFILE} config={EXAMPLE_CONFIG} />
-            <div className="px-4 py-8 sm:px-6">
-              <StorefrontCatalog
-                username={EXAMPLE_USERNAME}
-                config={EXAMPLE_CONFIG}
-                products={EXAMPLE_PRODUCTS}
-                sessions={EXAMPLE_SESSIONS}
-              />
+          <StorefrontTheme accentColor={EXAMPLE_STOREFRONT.config?.accentColor}>
+            <div className="mx-auto w-full max-w-[390px]">
+              <StorefrontRenderer data={EXAMPLE_STOREFRONT} interactive={false} />
             </div>
           </StorefrontTheme>
         </div>

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { GuestOnly, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
+import { StorefrontLayout } from '../components/layout/StorefrontLayout'
 import { AuthLayout } from '../components/layout/AuthLayout'
 import { LegalLayout } from '../components/layout/LegalLayout'
 import { CreatorLayout } from '../components/layout/CreatorLayout'
@@ -62,12 +63,16 @@ export function AppRoutes() {
       {/* Public */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
-          <Route path="/:username" element={<StorefrontPage />} />
-          <Route path="/:username/product/:productId" element={<ProductDetailPage />} />
-          <Route path="/:username/session/:sessionId" element={<SessionDetailPage />} />
-          <Route path="/checkout/:type/:id" element={<CheckoutPage />} />
-          <Route path="/payment/success" element={<PaymentSuccessPage />} />
-          <Route path="/payment/failed" element={<PaymentFailedPage />} />
+        <Route path="/checkout/:type/:id" element={<CheckoutPage />} />
+        <Route path="/payment/success" element={<PaymentSuccessPage />} />
+        <Route path="/payment/failed" element={<PaymentFailedPage />} />
+      </Route>
+
+      {/* Creator storefront (self-contained reference-exact pages) */}
+      <Route element={<StorefrontLayout />}>
+        <Route path="/:username" element={<StorefrontPage />} />
+        <Route path="/:username/product/:productId" element={<ProductDetailPage />} />
+        <Route path="/:username/session/:sessionId" element={<SessionDetailPage />} />
       </Route>
 
       {/* Onboarding */}

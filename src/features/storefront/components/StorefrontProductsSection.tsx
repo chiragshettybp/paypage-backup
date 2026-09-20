@@ -1,0 +1,49 @@
+import type { StorefrontProduct, StorefrontTheme } from '../../../lib/types'
+import { StorefrontDigitalProductCard } from './StorefrontDigitalProductCard'
+
+interface StorefrontProductsSectionProps {
+  username: string
+  products: StorefrontProduct[]
+  theme: StorefrontTheme
+  interactive?: boolean
+  hidden?: boolean
+}
+
+export function StorefrontProductsSection({
+  username,
+  products,
+  theme,
+  interactive = true,
+  hidden = false,
+}: StorefrontProductsSectionProps) {
+  if (hidden || products.length === 0) return null
+
+  return (
+    <section className="pt-2" data-purpose="digital-products-section">
+      <div className="mb-2.5 flex items-center justify-between px-0.5">
+        <div className="flex items-center space-x-1.5">
+          <h2 className="text-sm font-bold tracking-tight" style={{ color: theme.primaryText }}>
+            Digital Products
+          </h2>
+          <span
+            className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold"
+            style={{ backgroundColor: theme.badgeBackground, borderColor: theme.badgeText, color: theme.badgeText }}
+          >
+            {products.length} available
+          </span>
+        </div>
+      </div>
+      <div className="no-scrollbar -mx-3.5 flex gap-3 overflow-x-auto px-3.5 pb-2">
+        {products.map((product) => (
+          <StorefrontDigitalProductCard
+            key={product.id}
+            username={username}
+            product={product}
+            theme={theme}
+            interactive={interactive}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}

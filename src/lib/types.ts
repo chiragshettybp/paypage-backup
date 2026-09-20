@@ -56,6 +56,21 @@ export interface PlatformSettings {
  * in `creator_storefront.config` jsonb), so publishing/show-hide/reorder are
  * pure client-side edits to that one jsonb blob — no competing table.
  */
+export type ComponentKind =
+  | 'profile'
+  | 'stats'
+  | 'badges'
+  | 'categories'
+  | 'products'
+  | 'sessions'
+  | 'testimonials'
+  | 'custom_card'
+  | 'text'
+  | 'button'
+  | 'testimonial_cta'
+  | 'faq'
+  | 'footer'
+
 export type StorefrontComponent =
   | { kind: 'profile'; visible: boolean }
   | { kind: 'stats'; visible: boolean }
@@ -68,6 +83,7 @@ export type StorefrontComponent =
   | { kind: 'text'; visible: boolean; text: TextContent }
   | { kind: 'button'; visible: boolean; button: ButtonContent }
   | { kind: 'testimonial_cta'; visible: boolean; cta: TextContent }
+  | { kind: 'faq'; visible: boolean }
   | { kind: 'footer'; visible: boolean }
 
 export interface StorefrontBadgeConfig {
@@ -108,7 +124,36 @@ export const STOREFRONT_COMPONENT_TYPES = [
   'text',
   'button',
   'testimonial_cta',
+  'faq',
 ] as const
+
+export type StorefrontComponentType = (typeof STOREFRONT_COMPONENT_TYPES)[number]
+
+export const STOREFRONT_CATEGORIES = [
+  { value: 'all', label: 'All' },
+  { value: 'sessions', label: '1:1 Call' },
+  { value: 'products', label: 'Digital Products' },
+] as const
+
+export type StorefrontCategoryValue = (typeof STOREFRONT_CATEGORIES)[number]['value']
+
+export interface StorefrontCardContent {
+  title: string
+  description: string
+  icon: string
+}
+
+export interface BlurredComponentToken {
+  badgeBackground: string
+  badgeText: string
+  accent: string
+  primaryText: string
+  secondaryText: string
+  cardBackground: string
+  cardBorder: string
+  buttonBackground: string
+  buttonText: string
+}
 
 export interface StorefrontTheme {
   headerBackground: string
@@ -128,6 +173,7 @@ export interface StorefrontTheme {
   tabInactiveBackground: string
   tabInactiveText: string
   fontFamily: string
+  contentType: 'products' | 'grid'
 }
 
 export interface StorefrontConfig {
@@ -176,6 +222,56 @@ export interface PublicStorefront {
   config: StorefrontConfig | null
   products: StorefrontProduct[]
   sessions: StorefrontSession[]
+  testimonials: StorefrontTestimonial[]
+  faq: StorefrontFaqItem[]
+  stats: StorefrontStats
+}
+
+export interface Testimonial {
+  id: string
+  creator_id: string
+  customer_name: string
+  customer_designation: string | null
+  content: string
+  rating: number | null
+  is_pinned: boolean
+  is_published: boolean
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+export type StorefrontTestimonial = Pick<
+  Testimonial,
+  | 'id'
+  | 'creator_id'
+  | 'customer_name'
+  | 'customer_designation'
+  | 'content'
+  | 'rating'
+  | 'is_pinned'
+  | 'position'
+  | 'created_at'
+>
+
+export interface FaqItem {
+  id: string
+  creator_id: string
+  question: string
+  answer: string
+  is_published: boolean
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+export type StorefrontFaqItem = Pick<FaqItem, 'id' | 'question' | 'answer' | 'position'>
+
+export interface StorefrontStats {
+  rating_avg: number | null
+  rating_count: number
+  testimonials_count: number
+  bookings_count: number | null
 }
 
 export interface Product {

@@ -1,0 +1,105 @@
+import { useId } from 'react'
+import { Link } from 'react-router-dom'
+import { FileText } from 'lucide-react'
+import { formatInr } from '../../../lib/format'
+import { productGradient } from '../lib/storefront'
+import type { StorefrontProduct, StorefrontTheme } from '../../../lib/types'
+
+interface StorefrontDigitalProductCardProps {
+  username: string
+  product: StorefrontProduct
+  theme: StorefrontTheme
+  interactive?: boolean
+}
+
+export function StorefrontDigitalProductCard({
+  username,
+  product,
+  theme,
+  interactive = true,
+}: StorefrontDigitalProductCardProps) {
+  const titleId = useId()
+
+  const card = (
+    <>
+      <div>
+        <div
+          className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl shadow-xs"
+          style={product.thumbnail_url ? undefined : { backgroundImage: productGradient(product.id) }}
+        >
+          {product.thumbnail_url ? (
+            <img src={product.thumbnail_url} alt="" loading="lazy" className="size-full object-cover" />
+          ) : (
+            <>
+              <div className="absolute inset-0 flex flex-col justify-between p-2.5 text-white">
+                <span className="self-end font-mono text-[11px] text-white/80">Digital download</span>
+                <div className="flex items-center space-x-1.5 text-white">
+                  <FileText className="h-5 w-5 text-white/90" strokeWidth={2} aria-hidden="true" />
+                  <span className="truncate text-left text-[11px] font-semibold text-white">
+                    {product.title}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <h3
+          id={titleId}
+          className="mb-1 line-clamp-2 text-[13px] font-bold leading-snug"
+          style={{ color: theme.primaryText }}
+        >
+          {product.title}
+        </h3>
+        {product.description?.trim() ? (
+          <p className="text-[10px] font-medium" style={{ color: theme.secondaryText }}>
+            {product.description}
+          </p>
+        ) : null}
+      </div>
+      <div className="mt-2.5 flex items-center justify-between border-t pt-2.5" style={{ borderColor: theme.cardBorder }}>
+        <span className="text-sm font-extrabold" style={{ color: theme.primaryText }}>
+          {formatInr(product.price)}
+        </span>
+        <span
+          className="flex items-center space-x-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-transform active:scale-95"
+          style={{ backgroundColor: theme.buttonBackground, color: theme.buttonText }}
+        >
+          <span>Get</span>
+          <svg className="h-2.5 w-2.5 fill-current" viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              clipRule="evenodd"
+              d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
+              fillRule="evenodd"
+            />
+          </svg>
+        </span>
+      </div>
+    </>
+  )
+
+  const classes =
+    'flex w-[230px] flex-shrink-0 cursor-pointer flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md'
+  const style = { backgroundColor: theme.cardBackground, borderColor: theme.cardBorder }
+
+  if (interactive) {
+    return (
+      <li>
+        <Link
+          to={`/@${username}/product/${product.id}`}
+          aria-labelledby={titleId}
+          className={classes}
+          style={style}
+        >
+          {card}
+        </Link>
+      </li>
+    )
+  }
+  return (
+    <li>
+      <div className={classes} style={style}>
+        {card}
+      </div>
+    </li>
+  )
+}

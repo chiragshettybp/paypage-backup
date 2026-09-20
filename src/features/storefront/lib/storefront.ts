@@ -1,14 +1,62 @@
-import { ACCENT_COLOR_DEFAULT, SOCIAL_PLATFORMS } from '../../../lib/constants'
-import type { SessionSlot, StoreJson, StorefrontConfig } from '../../../lib/types'
+import { SOCIAL_PLATFORMS } from '../../../lib/constants'
+import type {
+  SessionSlot,
+  StoreJson,
+  StorefrontComponent,
+  StorefrontConfig,
+  StorefrontTheme,
+} from '../../../lib/types'
+
+export const DEFAULT_STOREFRONT_THEME: StorefrontTheme = {
+  headerBackground: '#145932',
+  headerText: '#ffffff',
+  pageBackground: '#f4efe6',
+  primaryText: '#161616',
+  secondaryText: '#6b7280',
+  accent: '#f5a623',
+  buttonBackground: '#161616',
+  buttonText: '#ffffff',
+  cardBackground: '#ffffff',
+  cardBorder: '#f3f4f6',
+  badgeBackground: '#eef2ff',
+  badgeText: '#434ce8',
+  tabActiveBackground: '#161616',
+  tabActiveText: '#ffffff',
+  tabInactiveBackground: '#ece6d9',
+  tabInactiveText: '#161616',
+  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  contentType: 'products',
+}
 
 export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
   heroTitle: '',
   tagline: '',
-  accentColor: ACCENT_COLOR_DEFAULT,
+  accentColor: DEFAULT_STOREFRONT_THEME.accent,
   backgroundUrl: null,
   bannerText: '',
   showProducts: true,
   showSessions: true,
+  showTestimonials: true,
+  components: [],
+  theme: DEFAULT_STOREFRONT_THEME,
+}
+
+export function defaultComponents(): StorefrontComponent[] {
+  return [
+    { kind: 'profile', visible: true },
+    { kind: 'stats', visible: true },
+    { kind: 'badges', visible: true, badges: [] },
+    { kind: 'testimonials', visible: true },
+    { kind: 'categories', visible: true },
+    { kind: 'products', visible: true },
+    { kind: 'sessions', visible: true },
+    { kind: 'custom_card', visible: false, card: { title: '', description: '', icon: 'sparkle', linkUrl: null, linkLabel: null } },
+    { kind: 'text', visible: false, text: { content: '', align: 'left' } },
+    { kind: 'button', visible: false, button: { label: '', url: '' } },
+    { kind: 'testimonial_cta', visible: false, cta: { content: '', align: 'center' } },
+    { kind: 'faq', visible: false },
+    { kind: 'footer', visible: true },
+  ]
 }
 
 const USERNAME_PARAM_RE = /^[a-z][a-z0-9_]{2,19}$/
@@ -28,7 +76,19 @@ export function parseUsernameParam(raw: string | undefined | null): string | nul
 }
 
 export function resolveStorefrontConfig(config: StorefrontConfig | null | undefined): StorefrontConfig {
-  return { ...DEFAULT_STOREFRONT_CONFIG, ...(config ?? {}) }
+  const base: StorefrontConfig = { ...DEFAULT_STOREFRONT_CONFIG, ...(config ?? {}) }
+  const theme: StorefrontTheme = { ...DEFAULT_STOREFRONT_THEME, ...(base.theme ?? {}) }
+  const hasComponents = Array.isArray(config?.components) && config.components.length > 0
+  const components: StorefrontComponent[] = hasComponents
+    ? base.components
+    : defaultComponents().map((component) => {
+        if (component.kind === 'products' && base.showProducts === false) return { ...component, visible: false }
+        if (component.kind === 'sessions' && base.showSessions === false) return { ...component, visible: false }
+        if (component.kind === 'testimonials' && base.showTestimonials === false)
+          return { ...component, visible: false }
+        return component
+      })
+  return { ...base, theme, components, accentColor: base.accentColor || theme.accent }
 }
 
 export function initials(name: string | null | undefined): string {
@@ -81,4 +141,41 @@ export function groupSlotsByDate(slots: SessionSlot[]): SlotDayGroup[] {
     }),
     slots: items,
   }))
+}
+
+/**
+ * Renders a testimonial date for the carousel chip ("15th Apr"). Calendar-aware
+ * ordinal suffix, never fabricated content.
+ */
+export function dayMonthLabel(dateIso: string): string {
+  const d = new Date(dateIso)
+  const day = d.getDate()
+  const suffix =
+    day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'
+  const month = d.toLocaleDateString('en-GB', { month: 'short' })
+  return `${day}${suffix} ${month}`
+}
+
+/** Renders an average rating with a single decimal, trimming a trailing ".0". */
+export function formatRating(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return ''
+  const rounded = Math.round(value * 10) / 10
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+}
+
+const PRODUCT_GRADIENTS: ReadonlyArray<readonly [string, string]> = [
+  ['#3f9d6e', '#165b3a'],
+  ['#34a3a3', '#0f4c5c'],
+  ['#ec9f3b', '#9a5b10'],
+  ['#6fa34f', '#2f5b16'],
+  ['#d0883f', '#7a3d0f'],
+  ['#4f8f9d', '#163f4c'],
+]
+
+/** Deterministic brand gradient for a digital product cover (reference-style). */
+export function productGradient(id: string): string {
+  let hash = 0
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
+  const [from, to] = PRODUCT_GRADIENTS[hash % PRODUCT_GRADIENTS.length]
+  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`
 }
