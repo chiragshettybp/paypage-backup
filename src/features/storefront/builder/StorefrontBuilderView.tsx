@@ -192,15 +192,17 @@ async function handleSave(publish: boolean) {
 
   if (!profile) return <PageSkeleton />
 
-  const liveProducts: StorefrontProduct[] = (productsQuery.data ?? []).map((product) => ({
-    id: product.id,
-    creator_id: product.creator_id,
-    title: product.title,
-    description: product.description,
-    price: product.price,
-    thumbnail_url: product.thumbnail_url,
-    status: product.status,
-  }))
+  const liveProducts: StorefrontProduct[] = (productsQuery.data ?? [])
+    .filter((product) => product.status === 'published')
+    .map((product) => ({
+      id: product.id,
+      creator_id: product.creator_id,
+      title: product.title,
+      description: product.description,
+      price: product.price,
+      thumbnail_url: product.thumbnail_url,
+      status: product.status,
+    }))
   const liveSessions: StorefrontSession[] = (sessionsQuery.data ?? [])
     .filter((session) => session.status === 'active')
     .map((session) => ({
