@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { StorefrontBadgeConfig } from '../../../lib/types'
 
 interface StorefrontBadgesProps {
@@ -13,8 +14,9 @@ const ICON_COLOR: Record<StorefrontBadgeConfig['kind'], string> = {
 const MAX_VISIBLE = 4
 
 export function StorefrontBadges({ badges }: StorefrontBadgesProps) {
-  const shown = badges.slice(0, MAX_VISIBLE)
+  const [showAll, setShowAll] = useState(false)
   const overflow = Math.max(0, badges.length - MAX_VISIBLE)
+  const shown = overflow === 0 || showAll ? badges : badges.slice(0, MAX_VISIBLE)
 
   if (badges.length === 0) return null
 
@@ -36,12 +38,14 @@ export function StorefrontBadges({ badges }: StorefrontBadgesProps) {
         </span>
       ))}
       {overflow > 0 ? (
-        <span
-          className="cursor-pointer whitespace-nowrap pl-1 text-xs font-semibold hover:underline"
+        <button
+          type="button"
+          onClick={() => setShowAll((current) => !current)}
+          className="rounded whitespace-nowrap pl-1 text-xs font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
           style={{ color: 'var(--storefront-header-text)' }}
         >
-          +{overflow} more
-        </span>
+          {showAll ? 'Show less' : `+${overflow} more`}
+        </button>
       ) : null}
     </div>
   )
