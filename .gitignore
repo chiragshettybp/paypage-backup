@@ -35,3 +35,5 @@ Thumbs.db
 # Supabase local
 supabase/.temp/
 supabase/.branches/
+# Stitch reference artwork (design source, not shipped) - rule: no stray production files
+storefront page from stitch.html
