@@ -155,6 +155,7 @@
   --press-subtle: 0.99;
   --press-strong: 0.96;
   --motion-stagger: 40ms;
+  --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .dark,
@@ -502,6 +503,273 @@ img {
   .t-tabs-pill,
   .t-tab {
     transition: none;
+  }
+}
+
+/* Landing hero artwork — device chassis, QR badge, mascot float. */
+.iphone-chassis {
+  box-shadow:
+    0 0 0 1px #383b40,
+    0 0 0 3.5px #1c1d21,
+    0 0 0 5px #2d3035,
+    0 30px 70px -15px rgba(0, 0, 0, 0.45),
+    0 15px 35px -10px rgba(0, 0, 0, 0.25);
+}
+
+.iphone-chassis-compact {
+  box-shadow:
+    0 0 0 1px #44474c,
+    0 0 0 3px #18191b,
+    0 0 0 4.5px #2d3035,
+    0 20px 50px -10px rgba(0, 0, 0, 0.9);
+}
+
+.qr-badge-shadow {
+  box-shadow:
+    0 20px 40px -8px rgba(0, 0, 0, 0.18),
+    0 6px 16px -4px rgba(0, 0, 0, 0.08);
+}
+
+.qr-badge-shadow-compact {
+  box-shadow:
+    0 12px 30px -4px rgba(0, 0, 0, 0.5),
+    0 4px 12px -2px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes float-mascot {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+.animate-mascot {
+  animation: float-mascot 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mascot {
+    animation: none;
+  }
+}
+
+/* ——— QR badge ———
+   Idle "alive" halo, spring hover/press, one-shot scan feedback.
+   Transform/opacity only (compositor-friendly, 60fps); the QR art
+   itself never animates, so it stays crisp and scannable at every frame. */
+.qr-badge {
+  transition:
+    transform var(--motion-fast) var(--motion-spring),
+    box-shadow var(--motion-normal) var(--motion-ease);
+  will-change: transform;
+}
+
+.qr-badge:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+.qr-badge:active {
+  transform: translateY(0) scale(0.96);
+}
+
+/* Repeatable idle hop — a gentle double-bounce every 7s.
+   Runs on the wrapper so the card's own hover/press stays intact. */
+.qr-jump {
+  will-change: transform;
+  animation: qr-jump 7s ease-in-out infinite;
+}
+
+@keyframes qr-jump {
+  0%,
+  76% {
+    transform: translateY(0);
+  }
+  84% {
+    transform: translateY(-12px) scale(1.03);
+  }
+  90% {
+    transform: translateY(0) scale(0.98);
+  }
+  94% {
+    transform: translateY(-6px) scale(1.01);
+  }
+  97%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.qr-badge-halo {
+  position: absolute;
+  inset: -20px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(250 204 21 / 0.22),
+    rgb(250 204 21 / 0.07) 55%,
+    transparent 78%
+  );
+  filter: blur(3px);
+  pointer-events: none;
+  animation: qr-breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes qr-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+}
+
+.qr-badge-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(250 204 21 / 0.55),
+    transparent
+  );
+  pointer-events: none;
+  animation: qr-scan 1s var(--motion-ease-out) both;
+}
+
+@keyframes qr-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-130%);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  62% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(740%);
+  }
+}
+
+.qr-badge-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgb(255 255 255 / 0.95),
+    transparent 70%
+  );
+  pointer-events: none;
+  opacity: 0;
+  animation: qr-flash 0.65s var(--motion-ease-out) both;
+}
+
+@keyframes qr-flash {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Tactile press + sheen sweep for primary CTAs. Transform/opacity only. */
+.press-spring {
+  transition:
+    transform var(--motion-fast) var(--motion-spring),
+    box-shadow var(--motion-normal) var(--motion-ease);
+  will-change: transform;
+}
+
+.press-spring:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.press-spring:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgb(255 255 255 / 0.22) 50%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::after {
+  transform: translateX(130%);
+}
+
+/* Staggered hero entrance — masks hierarchy, then rests.
+   Delay via inline animationDelay: 0 / 80 / 160 / 240ms.
+   Fill "backwards" (not "both"): after the entrance finishes the elements
+   return to their natural styles, so Chromium never keeps a leftover
+   compositor transform layer that can leave images looking blurry. */
+.hero-reveal {
+  animation: fade-up var(--motion-normal) var(--motion-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-spring: var(--motion-ease);
+    --motion-stagger: 0ms;
+  }
+  .qr-badge-halo,
+  .qr-badge-scan,
+  .qr-badge-flash {
+    animation: none;
+    opacity: 0;
+  }
+  .qr-jump {
+    animation: none;
+  }
+  .qr-badge:hover,
+  .qr-badge:active,
+  .press-spring:hover,
+  .press-spring:active {
+    transform: none;
+  }
+  .qr-badge,
+  .press-spring {
+    transition: none;
+  }
+  .btn-sheen::after {
+    transform: translateX(-130%);
+    transition: none;
+  }
+  .hero-reveal {
+    animation: none;
+    opacity: 1;
   }
 }
 

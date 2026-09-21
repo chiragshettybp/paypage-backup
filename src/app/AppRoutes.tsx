@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import { ScrollToTop } from './ScrollToTop'
 import { GuestOnly, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { StorefrontLayout } from '../components/layout/StorefrontLayout'
@@ -34,7 +35,9 @@ import { PaymentFailedPage } from '../features/checkout/pages/PaymentFailedPage'
 
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       {/* Status pages */}
       <Route path="/403" element={<ForbiddenPage />} />
       <Route path="/404" element={<NotFoundPage />} />
@@ -122,6 +125,7 @@ export function AppRoutes() {
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </>
   )
 }
