@@ -2,7 +2,8 @@ import { CalendarDays, Clock, Mail } from 'lucide-react'
 import { Skeleton } from '@heroui/react'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { formatDateTime } from '../../../lib/format'
-import type { DeliveryInfo } from '../../../lib/types'
+import { bookingStatusMeta } from '../../finance/lib/status'
+import type { BookingStatus, DeliveryInfo } from '../../../lib/types'
 
 interface BookingConfirmationCardProps {
   delivery: DeliveryInfo | undefined
@@ -19,14 +20,13 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
     )
   }
 
+  const statusMeta = bookingStatusMeta((delivery.booking_status ?? 'pending') as BookingStatus)
+
   return (
     <div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Your session</h2>
-        <StatusPill
-          tone={delivery.booking_status === 'confirmed' ? 'green' : 'amber'}
-          label={delivery.booking_status === 'confirmed' ? 'Confirmed' : 'Processing'}
-        />
+        <StatusPill tone={statusMeta.tone} label={statusMeta.label} />
       </div>
 
       <div className="space-y-3 text-sm leading-5">

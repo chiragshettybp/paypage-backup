@@ -199,6 +199,41 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
+  /* Guard against accidental horizontal overflow (which mimics a zoomed
+     page). `clip` — not `hidden` — so sticky headers keep working. */
+  overflow-x: clip;
+  /* Casual copy deterrent: no text selection or touch callout on readable
+     surfaces. Editable fields re-enable both below. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'],
+[contenteditable=''] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/*
+ * iOS Safari auto-zooms on focus when an input is under 16px and the page
+ * can appear stuck zoomed afterwards. HeroUI fields render at 14px, so on
+ * phones only, floor editable text to 16px. Larger sizes are untouched
+ * (max() only ever raises), desktop visuals unchanged.
+ */
+@media (max-width: 40rem) {
+  .input-group {
+    font-size: 1rem;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']),
+  textarea,
+  select {
+    font-size: max(1em, 16px);
+  }
 }
 
 /* Refined type defaults — one hierarchy everywhere */
@@ -302,6 +337,23 @@ img {
 
 .section-stack > * + * {
   margin-top: 1.5rem;
+}
+
+/*
+ * App navigation drawer — compact native-quality mobile panel.
+ * HeroUI's drawer base styles are unlayered plain CSS, which beats Tailwind
+ * utilities at equal specificity — so dialog width/padding are set here
+ * (later source order wins the tie).
+ * Proportional width bounded by the w-80 token (320px):
+ * 360px viewport -> ~281px · 390px -> ~304px · 430px -> 320px (capped).
+ * Slide/fade motion and focus management stay with HeroUI.
+ */
+.drawer__dialog.drawer__dialog--app-nav {
+  padding: 0;
+  width: min(78vw, calc(var(--spacing) * 80));
+  max-width: 85vw;
+  display: flex;
+  flex-direction: column;
 }
 
 /*

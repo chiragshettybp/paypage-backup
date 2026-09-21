@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Banknote, CheckCircle2, Wallet } from 'lucide-react'
+import { Banknote, CheckCircle2, Eye, EyeOff, Wallet } from 'lucide-react'
+import { Button } from '@heroui/react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
@@ -33,13 +35,96 @@ function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
           <p className="mt-1 text-xs text-danger">{withdrawal.failure_reason}</p>
         ) : null}
         {withdrawal.status === 'completed' && withdrawal.reference_id ? (
-          <p className="mt-1 text-xs text-muted">Ref: {withdrawal.reference_id}</p>
+          <p className="mt-1 text-xs text-muted">UTR Number: {withdrawal.reference_id}</p>
         ) : null}
       </div>
       <span className="shrink-0 text-sm font-semibold">
-        <Amount value={withdrawal.amount} tone="negative" signed />
+        <Amount value={-Math.abs(withdrawal.amount)} tone="negative" signed />
       </span>
     </li>
+  )
+}
+
+function maskAccountNumber(accountNumber: string): string {
+  const digits = accountNumber.replace(/\D/g, '')
+  if (digits.length <= 4) return '••••'
+  return `••••••${digits.slice(-4)}`
+}
+
+function PayoutDetailsCard({ payoutReady }: { payoutReady: boolean }) {
+  const { profile } = useAuth()
+  const [visible, setVisible] = useState(false)
+  const details = parsePayoutDetails(profile?.payout_details)
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
+            {payoutReady ? (
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+            ) : (
+              <Banknote className="size-5" aria-hidden="true" />
+            )}
+          </span>
+          <p className="text-sm font-medium leading-5 text-muted">Payout details</p>
+        </div>
+        {payoutReady ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            className="min-h-9"
+            aria-pressed={visible}
+            onPress={() => setVisible((value) => !value)}
+          >
+            {visible ? (
+              <>
+                <EyeOff className="size-3.5" aria-hidden="true" />
+                Hide
+              </>
+            ) : (
+              <>
+                <Eye className="size-3.5" aria-hidden="true" />
+                Show
+              </>
+            )}
+          </Button>
+        ) : null}
+      </div>
+
+      {payoutReady ? (
+        <dl className="mt-3 space-y-2 text-sm leading-5">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted">Account holder</dt>
+            <dd className="truncate font-semibold text-foreground">
+              {visible ? details.account_holder_name : '••••••'}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted">Account number</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {visible ? details.account_number : maskAccountNumber(details.account_number)}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted">IFSC code</dt>
+            <dd className="font-semibold tabular-nums text-foreground">
+              {visible ? details.ifsc_code : '••••••'}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="mt-3 text-sm leading-5">
+          <Link
+            to="/dashboard?view=settings"
+            className="rounded font-medium text-accent-soft-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Add your bank details in Settings
+          </Link>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -48,7 +133,6 @@ export function WithdrawalsView() {
   const balance = useBalance()
   const withdrawals = useWithdrawals()
 
-  const payoutDetails = parsePayoutDetails(profile?.payout_details)
   const payoutReady = hasPayoutDetails(profile?.payout_details)
   const rows = withdrawals.data ?? []
 
@@ -75,23 +159,7 @@ export function WithdrawalsView() {
             value={<Amount value={balance.data.available} />}
             hint="Settled and ready for payout"
           />
-          <StatCard
-            icon={payoutReady ? CheckCircle2 : Banknote}
-            label="Payout details"
-            value={payoutReady ? 'Ready' : 'Not set'}
-            hint={
-              payoutReady ? (
-                `${payoutDetails.account_holder_name} · ${payoutDetails.ifsc_code}`
-              ) : (
-                <Link
-                  to="/dashboard?view=settings"
-                  className="rounded font-medium text-accent-soft-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                >
-                  Add your bank details in Settings
-                </Link>
-              )
-            }
-          />
+          <PayoutDetailsCard payoutReady={payoutReady} />
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react'
-import { Info, Loader2 } from 'lucide-react'
+import { Info, Loader2, ShieldCheck, Wallet } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Label, TextField, toast } from '@heroui/react'
 import { createWithdrawal } from '../../../lib/api'
@@ -7,6 +7,7 @@ import { queryKeys } from '../../../lib/queryClient'
 import { useAuth } from '../../../hooks/useAuth'
 import { formatInr } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 
 const MIN_WITHDRAWAL_AMOUNT = 100
 
@@ -21,6 +22,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const mutation = useMutation({
     mutationFn: async (input: { amount: number; idempotencyKey: string }) => {
@@ -73,9 +75,25 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
       return
     }
 
-    const idempotencyKey = `wd_${user?.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
-    mutation.mutate({ amount: numAmount, idempotencyKey })
+    // Banking-grade confirmation: show WHO / WHAT / HOW MUCH / DESTINATION
+    // before the irreversible ledger reservation.
+    setConfirmOpen(true)
   }
+
+  const handleConfirmWithdraw = () => {
+    const numAmount = Number(amount)
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setConfirmOpen(false)
+      return
+    }
+    const idempotencyKey = `wd_${user?.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    mutation.mutate(
+      { amount: numAmount, idempotencyKey },
+      { onSettled: () => setConfirmOpen(false) },
+    )
+  }
+
+  const pendingAmount = Number(amount) || 0
 
   const handleAmountChange = (value: string) => {
     // Only allow digits
@@ -86,59 +104,163 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
 
   const isDisabled = mutation.isPending || !payoutReady || availableBalance < MIN_WITHDRAWAL_AMOUNT
 
+  const exceedsBalance = amount !== '' && Number(amount) > availableBalance
+  const remaining = Math.max(0, availableBalance - pendingAmount)
+  const maxWhole = Math.floor(availableBalance)
+
+  const quickAmounts: { label: string; value: number }[] = [
+    { label: 'Min ₹100', value: MIN_WITHDRAWAL_AMOUNT },
+    { label: '₹500', value: 500 },
+    { label: 'Max', value: maxWhole },
+  ]
+
   return (
     <form onSubmit={handleSubmit}>
-      <div className="space-y-4">
-        <TextField id="amount" name="amount" fullWidth isDisabled={mutation.isPending} className="text-lg tabular-nums">
-          <Label>
-            Withdrawal amount
-            <span className="text-danger" aria-hidden="true"> *</span>
-          </Label>
-          <input
-            type="text"
-            value={amount}
-            onChange={(e) => handleAmountChange(e.target.value)}
-            placeholder="Enter amount in ₹"
-            inputMode="numeric"
-            className={cn(localError && 'border-danger')}
-          />
-          <p className="mt-1.5 text-xs font-medium leading-4 text-danger" role="alert">
-            {localError || (amount && Number(amount) > availableBalance ? `Exceeds available balance (${formatInr(availableBalance)})` : '')}
-          </p>
-        </TextField>
-
-        <div className="rounded-xl border border-border bg-surface-secondary p-4 text-sm leading-5 text-muted shadow-sm">
-          <div className="mb-2 flex items-center gap-2">
-            <Info className="size-4 shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-foreground">Withdrawal details</span>
+      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground">
+              <Wallet className="size-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">
+              Request withdrawal
+            </h2>
           </div>
-          <ul className="list-disc space-y-1.5 pl-6">
-            <li>Minimum withdrawal: {formatInr(MIN_WITHDRAWAL_AMOUNT, 0)}</li>
-            <li>Whole rupees only (no decimals)</li>
-            <li>Only your NET earnings are withdrawable (platform commission already deducted)</li>
-            <li>Requests are reviewed by our team before the money is sent</li>
-            <li>If a request is rejected, the amount is automatically restored to your balance</li>
-          </ul>
+          <span className="rounded-full bg-surface-secondary px-3 py-1 text-xs font-semibold leading-4 text-muted">
+            Available {formatInr(availableBalance)}
+          </span>
         </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full sm:w-auto"
-          isDisabled={isDisabled}
-          isPending={mutation.isPending}
-        >
-          {mutation.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin mr-2" aria-hidden="true" />
-              Processing...
-            </>
-          ) : (
-            'Request Withdrawal'
-          )}
-        </Button>
-      </div>
+        <div className="space-y-4 px-4 py-4 sm:px-5">
+          <TextField
+            id="amount"
+            name="amount"
+            fullWidth
+            isDisabled={mutation.isPending}
+          >
+            <Label>
+              Amount in rupees
+              <span className="text-danger" aria-hidden="true"> *</span>
+            </Label>
+            <div
+              className={cn(
+                'mt-1.5 flex items-center gap-1 rounded-xl border border-border bg-surface px-4 transition-colors focus-within:border-focus',
+                localError && 'border-danger',
+              )}
+            >
+              <span className="text-xl font-semibold text-muted" aria-hidden="true">
+                ₹
+              </span>
+              <input
+                type="text"
+                value={amount}
+                onChange={(e) => handleAmountChange(e.target.value)}
+                placeholder="0"
+                inputMode="numeric"
+                aria-describedby="withdraw-amount-hint"
+                className="h-14 w-full bg-transparent text-3xl font-bold tabular-nums text-foreground outline-none placeholder:text-muted/40"
+              />
+            </div>
+            <p id="withdraw-amount-hint" className="mt-1.5 min-h-4 text-xs font-medium leading-4 text-danger" role="alert">
+              {localError || (exceedsBalance ? `Exceeds available balance (${formatInr(availableBalance)})` : '')}
+            </p>
+          </TextField>
+
+          <div className="flex flex-wrap gap-2">
+            {quickAmounts.map((chip) => (
+              <Button
+                key={chip.label}
+                type="button"
+                variant="secondary"
+                size="md"
+                className="min-h-9"
+                isDisabled={mutation.isPending || chip.value < MIN_WITHDRAWAL_AMOUNT || chip.value > availableBalance}
+                onPress={() => {
+                  setAmount(String(chip.value))
+                  setLocalError(null)
+                }}
+              >
+                {chip.label}
+              </Button>
+            ))}
+          </div>
+
+          <dl className="divide-y divide-separator rounded-xl bg-surface-secondary px-4 text-sm leading-5">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-muted">Withdrawing</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{formatInr(pendingAmount, 0)}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-muted">Remaining balance</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{formatInr(remaining)}</dd>
+            </div>
+          </dl>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="min-h-12"
+            isDisabled={isDisabled}
+            isPending={mutation.isPending}
+          >
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin mr-2" aria-hidden="true" />
+                Processing...
+              </>
+            ) : (
+              'Review Withdrawal'
+            )}
+          </Button>
+
+          <div className="flex items-start gap-2 text-xs leading-4 text-muted">
+            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <p>
+              Min {formatInr(MIN_WITHDRAWAL_AMOUNT, 0)} · whole rupees only · NET earnings only.
+              Requests are reviewed before payout; rejected amounts are restored automatically.
+            </p>
+          </div>
+          <p className="flex items-center gap-1.5 text-xs leading-4 text-muted">
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            Reserved atomically from your balance — no double-spend.
+          </p>
+        </div>
+      </section>
+
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Confirm withdrawal"
+        confirmLabel="Confirm Withdrawal"
+        isPending={mutation.isPending}
+        onConfirm={handleConfirmWithdraw}
+        description={
+          <span className="block space-y-1.5">
+            <span className="flex items-center justify-between gap-4">
+              <span>Amount</span>
+              <strong className="text-foreground">{formatInr(pendingAmount)}</strong>
+            </span>
+            <span className="flex items-center justify-between gap-4">
+              <span>Fee</span>
+              <strong className="text-foreground">₹0</strong>
+            </span>
+            <span className="flex items-center justify-between gap-4">
+              <span>You receive</span>
+              <strong className="text-foreground">{formatInr(pendingAmount)}</strong>
+            </span>
+            <span className="flex items-center justify-between gap-4">
+              <span>Destination</span>
+              <strong className="text-foreground">Verified payout account</strong>
+            </span>
+            <span className="block pt-1">
+              Available after this request: {formatInr(Math.max(0, availableBalance - pendingAmount))}.
+              This cannot be undone once approved.
+            </span>
+          </span>
+        }
+      />
     </form>
   )
 }

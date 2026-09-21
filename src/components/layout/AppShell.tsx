@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Drawer } from '@heroui/react'
-import { Menu, MoreHorizontal } from 'lucide-react'
+import { Menu, MoreHorizontal, X } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { ProfileMenu } from './ProfileMenu'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
@@ -13,14 +13,27 @@ function useIsActive() {
   return (item: NavItem) => isNavItemActive(item, location.pathname, location.search)
 }
 
-function SidebarNav({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: () => void }) {
+function SidebarNav({
+  sections,
+  onNavigate,
+  compact = false,
+}: {
+  sections: NavSection[]
+  onNavigate?: () => void
+  compact?: boolean
+}) {
   const isActive = useIsActive()
   return (
-    <nav aria-label="Primary" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+    <nav
+      aria-label="Primary"
+      className={cn('flex-1 space-y-5 overflow-y-auto', compact ? 'space-y-4 px-0 py-1' : 'px-3 py-4')}
+    >
       {sections.map((section, index) => (
-        <div key={section.label || `section-${index}`} className="space-y-1">
+        <div key={section.label || `section-${index}`} className="space-y-0.5">
           {section.label ? (
-            <p className="px-3 pb-1 text-xs font-semibold uppercase leading-4 tracking-wider text-muted">{section.label}</p>
+            <p className="px-3 pb-1 text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
+              {section.label}
+            </p>
           ) : null}
           {section.items.map((item) => {
             const active = isActive(item)
@@ -32,13 +45,13 @@ function SidebarNav({ sections, onNavigate }: { sections: NavSection[]; onNaviga
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+                  'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
                   active
-                    ? 'bg-accent-soft text-accent-soft-foreground'
-                    : 'text-muted hover:bg-surface-secondary hover:text-foreground',
+                    ? 'bg-accent-soft font-semibold text-accent-soft-foreground'
+                    : 'font-medium text-muted hover:bg-surface-secondary hover:text-foreground',
                 )}
               >
-                <Icon className="size-5 shrink-0" aria-hidden="true" />
+                <Icon className="size-4.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </Link>
             )
@@ -49,14 +62,22 @@ function SidebarNav({ sections, onNavigate }: { sections: NavSection[]; onNaviga
   )
 }
 
-function BottomNav({ items, onMore }: { items: NavItem[]; onMore: () => void }) {
+function BottomNav({
+  items,
+  onMore,
+  moreActive,
+}: {
+  items: NavItem[]
+  onMore: () => void
+  moreActive: boolean
+}) {
   const isActive = useIsActive()
   return (
     <nav
       aria-label="Primary mobile"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-surface/95 backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto flex max-w-lg items-stretch justify-between px-2 pb-[env(safe-area-inset-bottom)] pt-1">
+      <ul className="mx-auto flex max-w-lg items-stretch justify-between px-3 pb-[env(safe-area-inset-bottom)] pt-1.5">
         {items.map((item) => {
           const active = isActive(item)
           const Icon = item.icon
@@ -66,17 +87,17 @@ function BottomNav({ items, onMore }: { items: NavItem[]; onMore: () => void }) 
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium leading-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-                  active ? 'text-foreground' : 'text-muted',
+                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96] motion-reduce:transform-none',
+                  active ? 'font-semibold text-foreground' : 'font-medium text-muted',
                 )}
               >
                 <span
                   className={cn(
-                    'flex h-7 items-center rounded-full px-4 transition-colors',
+                    'flex h-6 min-w-12 items-center justify-center rounded-full px-4 transition-colors duration-[var(--motion-fast)]',
                     active ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-transparent',
                   )}
                 >
-                  <Icon className="size-5" aria-hidden="true" />
+                  <Icon className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className="truncate">{item.label}</span>
               </Link>
@@ -87,15 +108,57 @@ function BottomNav({ items, onMore }: { items: NavItem[]; onMore: () => void }) 
           <button
             type="button"
             onClick={onMore}
-            className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium leading-4 text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            aria-expanded={moreActive}
+            className={cn(
+              'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96] motion-reduce:transform-none',
+              moreActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
+            )}
           >
-            <span className="flex h-7 items-center rounded-full px-4">
-              <MoreHorizontal className="size-5" aria-hidden="true" />
+            <span
+              className={cn(
+                'flex h-6 min-w-12 items-center justify-center rounded-full px-4 transition-colors duration-[var(--motion-fast)]',
+                moreActive ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-transparent',
+              )}
+            >
+              <MoreHorizontal className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span>More</span>
           </button>
         </li>
       </ul>
+    </nav>
+  )
+}
+
+function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
+  const isActive = useIsActive()
+  return (
+    <nav aria-label="More" className="space-y-0.5">
+      {items.map((item) => {
+        const active = isActive(item)
+        const Icon = item.icon
+        return (
+          <Link
+            key={item.key}
+            to={item.to}
+            onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
+              active
+                ? 'bg-accent-soft font-semibold text-accent-soft-foreground'
+                : 'font-medium text-foreground hover:bg-surface-secondary',
+            )}
+          >
+            <Icon
+              className={cn('size-4.5 shrink-0', active ? undefined : 'text-muted')}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            {item.label}
+          </Link>
+        )
+      })}
     </nav>
   )
 }
@@ -135,9 +198,9 @@ export function AppShell({
             type="button"
             onClick={() => setNavOpen(true)}
             aria-label="Open navigation menu"
-            className="inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-xl text-foreground transition-colors duration-[var(--motion-fast)] hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:hidden"
           >
-            <Menu className="size-5" aria-hidden="true" />
+            <Menu className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
           </button>
           <div className="lg:hidden">
             <Logo to={brandTo} showWordmark={false} />
@@ -156,18 +219,24 @@ export function AppShell({
         </main>
       </div>
 
-      <BottomNav items={mobileItems} onMore={() => setMoreOpen(true)} />
+      <BottomNav items={mobileItems} onMore={() => setMoreOpen(true)} moreActive={moreOpen} />
 
       <Drawer isOpen={navOpen} onOpenChange={setNavOpen}>
         <Drawer.Backdrop>
-          <Drawer.Content placement="left" className="w-72 max-w-[85vw]">
-            <Drawer.Dialog aria-label="Navigation">
-              <Drawer.Header>
-                <Logo to={brandTo} />
-              </Drawer.Header>
-              <Drawer.Body className="px-1">
-                <SidebarNav sections={sections} onNavigate={() => setNavOpen(false)} />
-              </Drawer.Body>
+          <Drawer.Content placement="left">
+            <Drawer.Dialog aria-label="Navigation" className="drawer__dialog--app-nav">
+              <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-separator pl-5 pr-2">
+                <Logo to={brandTo} size="sm" />
+                <Drawer.CloseTrigger
+                  aria-label="Close navigation menu"
+                  className="inline-flex size-10 items-center justify-center rounded-lg text-muted transition-colors duration-[var(--motion-fast)] hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96]"
+                >
+                  <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+                </Drawer.CloseTrigger>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2">
+                <SidebarNav compact sections={sections} onNavigate={() => setNavOpen(false)} />
+              </div>
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
@@ -178,26 +247,13 @@ export function AppShell({
           <Drawer.Content placement="bottom" className="max-h-[80vh]">
             <Drawer.Handle />
             <Drawer.Dialog aria-label={moreTitle}>
-              <Drawer.Header>
-                <Drawer.Heading>{moreTitle}</Drawer.Heading>
+              <Drawer.Header className="px-4 pb-1 pt-2">
+                <Drawer.Heading className="text-sm font-semibold leading-5 tracking-tight text-foreground">
+                  {moreTitle}
+                </Drawer.Heading>
               </Drawer.Header>
-              <Drawer.Body>
-                <nav aria-label="More" className="space-y-1">
-                  {moreItems.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <Link
-                        key={item.key}
-                        to={item.to}
-                        onClick={() => setMoreOpen(false)}
-                        className="flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium leading-5 text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      >
-                        <Icon className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                        {item.label}
-                      </Link>
-                    )
-                  })}
-                </nav>
+              <Drawer.Body className="px-3 pb-[env(safe-area-inset-bottom)] pt-1">
+                <MoreSheetNav items={moreItems} onNavigate={() => setMoreOpen(false)} />
               </Drawer.Body>
             </Drawer.Dialog>
           </Drawer.Content>

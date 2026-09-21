@@ -10,24 +10,30 @@ export interface FeeBreakdown {
 }
 
 /**
- * Fee Engine — the single source of commission/transaction-fee math.
- * Used everywhere fees are shown or persisted (checkout, orders, earnings).
- * The resulting rates/amounts are snapshotted onto the transaction row at
- * purchase time so later admin fee changes never rewrite history.
+ * Fee Engine — the single CLIENT-SIDE mirror of the server Fee Engine.
+ *
+ * Server authority: public.platform_fee_split() (numeric(12,2)) decides the
+ * snapshot persisted on orders/bookings and the NET ledger credit. This module
+ * is DISPLAY ONLY — it must never be persisted or sent to the backend.
+ *
+ * Integer-paise rule: all math below runs in integer paise (₹1 = 100 paise)
+ * with a single rounding per component, mirroring SQL round(x, 2). JS floats
+ * never touch authoritative money; gross input is quantized to paise first.
  */
 export function computeFees(gross: number, settings: Pick<PlatformSettings, 'commission_rate' | 'transaction_fee_rate'>): FeeBreakdown {
+  const grossPaise = toPaise(gross)
   const commissionRate = Number(settings.commission_rate)
   const transactionFeeRate = Number(settings.transaction_fee_rate)
-  const commissionAmount = round2((gross * commissionRate) / 100)
-  const transactionFeeAmount = round2((gross * transactionFeeRate) / 100)
-  const creatorNet = round2(gross - commissionAmount - transactionFeeAmount)
+  const commissionPaise = Math.round((grossPaise * commissionRate) / 100)
+  const transactionFeePaise = Math.round((grossPaise * transactionFeeRate) / 100)
+  const creatorNetPaise = grossPaise - commissionPaise - transactionFeePaise
   return {
-    gross,
+    gross: fromPaise(grossPaise),
     commissionRate,
-    commissionAmount,
+    commissionAmount: fromPaise(commissionPaise),
     transactionFeeRate,
-    transactionFeeAmount,
-    creatorNet,
+    transactionFeeAmount: fromPaise(transactionFeePaise),
+    creatorNet: fromPaise(creatorNetPaise),
   }
 }
 
@@ -36,9 +42,11 @@ export function round2(n: number): number {
 }
 
 export function toPaise(n: number): number {
+  if (!Number.isFinite(n)) return 0
   return Math.round(n * 100)
 }
 
 export function fromPaise(n: number): number {
-  return round2(n / 100)
+  if (!Number.isFinite(n)) return 0
+  return Math.round(n) / 100
 }

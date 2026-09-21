@@ -133,8 +133,9 @@ async function handleOrderPaid(
 
   // The payment id may not be known yet; the authorized/captured event (or the
   // verify flow) completes the capture. Mark pending so polling reflects it.
+  // Only advance from created — never regress authorized back to pending.
   const { data: current } = await service.from('payments').select('status').eq('id', payment.id).maybeSingle()
-  if (current && (current.status === 'created' || current.status === 'authorized')) {
+  if (current && current.status === 'created') {
     await service.from('payments').update({ status: 'pending' }).eq('id', payment.id)
   }
 }
@@ -183,7 +184,11 @@ async function handlePaymentCaptured(
   const { data: payment } = await service
     .from('payments')
     .select('id, amount')
-    .or(`razorpay_order_id.eq.${razorpayOrderId},razorpay_payment_id.eq.${razorpayPaymentId}`)
+    .or(
+      razorpayOrderId
+        ? `razorpay_order_id.eq.${razorpayOrderId},razorpay_payment_id.eq.${razorpayPaymentId}`
+        : `razorpay_payment_id.eq.${razorpayPaymentId}`,
+    )
     .maybeSingle()
   if (!payment) {
     console.warn('webhook capture: no payment for order', razorpayOrderId)

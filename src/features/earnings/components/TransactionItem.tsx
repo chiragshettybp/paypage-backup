@@ -54,6 +54,9 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
             {withdrawalMeta ? <StatusPill tone={withdrawalMeta.tone} label={withdrawalMeta.label} /> : null}
           </div>
           <p className="mt-0.5 text-xs leading-4 text-muted">{formatDateTime(transaction.created_at)}</p>
+          <p className="mt-0.5 break-all font-mono text-[11px] leading-4 text-muted">
+            Txn {transaction.id} · Ref {transaction.reference_id}
+          </p>
           {transaction.failure_reason ? (
             <p className="mt-1 text-xs font-medium leading-4 text-danger">{transaction.failure_reason}</p>
           ) : null}

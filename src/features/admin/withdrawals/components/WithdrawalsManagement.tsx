@@ -199,7 +199,7 @@ export function WithdrawalsManagement() {
                     </div>
                     <p className="mt-0.5 text-xs leading-4 text-muted">
                       Requested {formatDateTime(row.created_at)}
-                      {row.reference_id ? ` · Ref: ${row.reference_id}` : null}
+                      {row.reference_id ? ` · UTR Number: ${row.reference_id}` : null}
                     </p>
                     {row.status === 'rejected' && row.failure_reason ? (
                       <p className="mt-0.5 line-clamp-1 text-xs leading-4 text-danger">{row.failure_reason}</p>
@@ -331,7 +331,7 @@ function WithdrawalDetailDialog({
                     </div>
                     {row.reference_id ? (
                       <div className="flex items-center justify-between gap-4">
-                        <dt className="text-muted">Reference</dt>
+                        <dt className="text-muted">UTR Number</dt>
                         <dd className="font-medium tabular-nums text-foreground">{row.reference_id}</dd>
                       </div>
                     ) : null}

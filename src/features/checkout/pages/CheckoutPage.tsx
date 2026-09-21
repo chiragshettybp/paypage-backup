@@ -15,6 +15,7 @@ import { useCheckoutItem, useCreateCheckoutIntent, useVerifyPayment } from '../h
 import {
   checkoutIdempotencyKey,
   clearCheckoutIdempotencyKey,
+  clearPendingVerification,
   savePendingVerification,
 } from '../lib/idempotency'
 import { loadRazorpay, openRazorpayCheckout } from '../lib/razorpay'
@@ -202,12 +203,17 @@ export function CheckoutPage() {
 
       setStage('verifying')
       try {
-        await verify.mutateAsync({
+        const verified = await verify.mutateAsync({
           payment_id: intent.payment_id,
           razorpay_order_id: outcome.result.razorpay_order_id,
           razorpay_payment_id: outcome.result.razorpay_payment_id,
           razorpay_signature: outcome.result.razorpay_signature,
         })
+        // Verified here — success page only needs to poll, not re-capture.
+        // Clear so it doesn't fire a concurrent confirm alongside the webhook.
+        if (verified.status === 'captured' || verified.status === 'failed' || verified.status === 'refunded') {
+          clearPendingVerification(intent.payment_id)
+        }
       } catch {
         // The success page reconciles + polls the server state, so this is recoverable.
       }
@@ -264,14 +270,22 @@ export function CheckoutPage() {
       </div>
 
       <ProcessingModal
-        isOpen={stage === 'creating' || stage === 'awaiting' || stage === 'verifying'}
+        isOpen={stage === 'creating' || stage === 'verifying'}
         title={stage === 'verifying' ? 'Confirming your payment' : 'Opening secure payment'}
         description={
           stage === 'verifying'
             ? 'Please wait while we verify this with the payment provider.'
-            : 'Complete the payment in the secure window to continue.'
+            : 'Contacting the payment provider…'
         }
       />
+      {stage === 'awaiting' ? (
+        <p
+          role="status"
+          className="rounded-xl border border-accent/30 bg-accent-soft p-4 text-center text-sm leading-5 text-accent-soft-foreground"
+        >
+          Secure Razorpay window is open — complete your payment there to continue. Do not refresh this page.
+        </p>
+      ) : null}
     </div>
   )
 }

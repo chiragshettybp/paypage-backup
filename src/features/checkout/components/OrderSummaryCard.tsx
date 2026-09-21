@@ -51,6 +51,9 @@ export function OrderSummaryCard({ item }: OrderSummaryCardProps) {
           <span className="text-muted">Total to pay</span>
           <Amount value={item.price} className="text-base font-semibold leading-6" />
         </div>
+        <p className="mt-1 text-xs leading-4 text-muted">
+          You pay exactly this amount — no extra charges. Verified secure payment via Razorpay.
+        </p>
       </div>
     </section>
   )
