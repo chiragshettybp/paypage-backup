@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Tabs } from '@heroui/react'
 import { cn } from '../../lib/utils'
+import { SlidingTabs } from '../ui/SlidingTabs'
 
 export interface TabPanelTab {
   key: string
@@ -20,18 +20,13 @@ export function TabPanel({ tabs, selectedKey, onSelectionChange, ariaLabel, clas
   const active = tabs.find((tab) => tab.key === selectedKey)
   return (
     <div className={cn('space-y-4', className)}>
-      <Tabs selectedKey={selectedKey} onSelectionChange={(key) => onSelectionChange(String(key))}>
-        <Tabs.ListContainer className="overflow-x-auto">
-          <Tabs.List aria-label={ariaLabel}>
-            {tabs.map((tab) => (
-              <Tabs.Tab key={tab.key} id={tab.key}>
-                {tab.label}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
+      <SlidingTabs
+        scrollable
+        aria-label={ariaLabel}
+        selectedKey={selectedKey}
+        onSelectionChange={onSelectionChange}
+        items={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+      />
       <div role="tabpanel" aria-label={active?.label} className="min-w-0">
         {active ? active.content : null}
       </div>

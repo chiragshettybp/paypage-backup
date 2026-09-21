@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { SlidingTabs } from '../../../components/ui/SlidingTabs'
 import { cn } from '../../../lib/utils'
 import { AccountSection } from '../components/AccountSection'
 import { PayPageSection } from '../components/PayPageSection'
@@ -41,7 +42,6 @@ export function SettingsPage() {
   const activeTab: TabId = isTabId(requested) ? requested : 'profile'
 
   const trackRef = useRef<HTMLDivElement>(null)
-  const pillRefs = useRef<Map<TabId, HTMLButtonElement>>(new Map())
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
@@ -68,7 +68,7 @@ export function SettingsPage() {
   const scrollTrack = (direction: 1 | -1) => {
     const track = trackRef.current
     if (!track) return
-    const pills = Array.from(track.querySelectorAll<HTMLButtonElement>('[data-settings-pill]'))
+    const pills = Array.from(track.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
     if (pills.length === 0) return
     const trackRect = track.getBoundingClientRect()
     const edge = direction === 1 ? trackRect.right : trackRect.left
@@ -85,9 +85,10 @@ export function SettingsPage() {
   }
 
   useEffect(() => {
-    const pill = pillRefs.current.get(activeTab)
     const track = trackRef.current
-    if (!pill || !track) return
+    if (!track) return
+    const pill = track.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+    if (!pill) return
     const trackRect = track.getBoundingClientRect()
     const pillRect = pill.getBoundingClientRect()
     if (pillRect.left >= trackRect.left && pillRect.right <= trackRect.right) return
@@ -98,7 +99,7 @@ export function SettingsPage() {
     })
   }, [activeTab])
 
-  const handleTabChange = (key: TabId) => {
+  const handleTabChange = (key: string) => {
     const next = new URLSearchParams(searchParams)
     next.set('view', 'settings')
     next.set('tab', key)
@@ -112,10 +113,7 @@ export function SettingsPage() {
         description="Manage your profile, public PayPage, payout details and account."
       />
 
-      <nav
-        aria-label="Settings sections"
-        className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-sm"
-      >
+      <div className="flex items-center gap-1">
         <button
           type="button"
           aria-label="Scroll settings sections backward"
@@ -128,37 +126,16 @@ export function SettingsPage() {
 
         <div
           ref={trackRef}
-          role="tablist"
-          aria-label="Settings sections"
-          className="no-scrollbar flex w-full min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain py-0.5"
+          className="no-scrollbar flex w-full min-w-0 flex-1 items-center overflow-x-auto overscroll-x-contain"
         >
-          {TABS.map((tab) => {
-            const selected = tab.id === activeTab
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  if (el) pillRefs.current.set(tab.id, el)
-                  else pillRefs.current.delete(tab.id)
-                }}
-                type="button"
-                role="tab"
-                id={`settings-tab-${tab.id}`}
-                aria-selected={selected}
-                aria-controls={`settings-panel-${tab.id}`}
-                data-settings-pill
-                onClick={() => handleTabChange(tab.id)}
-                className={cn(
-                  'press-subtle transition-standard inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-4 text-sm leading-5 tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none',
-                  selected
-                    ? 'bg-brand-500 font-semibold text-brand-950 shadow-xs'
-                    : 'font-medium text-muted hover:bg-surface-secondary hover:text-foreground',
-                )}
-              >
-                {tab.label}
-              </button>
-            )
-          })}
+          <SlidingTabs
+            aria-label="Settings sections"
+            selectedKey={activeTab}
+            onSelectionChange={handleTabChange}
+            getTabId={(key) => `settings-tab-${key}`}
+            getPanelId={(key) => `settings-panel-${key}`}
+            items={TABS.map(({ id, label }) => ({ key: id, label }))}
+          />
         </div>
 
         <button
@@ -170,7 +147,7 @@ export function SettingsPage() {
         >
           <ChevronRight className="size-4" aria-hidden="true" />
         </button>
-      </nav>
+      </div>
 
       {TABS.map((tab) => {
         const selected = tab.id === activeTab

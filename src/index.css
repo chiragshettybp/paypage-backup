@@ -380,6 +380,131 @@ img {
   }
 }
 
+/* Tabs sliding — transitions.dev "tabs-sliding" pattern.
+   The active tab is a measured pill that tweens translate3d + width;
+   tab labels only transition color so the pill is the only mover. */
+:root {
+  --tabs-dur: var(--motion-normal);
+  --tabs-ease: var(--motion-ease-out);
+  --tabs-radius: 9999px;
+  --tabs-pad: 3px;
+  --tabs-gap: 2px;
+  --tabs-height: 2.5rem;
+  --tabs-pad-x: 0.875rem;
+  --tabs-text-muted: var(--muted);
+  --tabs-text-active: var(--foreground);
+  --tabs-bar-bg: var(--surface-secondary);
+  --tabs-pill-bg: var(--surface);
+  --tabs-pill-border: var(--separator);
+  --tabs-pill-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.t-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tabs-gap);
+  padding: var(--tabs-pad);
+  border-radius: var(--tabs-radius);
+  background: var(--tabs-bar-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.t-tabs-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.t-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.t-tabs-pill {
+  position: absolute;
+  top: var(--tabs-pad);
+  left: 0;
+  z-index: 0;
+  height: var(--tabs-height);
+  width: 0;
+  border: 1px solid var(--tabs-pill-border);
+  border-radius: var(--tabs-radius);
+  background: var(--tabs-pill-bg);
+  box-shadow: var(--tabs-pill-shadow);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+}
+
+.t-tab {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--tabs-radius);
+  background: transparent;
+  min-height: var(--tabs-height);
+  padding: 0.25rem var(--tabs-pad-x);
+  color: var(--tabs-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+
+.t-tab[aria-selected='true'],
+.t-tab:hover:not([aria-selected='true']) {
+  color: var(--tabs-text-active);
+}
+
+.t-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.t-tabs-lg {
+  --tabs-height: 2.75rem;
+  --tabs-pad-x: 1rem;
+}
+
+.t-tabs-lg .t-tab {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.t-tabs-storefront {
+  --tabs-bar-bg: transparent;
+  --tabs-pill-bg: var(--storefront-tab-active-bg);
+  --tabs-pill-border: var(--storefront-tab-active-bg);
+  --tabs-pill-shadow: none;
+  --tabs-text-muted: var(--storefront-primary-text);
+  --tabs-text-active: var(--storefront-tab-active-text);
+  --tabs-height: 2.75rem;
+  --tabs-pad-x: 1rem;
+}
+
+.t-tabs-storefront .t-tab {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-tabs-pill,
+  .t-tab {
+    transition: none;
+  }
+}
+
 /* Chevron rotation shared by every expand/collapse control. */
 .chevron-rotate {
   transition: transform var(--motion-fast) var(--motion-ease);
@@ -659,6 +784,25 @@ img {
 
 .fade-up {
   animation: fade-up var(--motion-normal) var(--motion-ease) both;
+}
+
+@keyframes check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.check-pop {
+  animation: check-pop 0.35s var(--motion-ease-out) both;
 }
 
 /* Staggered list entrance — opt-in for activity/transaction/order lists.

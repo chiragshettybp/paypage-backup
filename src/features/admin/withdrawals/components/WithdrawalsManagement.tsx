@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Modal, Tabs } from '@heroui/react'
+import { Button, Modal } from '@heroui/react'
 import { Banknote, CheckCircle2, Clock3, Search } from 'lucide-react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { SlidingTabs } from '../../../../components/ui/SlidingTabs'
 import { EmptyState } from '../../../../components/ui/EmptyState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
@@ -152,18 +153,13 @@ export function WithdrawalsManagement() {
         </div>
       )}
 
-      <Tabs selectedKey={status} onSelectionChange={(key) => updateParams({ status: String(key), page: null })}>
-        <Tabs.ListContainer className="overflow-x-auto">
-          <Tabs.List aria-label="Filter withdrawals by status">
-            {FILTERS.map((filter) => (
-              <Tabs.Tab key={filter.key} id={filter.key}>
-                {filter.label}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
+      <SlidingTabs
+        scrollable
+        aria-label="Filter withdrawals by status"
+        selectedKey={status}
+        onSelectionChange={(key) => updateParams({ status: key, page: null })}
+        items={FILTERS}
+      />
 
       {list.isLoading ? (
         <ListSkeleton rows={4} />

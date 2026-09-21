@@ -79,7 +79,11 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
               id={`onboarding-social-${platform.key}`}
               label={platform.label}
               value={links[platform.key]}
-              onChange={(value) => setLinks((current) => ({ ...current, [platform.key]: value }))}
+              onChange={(value) => {
+                setLinks((current) => ({ ...current, [platform.key]: value }))
+                setErrors((current) => (current[platform.key] ? { ...current, [platform.key]: undefined } : current))
+                setRequireOne(false)
+              }}
               error={errors[platform.key]}
               placeholder={platform.placeholder}
               type="url"
@@ -100,7 +104,7 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
         <Button type="button" variant="ghost" className="min-h-11" onPress={onBack} isDisabled={pending}>
           Back
         </Button>
-        <Button type="submit" variant="primary" className="min-h-11" isPending={pending} isDisabled={pending || requireOne}>
+        <Button type="submit" variant="primary" className="min-h-11" isPending={pending} isDisabled={pending}>
           Continue
         </Button>
       </div>

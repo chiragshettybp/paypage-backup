@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router-dom'
-import { Button, Tabs } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { Receipt, Search, ShoppingBag } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { SlidingTabs } from '../../../components/ui/SlidingTabs'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../components/ui/LoadingState'
@@ -50,41 +51,26 @@ export function OrdersView() {
       />
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <Tabs
+        <SlidingTabs
+          scrollable
+          aria-label="Order role"
           selectedKey={tab}
-          onSelectionChange={(key) => updateParams({ tab: String(key), page: null })}
-        >
-          <Tabs.ListContainer className="overflow-x-auto">
-            <Tabs.List aria-label="Order role">
-              <Tabs.Tab id="sales">
-                Sales
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="purchases">
-                Purchases
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
+          onSelectionChange={(key) => updateParams({ tab: key, page: null })}
+          items={[
+            { key: 'sales', label: 'Sales' },
+            { key: 'purchases', label: 'Purchases' },
+          ]}
+        />
 
-        <Tabs
+        <SlidingTabs
+          scrollable
+          aria-label="Filter orders by status"
           selectedKey={status ?? 'all'}
           onSelectionChange={(key) =>
-            updateParams({ status: key === 'all' ? null : String(key), page: null })
+            updateParams({ status: key === 'all' ? null : key, page: null })
           }
-        >
-          <Tabs.ListContainer className="overflow-x-auto">
-            <Tabs.List aria-label="Filter orders by status">
-              {STATUS_FILTERS.map((filter) => (
-                <Tabs.Tab key={filter.key} id={filter.key}>
-                  {filter.label}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
+          items={STATUS_FILTERS}
+        />
       </div>
 
       {isLoading ? (

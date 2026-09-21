@@ -7,7 +7,7 @@ export function LandingHero() {
   const navigate = useNavigate()
 
   return (
-    <section className="relative isolate overflow-hidden">
+    <section className="relative isolate overflow-hidden lg:grid lg:h-[calc(100vh-4rem)] lg:grid-cols-2 supports-[height:100dvh]:lg:h-[calc(100dvh-4rem)]">
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-20 bg-gradient-to-b from-accent-soft via-background to-background"
@@ -17,22 +17,22 @@ export function LandingHero() {
         className="absolute -top-32 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
       />
 
-      <div className="lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-8 lg:py-16">
-        <div className="lg:order-first">
-          <video
-            src="/hero-video.mp4"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-            tabIndex={-1}
-            className="pointer-events-none block h-auto w-full bg-surface-secondary lg:rounded-2xl lg:shadow-xl lg:ring-1 lg:ring-border"
-          />
-        </div>
+      <div className="lg:min-h-0">
+        <video
+          src="/hero-video.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="pointer-events-none block h-auto w-full bg-surface-secondary lg:h-full lg:object-cover"
+        />
+      </div>
 
-        <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 text-center sm:px-6 lg:max-w-none lg:px-0 lg:pb-0 lg:pt-0 lg:text-left">
+      <div className="lg:flex lg:items-center lg:px-12 xl:px-20">
+        <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 text-center sm:px-6 lg:max-w-xl lg:px-0 lg:py-0 lg:text-left xl:max-w-2xl">
           <Eyebrow icon={<Sparkles className="size-3.5 text-brand-800" aria-hidden="true" />}>
             One link to sell your work
           </Eyebrow>

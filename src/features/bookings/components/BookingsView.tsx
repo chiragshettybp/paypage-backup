@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router-dom'
-import { Button, Tabs } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { CalendarClock, Search } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { SlidingTabs } from '../../../components/ui/SlidingTabs'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../components/ui/LoadingState'
@@ -64,58 +65,35 @@ export function BookingsView() {
       />
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <Tabs
+        <SlidingTabs
+          scrollable
+          aria-label="Booking role"
           selectedKey={tab}
-          onSelectionChange={(key) => updateParams({ tab: String(key), page: null })}
-        >
-          <Tabs.ListContainer className="overflow-x-auto">
-            <Tabs.List aria-label="Booking role">
-              <Tabs.Tab id="sales">
-                Sales
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="purchases">
-                Purchases
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
+          onSelectionChange={(key) => updateParams({ tab: key, page: null })}
+          items={[
+            { key: 'sales', label: 'Sales' },
+            { key: 'purchases', label: 'Purchases' },
+          ]}
+        />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <Tabs
+          <SlidingTabs
+            scrollable
+            aria-label="Filter bookings by time"
             selectedKey={scope}
-            onSelectionChange={(key) => updateParams({ scope: String(key), page: null })}
-          >
-            <Tabs.ListContainer className="overflow-x-auto">
-              <Tabs.List aria-label="Filter bookings by time">
-                {SCOPES.map((item) => (
-                  <Tabs.Tab key={item.key} id={item.key}>
-                    {item.label}
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs.ListContainer>
-          </Tabs>
+            onSelectionChange={(key) => updateParams({ scope: key, page: null })}
+            items={SCOPES}
+          />
 
-          <Tabs
+          <SlidingTabs
+            scrollable
+            aria-label="Filter bookings by status"
             selectedKey={status ?? 'all'}
             onSelectionChange={(key) =>
-              updateParams({ status: key === 'all' ? null : String(key), page: null })
+              updateParams({ status: key === 'all' ? null : key, page: null })
             }
-          >
-            <Tabs.ListContainer className="overflow-x-auto">
-              <Tabs.List aria-label="Filter bookings by status">
-                {STATUS_FILTERS.map((filter) => (
-                  <Tabs.Tab key={filter.key} id={filter.key}>
-                    {filter.label}
-                    <Tabs.Indicator />
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs.ListContainer>
-          </Tabs>
+            items={STATUS_FILTERS}
+          />
         </div>
       </div>
 

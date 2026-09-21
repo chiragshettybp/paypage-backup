@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, Checkbox } from '@heroui/react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowRight, Lock, Mail, User } from 'lucide-react'
+import { ArrowRight, Check, Loader2, Lock, Mail, User } from 'lucide-react'
 import {
   errorMessage,
   isStrongPassword,
@@ -42,6 +42,15 @@ export function SignupForm() {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'submitting' | 'success'>('idle')
+  const successTimer = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (successTimer.current !== null) window.clearTimeout(successTimer.current)
+    },
+    [],
+  )
 
   function validate(): FieldErrors {
     const next: FieldErrors = {}
@@ -63,17 +72,24 @@ export function SignupForm() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
+    setPhase('submitting')
     signUp.mutate(
       { name, email, phone, password, acceptedTerms },
       {
         onSuccess: (data: { session: Session | null }) => {
-          if (data.session) {
-            navigate('/onboarding', { replace: true })
-            return
-          }
-          setSubmitted(true)
+          setPhase('success')
+          successTimer.current = window.setTimeout(() => {
+            if (data.session) {
+              navigate('/onboarding', { replace: true })
+              return
+            }
+            setSubmitted(true)
+          }, 700)
         },
-        onError: (error: unknown) => setFormError(errorMessage(error)),
+        onError: (error: unknown) => {
+          setPhase('idle')
+          setFormError(errorMessage(error))
+        },
       },
     )
   }
@@ -202,11 +218,21 @@ export function SignupForm() {
               type="submit"
               variant="primary"
               fullWidth
-              isPending={signUp.isPending}
+              isDisabled={phase === 'submitting'}
               className="min-h-12 rounded-xl text-sm font-semibold"
             >
-              Create account
-              <ArrowRight className="size-4" aria-hidden="true" />
+              {phase === 'submitting' ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : phase === 'success' ? (
+                <Check className="size-4 check-pop" aria-hidden="true" />
+              ) : (
+                <ArrowRight className="size-4" aria-hidden="true" />
+              )}
+              {phase === 'submitting'
+                ? 'Creating account…'
+                : phase === 'success'
+                  ? 'Account created!'
+                  : 'Create account'}
             </Button>
           </form>
         </div>
