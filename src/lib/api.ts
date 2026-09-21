@@ -1,6 +1,5 @@
 import { supabase } from './supabase'
 import type {
-  AdminWithdrawal,
   BalanceSummary,
   Booking,
   CheckoutIntent,
@@ -36,14 +35,19 @@ import type {
 // ---------------------------------------------------------------------------
 // Profiles
 // ---------------------------------------------------------------------------
+// Profiles are column-granted to API roles (admin PIN columns are sealed), so
+// `select('*')` is not permitted. Always select this explicit allow-list.
+export const PROFILE_COLUMNS =
+  'id, email, name, username, avatar_url, bio, social_links, phone, terms_accepted_at, payout_details, role, is_suspended, storefront_visible, created_at, updated_at'
+
 export async function fetchProfile(userId: string): Promise<Profile> {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single()
+  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single()
   if (error) throw error
   return data
 }
 
 export async function updateProfile(userId: string, patch: Partial<Profile>): Promise<Profile> {
-  const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('*').single()
+  const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select(PROFILE_COLUMNS).single()
   if (error) throw error
   return data
 }
@@ -808,7 +812,7 @@ export async function removePublicUrlObject(bucket: string, url: string | null |
 // Admin
 // ---------------------------------------------------------------------------
 export async function fetchAllCreators(search?: string) {
-  let query = supabase.from('profiles').select('*').order('created_at', { ascending: false })
+  let query = supabase.from('profiles').select(PROFILE_COLUMNS).order('created_at', { ascending: false })
   if (search?.trim()) {
     query = query.or(`name.ilike.%${search.trim()}%,username.ilike.%${search.trim()}%,email.ilike.%${search.trim()}%`)
   }
@@ -818,7 +822,7 @@ export async function fetchAllCreators(search?: string) {
 }
 
 export async function fetchCreatorAdmin(id: string): Promise<Profile | null> {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle()
+  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle()
   if (error) throw error
   return data
 }
@@ -987,88 +991,6 @@ export interface CreateWithdrawalResult {
 
 export async function createWithdrawal(input: CreateWithdrawalInput): Promise<CreateWithdrawalResult> {
   return callFunction<CreateWithdrawalResult>('create-withdrawal', input)
-}
-
-// ---------------------------------------------------------------------------
-// Admin Withdrawal Management (direct RPC — server-side, admin-gated in SQL)
-// ---------------------------------------------------------------------------
-
-export type ReviewWithdrawalAction = 'approve' | 'reject'
-
-export interface ReviewWithdrawalResult {
-  ok: boolean
-  status?: string
-  unchanged?: boolean
-  reversed?: boolean
-  withdrawal_id?: string
-  error?: string
-}
-
-function friendlyWithdrawalError(code: string | undefined): Error {
-  switch (code) {
-    case 'withdrawal_not_found':
-      return new Error('That withdrawal no longer exists.')
-    case 'invalid_action':
-      return new Error('Invalid review action.')
-    case 'invalid_state':
-      return new Error('Only pending withdrawals can be reviewed.')
-    case 'reason_required':
-      return new Error('Please enter a reason for rejection.')
-    case 'invalid_reference':
-      return new Error('Enter a valid transaction / UTR reference (4–64 characters).')
-    case 'reference_mismatch':
-      return new Error('This withdrawal was already completed with a different reference.')
-    case 'not_authorized':
-      return new Error('You don’t have access to this information.')
-    default:
-      return new Error('We couldn’t update this withdrawal. Please try again.')
-  }
-}
-
-function throwWithdrawalResult(result: ReviewWithdrawalResult): ReviewWithdrawalResult {
-  if (!result?.ok) throw friendlyWithdrawalError(result?.error)
-  return result
-}
-
-export async function reviewWithdrawal(input: {
-  withdrawal_id: string
-  action: ReviewWithdrawalAction
-  reason?: string
-}): Promise<ReviewWithdrawalResult> {
-  const { data, error } = await supabase.rpc('review_withdrawal', {
-    p_withdrawal_id: input.withdrawal_id,
-    p_action: input.action,
-    p_reason: input.reason ?? null,
-  })
-  if (error) throw friendlyWithdrawalError(error.message)
-  return throwWithdrawalResult(data as ReviewWithdrawalResult)
-}
-
-export async function completeWithdrawal(input: {
-  withdrawal_id: string
-  reference_id: string
-}): Promise<ReviewWithdrawalResult> {
-  const { data, error } = await supabase.rpc('complete_withdrawal', {
-    p_withdrawal_id: input.withdrawal_id,
-    p_reference_id: input.reference_id,
-  })
-  if (error) throw friendlyWithdrawalError(error.message)
-  return throwWithdrawalResult(data as ReviewWithdrawalResult)
-}
-
-export async function fetchAdminWithdrawals(
-  status: string | null = null,
-  page = 0,
-  pageSize = PAGE_SIZE,
-): Promise<Paged<AdminWithdrawal>> {
-  const { data, error } = await supabase.rpc('admin_withdrawals', {
-    p_status: status,
-    p_limit: pageSize,
-    p_offset: page * pageSize,
-  })
-  if (error) throw friendlyWithdrawalError(error.message)
-  const rows = (data ?? []) as AdminWithdrawal[]
-  return { rows, total: Number(rows[0]?.total_count ?? 0) }
 }
 
 export async function fetchCheckoutItem(

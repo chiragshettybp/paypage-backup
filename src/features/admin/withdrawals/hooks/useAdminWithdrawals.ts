@@ -1,14 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { toast } from '@heroui/react'
-import { queryKeys } from '../../../../lib/queryClient'
 import {
   completeWithdrawal,
+  fetchAdminWithdrawalStats,
   fetchAdminWithdrawals,
   reviewWithdrawal,
-  type ReviewWithdrawalAction,
-  type ReviewWithdrawalResult,
-} from '../../../../lib/api'
-import type { AdminWithdrawal, Paged } from '../../../../lib/types'
+} from '../../lib/api'
+import { adminQueryKeys, invalidateAdmin } from '../../lib/invalidation'
+import type {
+  AdminWithdrawal,
+  Paged,
+  ReviewWithdrawalAction,
+  ReviewWithdrawalResult,
+} from '../../lib/types'
 
 export type AdminWithdrawalFilter = 'all' | 'pending' | 'approved' | 'completed' | 'rejected'
 
@@ -17,7 +21,7 @@ export function useAdminWithdrawals(
   page: number,
 ): UseQueryResult<Paged<AdminWithdrawal>, Error> {
   return useQuery({
-    queryKey: queryKeys.adminWithdrawals(status, page),
+    queryKey: adminQueryKeys.withdrawals(status, page),
     queryFn: () => fetchAdminWithdrawals(status === 'all' ? null : status, page),
     placeholderData: keepPreviousData,
   })
@@ -32,26 +36,17 @@ export interface WithdrawalStats {
 
 export function useAdminWithdrawalStats(): UseQueryResult<WithdrawalStats, Error> {
   return useQuery({
-    queryKey: queryKeys.adminWithdrawalStats,
+    queryKey: adminQueryKeys.withdrawalStats,
     queryFn: async (): Promise<WithdrawalStats> => {
-      const [pending, approved] = await Promise.all([
-        fetchAdminWithdrawals('pending', 0, 500),
-        fetchAdminWithdrawals('approved', 0, 500),
-      ])
-      const sum = (rows: { amount: number }[]) => rows.reduce((total, row) => total + Number(row.amount), 0)
+      const stats = await fetchAdminWithdrawalStats()
       return {
-        pendingCount: pending.total,
-        pendingAmount: sum(pending.rows),
-        approvedCount: approved.total,
-        approvedAmount: sum(approved.rows),
+        pendingCount: stats.pending.count,
+        pendingAmount: stats.pending.amount,
+        approvedCount: stats.approved.count,
+        approvedAmount: stats.approved.amount,
       }
     },
   })
-}
-
-function invalidateAdmin(client: ReturnType<typeof useQueryClient>) {
-  client.invalidateQueries({ queryKey: ['admin-withdrawals'] })
-  client.invalidateQueries({ queryKey: queryKeys.adminWithdrawalStats })
 }
 
 export function useReviewWithdrawal() {

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { supabase } from '../../../lib/supabase'
+import { invalidateAdmin } from '../lib/invalidation'
 import { emitRealtimeNotice } from '../../finance/realtime'
 
 /**
@@ -19,10 +20,7 @@ export function useAdminRealtime(): void {
 
     const channel = supabase.channel('admin-finance')
 
-    const invalidate = () => {
-      client.invalidateQueries({ queryKey: ['admin-withdrawals'] })
-      client.invalidateQueries({ queryKey: ['admin-withdrawal-stats'] })
-    }
+    const invalidate = () => invalidateAdmin(client)
 
     const listen = (table: string, message: string) => {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {

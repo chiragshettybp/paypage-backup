@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button, Modal } from '@heroui/react'
+
+export interface ConfirmTypeInput {
+  label: string
+  value: string
+}
 
 interface ConfirmDialogProps {
   isOpen: boolean
@@ -11,6 +16,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string
   tone?: 'default' | 'danger'
   isPending?: boolean
+  confirmType?: ConfirmTypeInput
   onConfirm: () => void
 }
 
@@ -23,8 +29,16 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   tone = 'default',
   isPending = false,
+  confirmType,
   onConfirm,
 }: ConfirmDialogProps) {
+  const [typed, setTyped] = useState('')
+  const confirmDisabled = Boolean(confirmType && typed !== confirmType.value)
+
+  useEffect(() => {
+    if (isOpen) setTyped('')
+  }, [isOpen, confirmType?.value])
+
   return (
     <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Backdrop isDismissable={!isPending}>
@@ -40,11 +54,41 @@ export function ConfirmDialog({
               <Modal.CloseTrigger aria-label="Close dialog" isDisabled={isPending} />
             </Modal.Header>
             {description ? <Modal.Body className="text-sm leading-5 text-muted">{description}</Modal.Body> : null}
+            {confirmType ? (
+              <Modal.Body className="flex flex-col gap-1.5">
+                <label htmlFor="confirm-dialog-type" className="text-sm font-medium leading-5 text-foreground">
+                  {confirmType.label}
+                </label>
+                <input
+                  id="confirm-dialog-type"
+                  type="text"
+                  value={typed}
+                  autoFocus
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => setTyped(event.target.value)}
+                  aria-invalid={typed.length > 0 && typed !== confirmType.value}
+                  aria-describedby="confirm-dialog-hint"
+                  className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm leading-5 text-foreground transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+                />
+                <p id="confirm-dialog-hint" className="text-xs leading-4 text-muted" aria-live="polite">
+                  {typed.length > 0 && typed !== confirmType.value
+                    ? 'The text does not match yet — confirm stays disabled until it does.'
+                    : 'Confirm is enabled once the text matches exactly.'}
+                </p>
+              </Modal.Body>
+            ) : null}
             <Modal.Footer>
               <Button variant="tertiary" className="min-h-11" isDisabled={isPending} onPress={() => onOpenChange(false)}>
                 {cancelLabel}
               </Button>
-              <Button variant={tone === 'danger' ? 'danger' : 'primary'} className="min-h-11" isPending={isPending} onPress={onConfirm}>
+              <Button
+                variant={tone === 'danger' ? 'danger' : 'primary'}
+                className="min-h-11"
+                isDisabled={confirmDisabled}
+                isPending={isPending}
+                onPress={onConfirm}
+              >
                 {confirmLabel}
               </Button>
             </Modal.Footer>

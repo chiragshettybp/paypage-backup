@@ -15,7 +15,7 @@ import { Pagination } from '../../../finance/components/Pagination'
 import { withdrawalStatusMeta } from '../../../finance/lib/status'
 import { formatDateTime } from '../../../../lib/format'
 import { PAGE_SIZE } from '../../../../lib/api'
-import type { AdminWithdrawal } from '../../../../lib/types'
+import type { AdminWithdrawal } from '../../lib/types'
 import {
   useAdminWithdrawals,
   useAdminWithdrawalStats,

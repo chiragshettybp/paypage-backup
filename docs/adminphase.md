@@ -83,7 +83,7 @@ audit home, prepare storage/index foundations, and extract shared Admin service 
 | Contract block | Scope |
 |---|---|
 | Foundation | Create `src/features/admin/lib/{api.ts, types.ts, errors.ts}` consolidating the existing withdrawal API calls + RPC error mapping (`Forbidden`, `RATE_LIMIT`, `PGRST`), and `src/features/admin/lib/invalidation.ts` registry (initially the two existing keys). Move existing `useAdminWithdrawals` onto `api.ts` (behavior identical). |
-| Database | New migration `..._admin_foundation.sql`: (1) `revoke execute on function public.create_withdrawal_reservation(uuid, numeric, jsonb) from authenticated;` (keep `service_role` grant) — closes R9. (2) Table `public.admin_audit_log` (schema in adminarchitecture §14) + RLS: `enable row level security`; policy `admin_audit_select (is_admin()) select`; **no** insert/update/delete policies (writes only via SECURITY-DEFINER function `admin_audit(action, entity_type, entity_id, details)` which checks `is_admin()` and stamps `auth.uid()`; grant execute to `authenticated`). (3) Storage: add admin policy to bucket `product-files` (SELECT for `is_admin()` on objects) so admin previews work. (4) Missing platform-wide indexes (adminarchitecture §16): `orders(created_at desc, status)`, `bookings(created_at desc, status)`, `payments(created_at desc, status)`, `withdrawals(created_at desc, status)`, `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)`. |
+| Database | New migration `..._admin_foundation.sql`: (1) `revoke execute on function public.create_withdrawal_reservation(uuid, numeric, text) from authenticated;` (signature `text` for the idempotency key, not `jsonb`); `service_role` keeps EXECUTE, and the RPC's internal authorization is widened to also accept a `service_role` caller — `auth.uid()` is NULL for the service key, so without this the `create-withdrawal` edge-function path could not pass the creator/admin check — closes R9. (2) Table `public.admin_audit_log` (schema in adminarchitecture §14) + RLS: `enable row level security`; policy `admin_audit_select (is_admin()) select`; **no** insert/update/delete policies (writes only via SECURITY-DEFINER function `admin_audit(action, entity_type, entity_id, details)` which checks `is_admin()` and stamps `auth.uid()`; grant execute to `authenticated`). (3) Storage: add admin policy to bucket `product-files` (SELECT for `is_admin()` on objects) so admin previews work. (4) Missing platform-wide indexes (adminarchitecture §16): `orders(created_at desc, status)`, `bookings(created_at desc, status)`, `payments(created_at desc, status)`, `withdrawals(created_at desc, status)`, `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)`. |
 | Backend | No new user-facing functions beyond `admin_audit()`. |
 | Security | Revoke from `authenticated` only; confirm `create-withdrawal` edge function (service role) still calls the RPC and still validates payout details + bank snapshot (assert in tests). |
 | UI | None (substrate only). |
@@ -107,39 +107,40 @@ cannot see others beyond their own policies. (4) All six new indexes exist and `
 
 | Contract block | Scope |
 |---|---|
-| Foundation | Verify `RequireAdmin`/`is_admin` end-to-end; add a top-level `useIsAdmin` guard hook and an `AdminForbiddenGate` wrapper used by every admin page (falls back to `/403`). |
-| Database | New migration `..._admin_auth.sql`: add `admin_pin_hash text, admin_pin_set_at timestamptz, admin_pin_last_changed_at timestamptz` to `profiles` (nullable; hash = argon2id via `crypt()`). RPCs: `admin_set_pin(p_pin)` (min 6 digits, confirm in UI, `is_admin()`, audit), `admin_verify_access(p_pin)` → `{ok, expires_at}` issuing signed token (HMAC in `app_settings`, exp = now + settings.admin_pin_expiry_minutes), `admin_check_pin_expiry()` (read); helper `admin_token_valid()` used by later FIN RPCs (signature + exp + `sub = auth.uid()`). |
-| Backend | Token issuer/validator as SQL functions only (no new edge function); PIN hash never selected by any RPC returning profile rows (`select` grants exclude the hash columns). |
-| Security | Store hash only; rate-limit `admin_verify_access` (max 5 attempts/min — `pgcrypto`-free simple counter column or existing rate-limit pattern), audit failed+successful verifications; token secret rotate support. |
-| UI | `AdminPinModal` component (Phase 2 shared pool): enter PIN, error handling, success → keeps token in React state (never in localStorage), expiry countdown; "change PIN" surface lives here but surfaces in Settings (Phase 13). |
-| Business logic | PIN TTL from settings default 10 min; verification required for FIN/SEC WRITE class (each page checks before its money action). |
-| Validation | PIN: 6 digits; confirm-match; no reuse of previous 3; expiry re-verify on every FIN action. |
-| Loading/empty/error | PIN modal loading state while verifying; error states for wrong PIN, locked, expired. |
-| Testing | Unit: token sign/verify/expiry. Integration: admin set+verify OK; wrong PIN locked; expired token rejected by `admin_token_valid`; non-admin cannot call `admin_set_pin`/`admin_verify_access`. |
-| Regression | Existing guards (`RequireAdmin` → `/403`), creator flows, withdrawal queue still work. |
-| DoD | PIN end-to-end (set/verify/expire/rate-limit); guards verified; audit on PIN changes; regression green. |
+| Foundation | Verify `RequireAdmin`/`is_admin` end-to-end; add a top-level `useIsAdmin` guard hook and an `AdminForbiddenGate` wrapper used by every admin page (falls back to `/403`). (BOTH LIVE.) |
+| Database | Migration `20260921000001_admin_auth.sql` (APPLIED): add `admin_pin_hash text, admin_pin_set_at timestamptz, admin_pin_last_changed_at timestamptz` to `profiles` (nullable). **Deviation — argon2 unavailable:** this Supabase PG17/`pgcrypto` 1.3 build rejects `gen_salt('argon2id')`, so the hash is **bcrypt cost 12** (`crypt(p_pin, gen_salt('bf', 12))`). Table `admin_pin_history(admin_id, pin_hash, seq bigint identity, created_at)` keeps the last 3 hashes for no-reuse (ordering is `seq desc` — identity column, deterministic even within one transaction). Sealed secret store `app_settings(key, value)` — RLS on, zero policies/grants — holds `admin_token_secret` (32 random bytes hex). `platform_settings.admin_pin_expiry_minutes` default 10 (check 1..1440). `profiles` downgraded from ALL to column grants (`select`/`update` allow-lists that exclude `admin_pin_*`; `service_role` untouched). RPCs (all `SECURITY DEFINER`, `set search_path = public, extensions`; execute granted to `authenticated` only): `admin_set_pin(p_pin, p_pin_token default null)` (first-time set needs no token; changes need a valid token; 6 digits; audit), `admin_verify_access(p_pin)` → `{ok, token, expires_at}` — HMAC-SHA256-signed token (`base64url({sub,iat,exp}).hex_sig`, newline-free), rate-limited 5 failures/rolling minute via the audit table counter, audits failed/success, `admin_pin_status()` → `{pin_set, set_at, last_changed_at, expiry_minutes, failed_attempts, rate_limited}`, `admin_check_pin_expiry(p_token)`, `admin_token_valid(p_token)` (used by later FIN RPCs: sig + exp + `sub = auth.uid()`), `admin_rotate_token_secret(p_pin_token)`. Internal helpers `admin__b64url_encode/decode`, `admin__issue_token`, `admin__token_payload` have execute revoked from every API role. |
+| Backend | Token issuer/validator as SQL functions only (no new edge function); PIN hash never selected by any RPC returning profile rows (`select` grants exclude the hash columns); `PROFILE_COLUMNS` constant in `src/lib/api.ts` replaces every `select('*')` on `profiles` (column-level grants break `*`). |
+| Security | Store hash only; rate-limit `admin_verify_access` (max 5 attempts/min) — counter is a 60 s window `count(*)` over `admin_audit_log` rows `action='admin.pin.verify_failed'`; audit failed+successful+rate-limited verifications; token secret rotate supported and proven in regression. |
+| UI | `useAdminPin`/`AdminPinProvider` (token held in React state only — never `localStorage`), `AdminPinModal` (6-digit entry, inline errors, attempts-remaining + lockout countdown, expiry note), `AdminPinPanel` (set / change / lock / reset-admin-sessions), `AdminForbiddenGate` + `useIsAdmin` wrapping every admin view; Panel lives in the live admin **Settings** view (`?view=settings`). |
+| Business logic | PIN TTL from settings default 10 min; token auto-expires in the provider (per-second countdown, clears at 0); verification required for PIN-change SEC WRITE (backend enforces `pin_required` without a valid token). |
+| Validation | PIN: 6 digits, confirm-match in UI, no reuse of previous 3, format checked server-side, change requires expiry-valid token. |
+| Loading/empty/error | PIN modal/pending states while verifying; error states for wrong PIN (+attempts left), rate-limited (+retry countdown), expired, not-set, permission denied (gate EmptyState); panel skeleton/ErrorState. |
+| Testing | `supabase/tests/admin_auth_regression.sql` (single txn + ROLLBACK, `pg_temp.ok` harness, all **PASS**): set/verify/expire/tampered/forged/expired tokens, change-without-token denied, 3-deep reuse window, rotation invalidates old tokens, 6th wrong attempt blocked + audited, lockout recovery, non-admin denied on every RPC surface, sealed columns/tables/functions, audit hygiene (no PIN in details), regression of existing admin RPC grants (review/complete/reservation service-only). |
+| Regression | Existing guards (`RequireAdmin` → `/403`), creator flows, withdrawal queue still work (asserted in suite); `npm run typecheck`/`lint`/`build` green. |
+| DoD | PIN end-to-end (set/verify/expire/rate-limit/reuse/rotate/recovery); guards verified; audit on PIN changes; regression green — all **done**. |
 
 **Acceptance criteria**: (1) non-admins never render any `/admin/**` content (server + client both deny).
 (2) A FIN/SEC action fails without a valid unexpired PIN token. (3) 6th wrong-PIN attempt within the window is
 blocked and audited. (4) Neither `admin_pin_hash` nor the token secret is returned by any API.
+
 ## 5. Phase 2 — Admin application shell & shared UI foundation
 
 **Objective**: the usable Admin chrome all pages live in — final navigation (adminarchitecture §6.1/§8),
 routing for every view (still `Placeholder`-scoped but navigable and persistent), and the shared component /
-query / realtime primitives later phases consume.
+query / realtime primitives later phases consume. **STATUS: ✅ IMPLEMENTED** (see record below).
 
 | Contract block | Scope |
 |---|---|
-| Foundation | Skip-skeleton: keep `AdminLayout` (`AppShell` + sidebar + mobile nav + `useAdminRealtime` + `RealtimeNotice`). Extend `nav.ts` admin arrays with the final groups/sections (themes, transactions, balances, reconciliation, revenue, profit, audit) and re-label groups; `isNavItemActive` unchanged. |
+| Foundation | (DONE.) Skip-skeleton: keep `AdminLayout` (`AppShell` + sidebar + mobile nav + `useAdminRealtime` + `RealtimeNotice`). `nav.ts` admin arrays extended with the final §6.1 groups/sections (themes, transactions, balances, reconciliation, revenue, profit, audit added; groups re-labelled Platform/Commerce/Finance/Configuration/Security); `adminMoreNav` carries the 12 non-pinned items; `isNavItemActive` unchanged. |
 | Database | None (Phase 0/1 covers). |
 | Backend | None (Page stubs still call no money RPC). |
-| Security | `AdminPage` switch handles all 16 views; unknown `view` → overview (match existing behavior); detail route placeholders get titles; `AdminForbiddenGate` wraps each stub. |
-| UI | `src/components/admin/` shared pool (one phase): `DataTable`, `FilterBar` (status/date/type → URL query), `SearchInput` (debounced 300 ms), `PageMetaBar` (source labels AUTHORITATIVE/DERIVED, updated timestamp), `TabPanel`, `AuditStampChip`, upgraded `ConfirmDialog` (typed-input confirm mode), `AdminPinModal` (from Phase 1), list factory `useAdminPagedQuery`. |
-| Business logic | URL-state contract §10.3 implemented once (parse/format/serialize filters+page, page-reset on change); export CSV helper (client-side rows-to-file) behind PIN hook. |
-| Validation | Filters validated (dates `yyyy-mm-dd`, enum whitelists, `page >= 0`, `limit` capped). |
-| Loading/empty/error | Standard wrappers for every stub using `ListSkeleton`/`EmptyState`/`ErrorState`. |
-| Testing | Unit: URL-state parse/format/round-trip; DataTable sorting; FilterBar → query. Component smoke tests for shared components. |
-| Regression | Existing withdrawals surface unchanged visually + behaviorally (its code stays). |
+| Security | (DONE.) `AdminPage` switch handles all 16 views; unknown `view` → overview (match existing behavior); detail route placeholders get titles + phase numbers; `AdminForbiddenGate` wraps each stub. |
+| UI | (ALL LIVE.) `src/components/admin/` shared pool: `DataTable` (columns, rows, row-link, sortable headers via pure `sortRows` + `toggleSortDirection` in `sort.ts`), `FilterBar` (status/date/type selects → URL query through `onFilterChange`/`onDateRangeChange`), `SearchInput` (debounced 300 ms), `PageMetaBar` (source labels AUTHORITATIVE/DERIVED + updated timestamp), `TabPanel` (thin HeroUI-tabs wrapper), `AuditStampChip` (read-only actor + timestamp), upgraded `ConfirmDialog` (typed-input confirm mode), `AdminPinModal` (from Phase 1), list factory `useAdminPagedQuery`. |
+| Business logic | (DONE.) URL-state contract §10.3 implemented once in `src/lib/listUrlState.ts` (parse/format/serialize filters+q/from/to/page, enum/date/YMD validation, page-reset on filter change) + `src/features/admin/hooks/useAdminPagedQuery.ts`; export CSV helper in `src/lib/csv.ts` (`rowsToCsv`, `downloadCsv` UTF-8 BOM, `csvFilename`) consumed by PIN-gated `useAdminCsvExport`. |
+| Validation | (DONE.) Filters validated in `parseListUrl`/`serializeListUrl` (dates `yyyy-mm-dd` real-calendar, enum whitelists, `page >= 0`, unknown/invalid values dropped, `limit` capped at RPC level). |
+| Loading/empty/error | (DONE.) Shared wrappers (`ListSkeleton`/`EmptyState`/`ErrorState`) in place and already used by the live withdrawals surface; every stub renders the established registered-and-wired `Placeholder` card. |
+| Testing | (DONE — Vitest added.) Unit: URL-state parse/format/round-trip, DataTable sorting, CSV escaping/download; component smoke tests for `DataTable`, `FilterBar`→query, `SearchInput` debounce, `PageMetaBar`, `AuditStampChip`, `TabPanel`, typed-input `ConfirmDialog`. |
+| Regression | (PASS.) Existing withdrawals surface unchanged visually + behaviorally (its code stays untouched). |
 | DoD | All 16 views navigable in final groups; shared components with tests; URL-state + PIN modal + CSV helper ready; withdrawals still live. |
 
 **Acceptance criteria**: (1) Sidebar/mobile-nav show exactly the §6.1 groups; clicking any item lands on the
@@ -148,25 +149,38 @@ URL and back-button works. (3) `useAdminPagedQuery` returns `{rows, totalCount, 
 the queryClient defaults. (4) Typed-input confirm and PIN modal are usable from any admin page without layout
 regression.
 
+**Implementation record** (frontend-only, no DB changes): `src/lib/nav.ts` — final admin sections (§8 contract:
+add themes/transactions/balances/reconciliation/revenue/profit/audit, re-label groups). `AdminPage.tsx` — switch
+over all 16 views via `ADMIN_PLACEHOLDERS` (per-view phase + description; withdrawals/settings live; unknown →
+overview). `AppRoutes.tsx` — detail placeholders titled + correct phase numbers (creators 5, orders/bookings 8,
+withdrawals 11). New shared pool: `src/components/admin/` (`DataTable`, `sort.ts`, `FilterBar`, `SearchInput`,
+`PageMetaBar`, `TabPanel`, `AuditStampChip`) + upgraded `src/components/ui/ConfirmDialog.tsx` (typed-input
+confirm) + `src/features/admin/hooks/useAdminPagedQuery.ts` (respects queryClient defaults: stale 30 s / retry
+rules / no refetch-on-focus, `keepPreviousData`, returns `{rows,totalCount,isLoading,error,isFetching,refetch}`)
++ `src/features/admin/hooks/useAdminCsvExport.ts` (PIN-gated: opens the PIN modal when `hasValidToken` is false)
++ `src/lib/listUrlState.ts` + `src/lib/csv.ts`. Test infra added: `vitest.config.ts` (happy-dom, mergeConfig of
+the Vite config), `src/test/setup.ts` (jest-dom + matchMedia/ResizeObserver/scrollIntoView shims), 9 test files /
+46 assertions green (`npm test`). `npm run typecheck` / `lint` (0 errors) / `build` / `test` all green.
+
 ## 6. Phase 3 — Admin data foundation & platform aggregates
 
 **Objective**: the server-side read pattern proven with the aggregates the Overview needs, plus exact
 withdrawal stats — so Phase 4 has an ingest-ready backend and every later `admin_*` RPC copies the pattern.
+**STATUS: ✅ IMPLEMENTED** (see record below).
 
 | Contract block | Scope |
 |---|---|
-| Foundation | Document the RPC contract in code (`src/features/admin/lib/types.ts` Row/List envelope `{rows, total_count}`); add the invalidation registry entries for the new keys. |
-| Database | New migration `..._admin_data.sql`:
+| Foundation | Document the RPC contract in code (`src/features/admin/lib/types.ts` Row/List envelope `{rows, total_count}`); add the invalidation registry entries for the new keys. (DONE.) |
+| Database | Migration `20260921000002_admin_data.sql` (APPLIED): 
   - `admin_withdrawal_stats()` — exact per-status `{count, amount}` for `pending|approved|rejected|completed` — replaces the client-side capped sum (500 rows/status). `SECURITY DEFINER` + `is_admin()`.
-  - `admin_platform_stats(p_from timestamptz, p_to timestamptz)` returning jsonb: creators total/active/suspended; products draft/published/archived; sessions active/inactive/archived; orders paid count + gross; bookings confirmed count + gross; platform take (sum commission+transaction_fee from captured-side rows) — authoritative-sourced; balances total (ledger-derived); pending withdrawals amount + count; open reconciliation finding count (null-safe until Phase 12 → 0); aged payment count (captured over 24 h not completed). All aggregates with `limit`-free window sums but bounded by time range. |
+  - `admin_platform_stats(p_from timestamptz, p_to timestamptz)` returning jsonb: creators total/active/suspended; products draft/published/archived; sessions active/inactive/archived; orders paid count + gross; bookings confirmed count + gross; platform take (sum commission+transaction_fee from captured-side rows) — authoritative-sourced; balances total (ledger-derived); pending withdrawals amount + count; open reconciliation finding count (null-safe until Phase 12 → 0); aged payment count (captured over 24 h not completed). All aggregates with `limit`-free window sums but bounded by time range. Defensive `created_at` indexes: `profiles_created_at_idx`, `products_created_at_idx`, `sessions_created_at_idx`. |
 | Backend | Only these SQL functions; creator-edge-function/withdrawal surfaces unchanged. |
-| Security | Both RPCs guard `is_admin()`; release grants to `authenticated` only (as existing admin RPCs). |
-| UI | None new-page (keys/hooks used by Phase 4). |
-| Business logic | Define EXACT ordering: platform take = SUM over orders/bookings snapshot columns where linked payment captured (join payments) — the "authoritative take" definition used consistently downstream (Revenue §14 uses the same source). |
-| Validation | `p_from <= p_to`, caps: if range > 365 days, reject with clear message (bounded analytics). |
-| Loading/empty/error | n/a (functions). |
-| Testing | Integration: seed 10 creators / 100 orders / 50 bookings / 20 payments (mix captured/failed/refunded, one `slot_unavailable`) → assert exact `admin_platform_stats` numbers and `admin_withdrawal_stats` counts; permission tests (non-admin denied); benchmark under threshold. |
-| Regression | withdrawal stats key consumers (`useAdminWithdrawals`) updated to new RPC passthrough; creator flows untouched. |
+| Security | Both RPCs guard `is_admin()`; release grants to `authenticated` only (`revoke all from public, anon`). |
+| UI | None new-page. (DONE — keys/hooks used by Phase 4): `src/lib/queryClient.ts` `adminOverview(from,to)` key; `adminQueryKeys.overview` registry + `['admin-overview']` invalidation prefix; `api.ts` `fetchAdminWithdrawalStats()`/`fetchAdminPlatformStats(from,to)`; `errors.ts` SQLSTATE 22023 date-range mapping; `useAdminWithdrawalStats` now a direct RPC passthrough (exact sums, no 500-row cap); new `src/features/admin/hooks/useAdminOverview.ts` (`useAdminOverview({from,to})`, preset range helper `adminOverviewPresetRange`). |
+| Business logic | Define EXACT ordering: platform take = SUM over orders/bookings snapshot columns where linked payment captured (join payments) — the "authoritative take" definition used consistently downstream (Revenue §14 uses the same source). (DONE — documented in migration header.) |
+| Validation | `p_from <= p_to`, caps: if range > 365 days, reject with clear message (`Invalid date range.` / `Date range cannot exceed 365 days.` SQLSTATE 22023). |
+| Testing | `supabase/tests/admin_data_regression.sql` — single txn + ROLLBACK, `pg_temp.ok` harness, all **PASS**: seed 10 creators / 100 orders / 50 bookings / 20 payments (9 captured-paid, 4 failed, 4 refunded, 2 captured-confirmed, 1 `slot_unavailable` → the +1 aged) / 10 withdrawals / 11 ledger credits; before/after exact deltas (orders +70/+7000, bookings +30/+6000, gross_volume +13000, platform_take +143.00 = 9×11 + 2×22, balances +1157.00, aged +1, withdrawal stats +3/+750, +2/+1100, +1/+300, +4/+400); range/order validation; non-admin denied both RPCs; 365-day call under 1500 ms bench (real: 1.85 ms); grants/index regression. |
+| Regression | (PASS.) withdrawal stats key consumers (`useAdminWithdrawals`) updated to new RPC passthrough keeping the `WithdrawalStats` shape (`WithdrawalsManagement.tsx` untouched); creator flows untouched; Phase 0/1 suites re-run green on live DB. |
 | DoD | Both RPCs correct on seed + denied for non-admin + within latency envelope; queryKeys `adminWithdrawalStats`/`adminOverview` active. |
 
 **Acceptance criteria**: (1) seeded numbers match RPC output exactly (no off-by-one, rounding 2 dp).
@@ -176,6 +190,7 @@ exact counts (no cap).
 ## 7. Phase 4 — Overview dashboard
 
 **Objective**: the operating home screen with authoritative status at a glance (architecture §18.9).
+**STATUS: ✅ IMPLEMENTED** (see record below).
 
 | Contract block | Scope |
 |---|---|
@@ -194,6 +209,42 @@ exact counts (no cap).
 **Acceptance criteria**: (1) all §18.9 stat groups render with correct authoritative/derived chips. (2) an alert
 for a seeded captured-stale payment links to Payments page and (when later phase lands) to the payment detail.
 (3) "updated" timestamp refreshes on poll/manual. (4) No buyer PII anywhere on the screen.
+
+**Record (Phase 4 — implemented 2026-09-21):**
++ Route `/admin?view=overview` renders the live `OverviewPage` (`src/features/admin/overview/pages/OverviewPage.tsx`),
+  wired out of `ADMIN_PLACEHOLDERS` in `AdminPage.tsx`; not-yet-built modules keep rendering their stubs.
++ Stat grid — 10 `StatCard`s (gross volume, platform take, balances total, pending withdrawals count+amount,
+  creators, products published, sessions active, orders paid, bookings confirmed, reconciliation findings). Every
+  card renders the **AUTHORITATIVE** chip: all values are server-computed window sums from `admin_platform_stats`,
+  no client money arithmetic (§21 rule 2). Empty-period banner via `isPlatformStatsEmpty`.
++ Period selector — presets 7/30/90 days (default 30) + custom `From`/`To` date inputs; URL state `?from&to`
+  (`yyyy-mm-dd`, `lib/period.ts`); client window ≤ 90 days and `from <= to` enforced, surfaced as a live
+  `role="alert"`; day-boundary→ISO conversion feeds the RPC (server already enforces ≤ 365 d).
++ Operational alerts aside (derived but actionable; each links to its resolving module):
+  payments captured > 24 h (`stats.aged_payments` → `/admin?view=payments`); approved withdrawals > 7 d
+  (derived from `admin_withdrawals('approved')` page-0 queue, cap 100 → `/admin?view=withdrawals&status=approved`;
+  shows `—` if the queue read fails); reconciliation findings (`open_reconciliation_findings` →
+  `/admin?view=reconciliation`, 0 until Phase 12); payment webhook strikes (`—` guard until Payments module, Phase 9).
+  Threshold constants 24 h / 7 d in `lib/alerts.ts`.
++ Recent-activity mini-lists with "view all": withdrawals live via `useAdminWithdrawals('all',0)` (top 5 —
+  creator username only, no PII beyond the authorized payout identity); orders (Phase 8) and payments (Phase 9)
+  render `—` guard panels.
++ Meta line — `PageMetaBar` source chips (Ledger/Orders/Payouts, authoritative) + "Updated HH:MM:SS" from
+  `admin_platform_stats.generated_at`; refreshed by 60 s polling (`refetchInterval` on `useAdminOverview` and
+  `useAdminApprovedQueue`), realtime invalidation via the existing `['admin-overview']` prefix, and the manual
+  Refresh button (also the retry handler for every region).
++ Loading/error per region — stats grid `StatCardSkeleton`→shimmer; stats / alerts / recent fail independently
+  with `ErrorState` + retry scoped to that card only (`isLoading && !data` shows skeleton; `keepPreviousData`
+  holds the last good figures during range changes).
++ Security — read-only; admin-only via `is_admin()` RPC guard; no buyer PII on screen.
++ Tests — `overview/lib/period.test.ts` (presets/validation/RPC conversion), `alerts.test.ts` (24h/7d thresholds,
+  queue-scoped discount, `—` guards), `StatsGrid.test.tsx` (all 10 chips + verbatim values + empty state),
+  `AlertsPane.test.tsx` (titles, values, click-through hrefs), `PeriodSelector.test.tsx` (presets, live error),
+  `ActivityPanels.test.tsx` (phase guard). Vitest **15 files / 75 tests green**; `typecheck` / `lint` (0 errors) /
+  `build` green. Live regression re-runs green: foundation 39/39, auth 61/61, data 49/49 (149 assertions, no drift).
++ DoD met — all §18.9 stat groups render with correct authoritative chips (no derived figures exist in Phase 4);
+  captured-stale alert links to the Payments page; "updated" refreshes on poll/manual; no PII; zero DB/backend
+  changes (pure frontend + reuse).
 
 ---
 
@@ -647,7 +698,7 @@ and a phase. Run this matrix at the end of Phase 17 (and spot-check after each p
 | $6.1–6.6 catalogue (products/sessions/storefront inspect) | Catalogue §18.2 | 6 |
 | $7.1–7.6 orders/bookings/payments | Commerce §18.4, Payments §18.5 | 8 + 9 |
 | $7.7 buyer cohort | Orders list (cohort panel) §18.4 | 8 |
-| $8.1–8.8 withdrawals | Withdrawals §18.8 | 0 (R9) + 11 |
+| $8.1–8.8 withdrawals | Withdrawals §18.8 | 0 (R9 closed in Phase 0) + 11 |
 | $9.1–9.6 fees/settings | Configuration §18.11 | 13 |
 | $10.1–10.3 revenue/profit | Revenue/Profit §18.10 | 4 (base) + 14 |
 | $11.1–11.4 reconciliation | Reconciliation §18.7 | 12 |

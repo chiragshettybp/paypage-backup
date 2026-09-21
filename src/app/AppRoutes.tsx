@@ -98,15 +98,25 @@ export function AppRoutes() {
       <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/creators/:id" element={<Placeholder phase={9} title="Creator details" />} />
-          <Route path="/admin/orders/:id" element={<Placeholder phase={9} title="Order details" />} />
+          <Route
+            path="/admin/creators/:id"
+            element={<Placeholder phase={5} title="Creator details" description="Full creator record with payouts, orders and moderation actions." />}
+          />
+          <Route
+            path="/admin/orders/:id"
+            element={<Placeholder phase={8} title="Order details" description="Line items, fees, payment pairing and refund actions." />}
+          />
           <Route
             path="/admin/bookings/:id"
-            element={<Placeholder phase={9} title="Booking details" />}
+            element={
+              <Placeholder phase={8} title="Booking details" description="Slot, fees, payment pairing, cancellations and refund actions." />
+            }
           />
           <Route
             path="/admin/withdrawals/:id"
-            element={<Placeholder phase={9} title="Withdrawal details" />}
+            element={
+              <Placeholder phase={11} title="Withdrawal details" description="Payout record, creator balance impact and audit trail." />
+            }
           />
         </Route>
       </Route>

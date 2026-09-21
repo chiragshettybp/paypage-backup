@@ -66,14 +66,23 @@ mirroring the creator dashboards. Every screen answers an operator question:
 
 | File | Role |
 |---|---|
-| `src/app/AppRoutes.tsx` | `/admin` (query-param `view` switch) + placeholder details `/admin/creators/:id`, `/admin/orders/:id`, `/admin/bookings/:id`, `/admin/withdrawals/:id`. `RequireAdmin` wraps the group. |
+| `src/app/AppRoutes.tsx` | `/admin` (query-param `view` switch) + placeholder details `/admin/creators/:id` (P5), `/admin/orders/:id` (P8), `/admin/bookings/:id` (P8), `/admin/withdrawals/:id` (P11). `RequireAdmin` wraps the group. |
 | `src/app/guards.tsx` | `GuestOnly`, `RequireAuth`, `RequireCreator`, `RequireCompleteProfile`, `RequireAdmin` (→ `/403`). |
 | `src/components/layout/AdminLayout.tsx` | `AppShell` chrome + `useAdminRealtime` mount. |
-| `src/features/admin/pages/AdminPage.tsx` | `view` switch; only `withdrawals` is live; everything else `Placeholder`. |
-| `src/features/admin/withdrawals/...` | `WithdrawalsManagement.tsx`, `useAdminWithdrawals.ts` (paged `admin_withdrawals` RPC, `PAGE_SIZE` 20, stats). |
-| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; listens to `withdrawals, ledger_entries, payments, orders, bookings` (all events) → invalidates `['admin-withdrawals','admin-withdrawal-stats']` + `emitRealtimeNotice`. |
-| `src/lib/nav.ts` | `adminNavSections`, `adminMobileNav`, `adminMoreNav`, `isNavItemActive`. |
-| `src/lib/queryClient.ts` | `queryClient` (stale 30s, gc 5m, no refetch-on-focus, retry 401/403/404/PGRST116 = 0) + `queryKeys` (`adminWithdrawals(status,page)`, `adminWithdrawalStats`, …). |
+| `src/features/admin/pages/AdminPage.tsx` | `view` switch over all 16 §6.1 views; only `withdrawals` + `settings` are live; every other view renders `Placeholder` via `ADMIN_PLACEHOLDERS` (per-view phase/description), unknown `view` → overview. |
+| `src/lib/nav.ts` | Final admin groups (Platform/Commerce/Finance/Configuration/Security), `adminMobileNav` (pinned Overview/Creators/Orders/Withdrawals), `adminMoreNav` (12 remaining items), `isNavItemActive` (unchanged). |
+| `src/features/admin/withdrawals/...` | `WithdrawalsManagement.tsx`, `useAdminWithdrawals.ts` (paged `admin_withdrawals` RPC, `PAGE_SIZE` 20, stats via `admin_withdrawal_stats()` passthrough). |
+| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; listens to `withdrawals, ledger_entries, payments, orders, bookings` (all events) → invalidates `['admin-withdrawals','admin-withdrawal-stats','admin-overview']` + `emitRealtimeNotice`. |
+| `src/lib/queryClient.ts` | `queryClient` (stale 30s, gc 5m, no refetch-on-focus, retry 401/403/404/PGRST116 = 0) + `queryKeys` (`adminWithdrawals(status,page)`, `adminWithdrawalStats`, `adminOverview(from,to)`, …). |
+| `src/components/admin/*` (Phase 2) | Shared pool: `DataTable` + `sort.ts` (`sortRows`/`toggleSortDirection`), `FilterBar`, `SearchInput` (debounced 300 ms), `PageMetaBar`, `TabPanel`, `AuditStampChip`. |
+| `src/features/admin/hooks/useAdminPagedQuery.ts` (Phase 2) | List factory returning `{rows,totalCount,isLoading,error,isFetching,refetch}`; no override of the queryClient defaults; `keepPreviousData`. |
+| `src/features/admin/hooks/useAdminOverview.ts` (Phase 3→4) | `useAdminOverview({from,to,enabled})` consuming `admin_platform_stats` (+ `adminOverviewPresetRange` / `ADMIN_OVERVIEW_PRESET_DAYS` for 7/30/90/365-day presets); `keepPreviousData`, 30 s stale, **60 s polling** (`refetchInterval`). |
+| `src/features/admin/overview/...` (Phase 4) | **The Overview module** (§18.9, fully implemented): `pages/OverviewPage.tsx` (stat grid + alerts aside + recent activity + period selector + refresh), `lib/period.ts` (UI presets 7/30/90 d, default 30; URL `?from&to` yyyy-mm-dd; window ≤ 90 d + `from <= to` validation; day-boundary→ISO RPC conversion), `lib/alerts.ts` (pure derivation: payments captured > 24 h via `aged_payments`; approved withdrawals > 7 d from `admin_withdrawals('approved')` page-0 queue; reconciliation findings; webhook `—` guard; `isPlatformStatsEmpty`), `hooks/useAdminOverviewPeriod.ts` (URL↔range), `hooks/useAdminApprovedQueue.ts` (approved page-0, cap 100, key under `['admin-overview']` prefix so realtime invalidation applies), `components/PeriodSelector|StatsGrid|AlertsPane|ActivityPanels`. Every stat card carries the AUTHORITATIVE chip (all values are server window sums; **no client money math** per §21 rule 2). |
+| `src/components/admin/PageMetaBar.tsx` + `StatCard` (Phase 4) | `StatCard` gained an optional `source?: {label, kind}` chip (authoritative = green dot); PageMetaBar reused for the "Updated HH:MM:SS" label (from `generated_at`) + Ledger/Orders/Payouts authoritative sources. |
+| `src/features/admin/hooks/useAdminCsvExport.ts` (Phase 2) | PIN-gated client-side CSV export (`hasValidToken` false → opens `AdminPinModal`). |
+| `src/features/admin/lib/types.ts`, `api.ts`, `errors.ts`, `invalidation.ts` (Phase 3) | RPC contract doc in `types.ts` (Row/List `{rows,total_count}` vs single-jsonb aggregates) + `AdminPlatformStats`/`AdminWithdrawalStatsJson`; `fetchAdminWithdrawalStats()`/`fetchAdminPlatformStats(from,to)`; SQLSTATE 22023 date-range error mapping; `adminQueryKeys.overview` registry entry. |
+| `src/lib/listUrlState.ts`, `src/lib/csv.ts` (Phase 2) | URL-state contract §10.3 (parse/format/serialize, page-reset, date/enum validation) + CSV helpers (`rowsToCsv`, `downloadCsv`, `csvFilename`). |
+| `src/components/ui/ConfirmDialog.tsx` (Phase 2) | Upgraded with typed-input confirm mode (`confirmType: {label, value}`); confirm stays disabled until exact match. |
 
 ### 4.3 Verified schema constants (authoritative — cite these, do not guess)
 
@@ -108,6 +117,8 @@ mirroring the creator dashboards. Every screen answers an operator question:
   `complete_withdrawal`, `create_withdrawal_reservation`, `platform_fee_split`, `update_platform_settings`,
   `confirm_payment_capture`, `fail_payment`, `refund_payment`, `expire_stale_checkout` (service-role),
   `storefront_stats`, `username_available`, `is_creator_public`, `complete_booking`, merch-tag RPCs.
+  Aggregate RPCs (Phase 3, single-jsonb returns): `admin_withdrawal_stats()`,
+  `admin_platform_stats(p_from, p_to)` (see §18.10 for exact field semantics).
 
 ### 4.4 Verified grants / RLS baseline
 
@@ -117,11 +128,18 @@ mirroring the creator dashboards. Every screen answers an operator question:
   for consistent pagination/search/derived fields.
 - `review_withdrawal` / `complete_withdrawal` / `admin_withdrawals` granted to `authenticated` but are
   `SECURITY DEFINER` with internal `is_admin()` checks → safe.
-- `create_withdrawal_reservation` granted to `authenticated` **and** `service_role` → **known bypass risk R9**
-  (a client can mint a pending withdrawal with an empty bank snapshot; no payout-email check). Fix in Phase 0.
+- **R9 is CLOSED (Phase 0)**: `create_withdrawal_reservation(uuid, numeric, text)` EXECUTE was revoked from
+  `authenticated`; `service_role` is the sole direct caller (the `create-withdrawal` edge function). The RPC's
+  internal authorization now also accepts a `service_role` caller (`auth.uid()` is NULL for the service key,
+  so the previous creator/admin-only check could never pass there) while keeping the creator/admin checks as
+  defence-in-depth.
+- **Admin audit substrate exists (Phase 0)**: `admin_audit_log` — append-only, RLS `select` for `is_admin()`,
+  **no** insert/update/delete grants or policies; writer is the SECURITY DEFINER `admin_audit(action,
+  entity_type, entity_id, details)` (admin-checked, stamps `auth.uid()`), granted to `authenticated`.
 - `confirm_payment_capture`, `fail_payment`, `refund_payment`, `expire_stale_checkout` are **service-role only** —
   the platform has **no admin refund path** today (risk R5). Phase 9 adds an admin-gated wrapper.
-- `product-files` storage bucket policies are owner-only; **no admin policy** exists (gap for product preview).
+- `product-files` storage: owner-only policies (unchanged) plus **admin read policy** `product_files_admin_read`
+  (Phase 0) so admins can preview private product files; owners still cannot read others' files.
 
 ### 4.5 Key verified behaviors to respect
 
@@ -347,12 +365,32 @@ invalidate, e.g. `refund_payment` → `[adminPayments, adminOrders, adminBooking
 
 ### 11.2 Admin PIN (secondary verification)
 
-- New: `admin_pin` (argon2/pbkdf2 hash, never plaintext), `admin_pin_set_at`, `admin_pin_last_changed_at` on
-  `profiles`; RPC `admin_set_pin(pin)` (admin self-service) and `admin_verify_access(pin)` returning
-  `{ ok, expires_at }`; stateless signed token (`{ sub, iat, exp }`) verified in subsequent money RPCs via
-  `admin_token_valid()` (checks signature + `exp > now()` + same `sub`) — HMAC secret in `app_settings` / Vault.
-- UI: PIN modal appears for "finance/security-classified" actions (§11.3) and on re-login after the token
-  expires (default 10 minutes, configurable in Settings). Sessions never stream the PIN to the client after setup.
+- New (migration `20260921000001_admin_auth.sql`, Phase 1): `admin_pin_hash text`,
+  `admin_pin_set_at timestamptz`, `admin_pin_last_changed_at timestamptz` on `profiles` (nullable). **Deviation —
+  argon2 unavailable:** this Supabase PG17 / `pgcrypto` 1.3 build rejects `gen_salt('argon2id')`, so the hash is
+  **bcrypt cost 12** (`crypt(pin, gen_salt('bf', 12))`). RPC surface: `admin_set_pin(p_pin, p_pin_token default
+  null)` (first-time set needs no token, changes need a valid one; validates 6 digits + no reuse of previous 3),
+  `admin_verify_access(p_pin)` → `{ ok, token, expires_at }` (rate-limited to 5 failed attempts per rolling minute
+  via the `admin_audit_log` counter), `admin_pin_status()` → `{ pin_set, set_at, last_changed_at, expiry_minutes,
+  failed_attempts, rate_limited }`, `admin_check_pin_expiry(p_token)`, `admin_token_valid(p_token)`, and
+  `admin_rotate_token_secret(p_pin_token)`. All `security definer`, search_path `public, extensions`, execute
+  granted to `authenticated` only; internal helpers (`admin__b64url_encode/decode`, `admin__issue_token`,
+  `admin__token_payload`) have execute revoked from every API role.
+- Stateless signed token: `base64url({ sub, iat, exp })` + `.` + hex(HMAC-SHA256(body, secret)). Base64url
+  helpers strip the newlines that Postgres `encode(..., 'base64')` inserts every 76 chars (live-found bug, fixed
+  via `fix_b64url.sql`). Verification checks signature + `exp > now()` + `sub = auth.uid()`. HMAC secret sealed in
+  `app_settings` (RLS on, zero grants), 32 random bytes, rotated via `admin_rotate_token_secret`. TTL default 10
+  minutes in `platform_settings.admin_pin_expiry_minutes` (check 1..1440).
+- PIN reuse window: `admin_pin_history(admin_id, pin_hash, seq bigint identity, created_at)` keeps the last 3
+  hashes; ordering by the identity `seq` column (deterministic even within one transaction — `created_at default
+  now()` ties), live-found bug fixed via `fix_pin_seq.sql`.
+- UI (Phase 1): `AdminPinProvider`/`useAdminPin` hold the token in React state only (never `localStorage`);
+  per-second expiry countdown clears it at 0 and re-prompts. `AdminPinModal` (6-digit entry, inline errors,
+  attempts-remaining + lockout countdown), `AdminPinPanel` (set/change/lock/reset-admin-sessions) surfaced in the
+  admin Settings view (`?view=settings`), `AdminForbiddenGate` + `useIsAdmin` wrapping every admin view. `profiles`
+  column-level grants (which exclude `admin_pin_*`) required `PROFILE_COLUMNS` in `src/lib/api.ts` to replace all
+  `select('*')`. Later phases call `admin_token_valid()` before every FIN/SEC WRITE (§11.3 fits) and re-prompt via
+  the provider's `openPinModal()`.
 
 ### 11.3 Action classification
 
@@ -391,20 +429,22 @@ These rules are non-negotiable for every Admin money screen.
 
 ## 14. Audit architecture
 
-New table `public.admin_audit_log` (Phase 0):
+Implementing table `public.admin_audit_log` (Phase 0, migration `20260921000000_admin_foundation.sql`):
 
 ```
 id uuid pk default gen_random_uuid()
-actor_id uuid not null references profiles(id)
+actor_id uuid not null references profiles(id) on delete restrict
 action  text not null              -- e.g. 'withdrawal.approve', 'product.archive', 'refund'
 entity_type text not null, entity_id uuid
 details jsonb not null default '{}'
 created_at timestamptz not null default now()
 ```
 
-- Writer choice: each admin-gated write RPC inserts the audit row itself (kept inside the same transaction,
-  enforcing atomicity and actor identity from `auth.uid()`). Optionally a helper
-  `admin_audit(action, entity_type, entity_id, details)` (SECURITY DEFINER, admin-checked).
+- Writer: the SECURITY DEFINER helper `admin_audit(action, entity_type, entity_id, details)` (admin-checked
+  `is_admin()`, stamps `auth.uid()` as `actor_id`, validates non-empty action/entity_type, returns the new id) —
+  implemented and granted to `authenticated` in Phase 0. Later admin-gated write RPCs may instead insert their
+  own row inside the same transaction (keeping audit atomic with the money change); either way all writes are
+  definer-side, never direct client inserts.
 - Immutability/retention: no UPDATE/DELETE grants on the table; read via RLS `is_admin()`; retention defined
   in Settings (default keep-all); export as CSV (SEC WRITE/PIN-verified).
 - Every audit row stores `details` with before/after of the changed state (for FIN writes include amounts and
@@ -433,8 +473,8 @@ created_at timestamptz not null default now()
   (creator_id, created_at desc)`).
 - Missing indexes to add (Phase 0/3): platform-wide "recent first" scans — `orders(created_at desc, status)`,
   `bookings(created_at desc, status)`, `payments(created_at desc, status)`, `withdrawals(created_at desc, status)`,
-  `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)`, `creator_storefront(is_published)`;
-  `storefront_themes(created_at desc)` is added with the table itself in Phase 7.
+  `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)` (all added Phase 0);
+  `creator_storefront(is_published)` already exists; `storefront_themes(created_at desc)` is added with the table itself in Phase 7.
 - Search: LIKE/ILIKE on bounded columns (`id`, `username`, `email`, `title`, `buyer_email`, Manual `reference_id`)
   via the RPC `p_search`; no full-text engine required at Admin scale; cite R10-safe fallback: after product
   deletion the title JOIN returns null → display `(deleted product)`.
@@ -1035,6 +1075,10 @@ Architecture rules (respect existing verified logic)
 - **Financial impact** shows exact ledger impact (reservation debit, reversal credit, net) — no re-derivation.
 - **Dependencies** Phase 11.
 ### 18.9 Overview module (C-OPS) — operational control plane home
+
+STATUS: ✅ IMPLEMENTED (Phase 4). Live at `/admin?view=overview` — stat grid with authoritative chips,
+period selector, operational-alerts aside, recent-activity mini-lists. Details in 3 files:
+`src/features/admin/overview/{lib,hooks,components}/…`, `pages/OverviewPage.tsx`.
 
 Architecture rules
 - One RPC `admin_platform_stats(p_from, p_to)` returns everything for the first screen:

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { queryKeys } from '../../../lib/queryClient'
 import { supabase } from '../../../lib/supabase'
-import { uploadPublicFile } from '../../../lib/api'
+import { uploadPublicFile, PROFILE_COLUMNS } from '../../../lib/api'
 import {
   checkUsernameAvailability,
   validateUsernameFormat,
@@ -36,7 +36,7 @@ export function useUpdateProfile() {
         .from('profiles')
         .update(patch)
         .eq('id', id)
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .single()
       if (error) throw error
       return data as Profile
@@ -91,7 +91,7 @@ export function useUpdateUsername() {
         .from('profiles')
         .update({ username: normalized })
         .eq('id', id)
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .single()
       if (error) throw error
       return data as Profile
@@ -116,7 +116,7 @@ export function useUploadAvatar() {
         .from('profiles')
         .update({ avatar_url: url })
         .eq('id', id)
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .single()
       if (error) throw error
 
@@ -153,7 +153,7 @@ export function useRemoveAvatar() {
         .from('profiles')
         .update({ avatar_url: null })
         .eq('id', id)
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .single()
       if (error) throw error
 

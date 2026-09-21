@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Banknote,
   CalendarCheck,
   CalendarClock,
@@ -6,8 +7,12 @@ import {
   LayoutDashboard,
   Package,
   Palette,
+  Percent,
+  Scale,
+  ScrollText,
   Settings,
   ShoppingBag,
+  TrendingUp,
   Users,
   Wallet,
   type LucideIcon,
@@ -70,25 +75,35 @@ export const adminNavSections: NavSection[] = [
       { key: 'creators', label: 'Creators', to: '/admin?view=creators', icon: Users, view: 'creators' },
       { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
       { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
+      { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
     ],
   },
   {
-    label: 'Activity',
+    label: 'Commerce',
     items: [
       { key: 'orders', label: 'Orders', to: '/admin?view=orders', icon: ShoppingBag, view: 'orders' },
       { key: 'bookings', label: 'Bookings', to: '/admin?view=bookings', icon: CalendarCheck, view: 'bookings' },
-    ],
-  },
-  {
-    label: 'Money',
-    items: [
       { key: 'payments', label: 'Payments', to: '/admin?view=payments', icon: CreditCard, view: 'payments' },
-      { key: 'withdrawals', label: 'Withdrawals', to: '/admin?view=withdrawals', icon: Banknote, view: 'withdrawals' },
+      { key: 'transactions', label: 'Transactions & Ledger', to: '/admin?view=transactions', icon: ArrowLeftRight, view: 'transactions' },
     ],
   },
   {
-    label: 'Settings',
+    label: 'Finance',
+    items: [
+      { key: 'balances', label: 'Balances', to: '/admin?view=balances', icon: Wallet, view: 'balances' },
+      { key: 'withdrawals', label: 'Withdrawals', to: '/admin?view=withdrawals', icon: Banknote, view: 'withdrawals' },
+      { key: 'reconciliation', label: 'Reconciliation', to: '/admin?view=reconciliation', icon: Scale, view: 'reconciliation' },
+      { key: 'revenue', label: 'Revenue', to: '/admin?view=revenue', icon: TrendingUp, view: 'revenue' },
+      { key: 'profit', label: 'Profit', to: '/admin?view=profit', icon: Percent, view: 'profit' },
+    ],
+  },
+  {
+    label: 'Configuration',
     items: [{ key: 'settings', label: 'Settings', to: '/admin?view=settings', icon: Settings, view: 'settings' }],
+  },
+  {
+    label: 'Security',
+    items: [{ key: 'audit', label: 'Audit Log', to: '/admin?view=audit', icon: ScrollText, view: 'audit' }],
   },
 ]
 
@@ -117,9 +132,16 @@ export const adminMobileNav: NavItem[] = [
 export const adminMoreNav: NavItem[] = [
   { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
+  { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
   { key: 'bookings', label: 'Bookings', to: '/admin?view=bookings', icon: CalendarCheck, view: 'bookings' },
   { key: 'payments', label: 'Payments', to: '/admin?view=payments', icon: CreditCard, view: 'payments' },
+  { key: 'transactions', label: 'Transactions & Ledger', to: '/admin?view=transactions', icon: ArrowLeftRight, view: 'transactions' },
+  { key: 'balances', label: 'Balances', to: '/admin?view=balances', icon: Wallet, view: 'balances' },
+  { key: 'reconciliation', label: 'Reconciliation', to: '/admin?view=reconciliation', icon: Scale, view: 'reconciliation' },
+  { key: 'revenue', label: 'Revenue', to: '/admin?view=revenue', icon: TrendingUp, view: 'revenue' },
+  { key: 'profit', label: 'Profit', to: '/admin?view=profit', icon: Percent, view: 'profit' },
   { key: 'settings', label: 'Settings', to: '/admin?view=settings', icon: Settings, view: 'settings' },
+  { key: 'audit', label: 'Audit Log', to: '/admin?view=audit', icon: ScrollText, view: 'audit' },
 ]
 
 export function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {

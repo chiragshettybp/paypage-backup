@@ -401,12 +401,6 @@ export interface Withdrawal {
   completed_at: string | null
 }
 
-export interface AdminWithdrawal extends Withdrawal {
-  creator_username: string | null
-  creator_email: string | null
-  total_count: number
-}
-
 export interface CheckoutIntent {
   payment_id: string
   order_id: string | null // PayPage order id

@@ -116,15 +116,22 @@ Verified end-to-end (this audit):
 - **Financial impact:** None (read). **Security:** Medium.
 - **Build:** Done at the data layer; needs **UI**.
 
-### 4.3 Admin second-factor / re-auth gate for money actions — `Security` · ⛔ MISSING
+### 4.3 Admin second-factor / re-auth gate for money actions — `Security` · ✅ IMPLEMENTED
 - **Purpose:** Before approve/reject/complete-withdrawal, fee changes, refunds and
   manual adjustments, require a fresh password/re-auth or an admin-only PIN.
-- **Depends on:** new RPCs (e.g. `admin_verify_access(pin)`) or Supabase
-  re-auth; none exists. `review_withdrawal`/`complete_withdrawal` currently accept
-  any authenticated admin session.
-- **Entities:** new `admin_audit_log` (see 11.1) to record the verification.
+- **Depends on:** RPCs `admin_set_pin` / `admin_verify_access` / `admin_check_pin_expiry` /
+  `admin_token_valid` / `admin_rotate_token_secret` and the `admin_pin_history` + `app_settings`
+  sealed-secret store — **all implemented** in migration `20260921000001_admin_auth.sql`
+  (Phase 1, verified live). `admin_verify_access` is rate-limited (5 failures/rolling min),
+  audit-emits, and issues a stateless signed token; the later-fin RPCs call `admin_token_valid()`
+  before money/security writes.
+- **Entities:** `admin_audit_log` (see 11.1) records verification + PIN changes.
 - **Financial impact:** Direct (guards money movement). **Security:** High.
-- **Build:** New — must be built.
+- **Build:** Done — UI per money-action surface lands with its own Phase (9+: queue/detail,
+  11: payments/refund, 12: adjustments/fees).
+- **Live-found fixes:** base64url newline stripping (token sign/verify), `admin_pin_history.seq`
+  identity ordering for the 3-deep no-reuse window — both in the migration + synced to remote.
+- **Deviation:** argon2id unavailable on this PG17/pgcrypto 1.3 build → bcrypt cost 12.
 
 ### 4.4 Admin audit trail — `Security` · ⛔ MISSING
 - **Purpose:** Permanent, tamper-resistant log of: fee-config changes (who/when/
@@ -392,7 +399,7 @@ the storefront; nothing beyond catalogue moderation is required.
   acknowledged without effect. Manual lifecycle remains the model.
 - **Build:** Do not reintroduce; the doc must record this so planners don't.
 
-### 8.8 Withdrawal request-path hardening — `Security` · ⛔ MISSING (verified gap)
+### 8.8 Withdrawal request-path hardening — `Security` · ✅ CLOSED (Phase 0)
 - **Purpose:** Close a real bypass today. `create_withdrawal_reservation(uuid,
   numeric, text)` is granted to **`authenticated`** (migrations 0005 line 162 and
   00014 line 137) and is `SECURITY DEFINER` with only `p_creator_id = auth.uid() or
@@ -411,6 +418,13 @@ the storefront; nothing beyond catalogue moderation is required.
   (b) move the **payout-details snapshot + email check into the RPC** (read
   `profiles.payout_details` and stamp the snapshot columns inside the same
   transaction). Recommended: (a) now, (b) as defence-in-depth.
+- **Status:** RESOLVED (Phase 0, migration `20260921000000_admin_foundation.sql`):
+  EXECUTE on `create_withdrawal_reservation(uuid, numeric, text)` revoked from
+  `authenticated`; `service_role` is the sole direct caller. The RPC's internal
+  authorization was widened to accept a `service_role` caller (`auth.uid()` is
+  NULL for the service key, so the edge-function path could not previously pass
+  the check) — reverify payout-details validation + bank-snapshot write live in
+  `create-withdrawal` on deploy. Option (b) remains defence-in-depth.
 
 ---
 
@@ -655,7 +669,7 @@ payments/payouts, reconciliation failures) to concrete safeguards:
 | R6 | Balance vs ledger divergence | append-only + CHECKs + per-creator `invariant_ok` | platform-wide invariant sweep UI (11.1) |
 | R7 | Orphan/in-flight money (no webhook, no verify) | 30-min `expire_stale_checkout` sweeper (pg_cron) | surveillance report (11.4); consider persistent `requires_admin_action` marker |
 | R8 | Stale fee constants in client | `computeFees` is display-only; server is authority | keep client mirror display-only; source `MIN_WITHDRAWAL` from settings when the UI lands (9.3) |
-| R9 | Withdrawal request minted without bank snapshot (direct-RPC bypass) | reservations validate amount/minimum/balance server-side | **revoke `create_withdrawal_reservation` from `authenticated`** or snapshot `payout_details` + email check inside the RPC (see 8.8) |
+| R9 | Withdrawal request minted without bank snapshot (direct-RPC bypass) | reservations validate amount/minimum/balance server-side | ✅ **CLOSED (Phase 0)**: `authenticated` execute revoked; edge function (service_role) is sole path; RPC authz widened to accept the service-role caller |
 | R10 | Historical item titles lost on product/session delete | `orders.product_id` / `bookings.session_id` are `on delete set null`; `EnrichedOrder.product_title` / `item_title` are **live joins, not snapshots** | prefer **archive** over delete; add an `item_title` snapshot column to orders/bookings for durable audit history (see 17.4) |
 
 ---
@@ -834,19 +848,25 @@ audit log, re-auth gate, alert store, order `item_title` snapshot).
 - **Features removed/merged:** none removed; **6.6 merch tags merged into 6.3**
   moderation; **8.7 payout automation** re-recorded as out of scope (was dropped
   in migration 0012).
-- **Critical missing infrastructure:** `admin_audit_log` + writer (4.4); admin
-  refund path (7.6); platform list/reconciliation RPCs with `total_count` (17.1,
-  17.3); `storefront_themes` table + RPCs (13.1); admin re-auth/PIN gate (4.3);
-  `product-files` admin storage policy (14.2); revenue RPC (10.1); persistent
-  `requires_admin_action` marker (11.4); order/booking `item_title` snapshot (R10).
+- **Infrastructure now shipped (Phase 0 + Phase 1):** `admin_audit_log` table + `admin_audit()`
+  writer + RLS (4.4); `product-files` admin read storage policy (14.2); R9 revocation;
+  admin re-auth/PIN gate end-to-end — RPCs + sealed secret store + token issuer/validator +
+  history/rate-limit + provider/modal/panel/gate (4.3, migration `20260921000001_admin_auth.sql`);
+  6 platform-wide "recent first" indexes. Still listed as missing infra for later phases:
+  admin refund path (7.6); platform list/reconciliation RPCs with `total_count` (17.1,
+  17.3); `storefront_themes` table + RPCs (13.1);
+  revenue RPC (10.1); persistent `requires_admin_action` marker (11.4); order/booking
+  `item_title` snapshot (R10).
 - **Critical financial risks:** net-zero/negative fee config (R2); duplicate
-  withdrawal/refund (R3/R5); **direct-RPC withdrawal bypass minting unpayable
-  requests without bank snapshot (R9)**; ledger/balance divergence (R6); orphaned
-  in-flight money (R7); revenue counting must exclude refunded rows (10.1).
-- **Critical security gaps:** no audit trail (4.4); no re-auth gate on money actions
-  (4.3); no alert feed (4.5); `updated_by` not stamped on settings writes (9.4);
-  admin storage access to private files absent (14.2); buyer PII discoverable only
-  through admin RLS (safe today, must not relax).
+  withdrawal/refund (R3/R5); **R9 (direct-RPC withdrawal bypass minting unpayable
+  requests without bank snapshot) is CLOSED (Phase 0)**; ledger/balance divergence
+  (R6); orphaned in-flight money (R7); revenue counting must exclude refunded rows (10.1).
+- **Critical security gaps:** no audit trail on admin writes post-launch (4.4; the
+  Phase 0 substrate exists, wiring into every admin write RPC is later-phase);
+  no alert feed (4.5); `updated_by` not stamped
+  on settings writes (9.4); admin storage access to private files (14.2) resolved at
+  the substrate level in Phase 0; buyer PII discoverable only through admin RLS (safe
+  today, must not relax). (Admin re-auth/PIN gate 4.3 is now **closed** — Phase 1.)
 - **Theme system requirements:** a `storefront_themes` datastore shaped exactly like
   `StorefrontConfig`; the admin workspace **must reuse the real Storefront Builder**
   (`StorefrontBuilderView` + `EditorCanvas`/`InspectorPanel`/`StructurePanel`) — no
