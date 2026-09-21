@@ -157,6 +157,9 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
                 onChange={(e) => handleAmountChange(e.target.value)}
                 placeholder="0"
                 inputMode="numeric"
+                autoComplete="off"
+                enterKeyHint="done"
+                aria-invalid={Boolean(localError)}
                 aria-describedby="withdraw-amount-hint"
                 className="h-14 w-full bg-transparent text-3xl font-bold tabular-nums text-foreground outline-none placeholder:text-muted/40"
               />
@@ -173,7 +176,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
                 type="button"
                 variant="secondary"
                 size="md"
-                className="min-h-9"
+                className="min-h-11"
                 isDisabled={mutation.isPending || chip.value < MIN_WITHDRAWAL_AMOUNT || chip.value > availableBalance}
                 onPress={() => {
                   setAmount(String(chip.value))

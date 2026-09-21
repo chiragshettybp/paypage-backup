@@ -29,6 +29,10 @@ export interface AuthFieldProps {
   showClear?: boolean
   onClear?: () => void
   className?: string
+  enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send'
+  autoCapitalize?: string
+  autoCorrect?: string
+  spellCheck?: boolean
   'aria-label'?: string
 }
 
@@ -57,6 +61,10 @@ export function AuthField({
   showClear = false,
   onClear,
   className,
+  enterKeyHint,
+  autoCapitalize,
+  autoCorrect,
+  spellCheck,
   'aria-label': ariaLabel,
 }: AuthFieldProps) {
   const errorId = id ? `${id}-error` : undefined
@@ -85,7 +93,7 @@ export function AuthField({
 
       <div
         className={cn(
-          'relative flex h-12 items-center rounded-xl border bg-surface-secondary px-4 transition-all',
+          'relative flex h-12 items-center rounded-xl border bg-surface-secondary px-4 transition-[background-color,border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
           'focus-within:border-focus focus-within:bg-surface focus-within:ring-2 focus-within:ring-focus/30 focus-within:outline-none',
           error ? 'border-danger/70' : 'border-border',
           isDisabled && 'opacity-60',
@@ -115,6 +123,10 @@ export function AuthField({
           autoComplete={autoComplete}
           autoFocus={autoFocus}
           inputMode={inputMode}
+          enterKeyHint={enterKeyHint}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={autoCorrect}
+          spellCheck={spellCheck}
           maxLength={maxLength}
           required={required}
           disabled={isDisabled}
@@ -131,7 +143,7 @@ export function AuthField({
             type="button"
             onClick={onClear}
             aria-label={`Clear ${label.toLowerCase()}`}
-            className="ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="ml-2 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <X className="size-4" />
           </button>
@@ -167,7 +179,7 @@ export function AuthPasswordField({ autoComplete = 'current-password', ...props 
           type="button"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? 'Hide password' : 'Show password'}
-          className="inline-flex size-10 items-center justify-center rounded-lg text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>

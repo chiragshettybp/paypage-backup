@@ -42,7 +42,7 @@ export function StorefrontProfileHeader({
 
   const cta = (
     <span
-      className="inline-flex min-h-9 items-center rounded-full px-4 py-2 text-xs font-semibold leading-4 shadow-sm transition-all hover:opacity-90 active:scale-95"
+      className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-xs font-semibold leading-4 shadow-sm transition-standard hover:brightness-110 press-subtle motion-reduce:transform-none"
       style={{ backgroundColor: 'var(--storefront-header-text)', color: 'var(--storefront-header-bg)' }}
     >
       Start your page
@@ -69,12 +69,13 @@ export function StorefrontProfileHeader({
           </span>
         </Link>
         {interactive ? (
-          <button
-            type="button"
+          <Link
+            to="/signup"
             className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            aria-label="Start your page on PayPage"
           >
             {cta}
-          </button>
+          </Link>
         ) : (
           cta
         )}

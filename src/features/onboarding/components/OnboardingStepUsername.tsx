@@ -97,7 +97,7 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="space-y-1.5">
-        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Choose your PayPage username</h2>
+        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Choose your PayPage username</h1>
         <p className="text-sm leading-5 text-muted">
           This creates your public link: <span className="font-medium text-foreground">{typeof window !== 'undefined' ? window.location.origin : ''}/@yourname</span>
         </p>

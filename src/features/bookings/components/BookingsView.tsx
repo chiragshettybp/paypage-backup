@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { Tabs } from '@heroui/react'
+import { Button, Tabs } from '@heroui/react'
 import { CalendarClock, Search } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
@@ -41,7 +41,7 @@ export function BookingsView() {
   const status = STATUS_FILTERS.some((filter) => filter.key === statusParam) ? statusParam : null
   const page = Math.max(0, Number(searchParams.get('page') ?? '0') || 0)
 
-  const { data, isLoading, isError, refetch } = useBookings({ role, scope, status, page })
+  const { data, isLoading, isError, isFetching, refetch } = useBookings({ role, scope, status, page })
   const bookings = data?.rows ?? []
   const total = data?.total ?? 0
 
@@ -125,6 +125,7 @@ export function BookingsView() {
         <ErrorState
           title="We couldn’t load your bookings"
           description="Something went wrong while fetching your bookings. Please try again."
+          isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : bookings.length === 0 ? (
@@ -133,6 +134,14 @@ export function BookingsView() {
             icon={Search}
             title="No bookings match these filters"
             description="Try a different time range or status to see more bookings."
+            action={
+              <Button
+                variant="secondary"
+                onPress={() => updateParams({ scope: 'upcoming', status: null, page: null })}
+              >
+                Clear filters
+              </Button>
+            }
           />
         ) : (
           <EmptyState

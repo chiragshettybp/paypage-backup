@@ -83,6 +83,7 @@ export function PaymentSuccessPage() {
         <ErrorState
           title="We couldn’t check your payment"
           description="This is usually a temporary network problem. Please try again."
+          isRetrying={statusQuery.isFetching}
           onRetry={() => void statusQuery.refetch()}
         />
       </div>
@@ -169,6 +170,7 @@ export function PaymentSuccessPage() {
             delivery={deliveryQuery.data}
             isLoading={deliveryQuery.isLoading}
             isError={deliveryQuery.isError}
+            isRetrying={deliveryQuery.isFetching}
             onRetry={() => void deliveryQuery.refetch()}
           />
         ) : (
@@ -202,7 +204,13 @@ export function PaymentSuccessPage() {
             This is taking longer than usual. Your payment is safe — you can refresh to check again.
           </p>
         ) : null}
-        <Button variant="secondary" size="md" className="min-h-11" onPress={() => void statusQuery.refetch()}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="min-h-11"
+          isPending={statusQuery.isFetching}
+          onPress={() => void statusQuery.refetch()}
+        >
           <RefreshCw className="size-4" aria-hidden="true" />
           Check again
         </Button>

@@ -24,7 +24,7 @@ export function StorefrontMerchBadges({ featured, bestseller, className }: Store
     <>
       {featured ? (
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wide"
           style={{ backgroundColor: 'var(--storefront-badge-bg, #fef004)', color: 'var(--storefront-badge-text, #0b0b0f)' }}
         >
           {ICONS.featured}
@@ -33,11 +33,11 @@ export function StorefrontMerchBadges({ featured, bestseller, className }: Store
       ) : null}
       {bestseller ? (
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wide"
           style={{ backgroundColor: 'var(--storefront-badge-bg, #fef004)', color: 'var(--storefront-badge-text, #0b0b0f)' }}
         >
           {ICONS.bestseller}
-          Best
+          Bestseller
         </span>
       ) : null}
     </>

@@ -1,7 +1,7 @@
 import { CalendarCheck, Package, TrendingUp, Wallet } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { PageSkeleton } from '../../../components/ui/LoadingState'
+import { ListSkeleton, StatCardSkeleton } from '../../../components/ui/LoadingState'
 import { Amount } from '../../../components/ui/Amount'
 import { useAuth } from '../../../hooks/useAuth'
 import { useOverview } from '../hooks/useOverview'
@@ -19,7 +19,7 @@ function greeting(): string {
 
 export function DashboardOverview() {
   const { profile } = useAuth()
-  const { data, isLoading, isError, refetch } = useOverview()
+  const { data, isLoading, isFetching, isError, refetch } = useOverview()
   const balance = useBalance()
 
   const firstName = (profile?.name ?? '').trim().split(' ')[0]
@@ -35,11 +35,23 @@ export function DashboardOverview() {
       />
 
       {isPending ? (
-        <PageSkeleton />
+        <div className="space-y-6" aria-live="polite">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+          </div>
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Recent activity</h2>
+            <ListSkeleton rows={3} />
+          </div>
+        </div>
       ) : isFailed ? (
         <ErrorState
           title="We couldn’t load your overview"
           description="Something went wrong while fetching your stats. Please try again."
+          isRetrying={isFetching || balance.isFetching}
           onRetry={() => {
             void refetch()
             void balance.refetch()

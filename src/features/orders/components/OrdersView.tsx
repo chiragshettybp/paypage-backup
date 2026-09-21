@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { Tabs } from '@heroui/react'
+import { Button, Tabs } from '@heroui/react'
 import { Receipt, Search, ShoppingBag } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
@@ -29,7 +29,7 @@ export function OrdersView() {
   const status = STATUS_FILTERS.some((filter) => filter.key === statusParam) ? statusParam : null
   const page = Math.max(0, Number(searchParams.get('page') ?? '0') || 0)
 
-  const { data, isLoading, isError, refetch } = useOrders({ role, status, page })
+  const { data, isLoading, isError, isFetching, refetch } = useOrders({ role, status, page })
   const orders = data?.rows ?? []
   const total = data?.total ?? 0
 
@@ -93,6 +93,7 @@ export function OrdersView() {
         <ErrorState
           title="We couldn’t load your orders"
           description="Something went wrong while fetching your orders. Please try again."
+          isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : orders.length === 0 ? (
@@ -101,6 +102,14 @@ export function OrdersView() {
             icon={Search}
             title="No orders match this filter"
             description="Try a different status to see more orders."
+            action={
+              <Button
+                variant="secondary"
+                onPress={() => updateParams({ status: null, page: null })}
+              >
+                Clear filters
+              </Button>
+            }
           />
         ) : role === 'seller' ? (
           <EmptyState

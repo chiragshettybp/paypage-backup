@@ -13,17 +13,17 @@ export function PublicFooter() {
             <Logo />
             <p className="max-w-xs text-sm leading-5 text-muted">{TAGLINE}</p>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm leading-5 sm:flex sm:gap-8">
-            <Link to="/terms" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-1 text-sm leading-5 sm:flex sm:items-center sm:gap-2">
+            <Link to="/terms" className="link-comfort rounded-md px-1 text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Terms
             </Link>
-            <Link to="/privacy" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            <Link to="/privacy" className="link-comfort rounded-md px-1 text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Privacy
             </Link>
-            <Link to="/login" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            <Link to="/login" className="link-comfort rounded-md px-1 text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Log in
             </Link>
-            <Link to="/signup" className="rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            <Link to="/signup" className="link-comfort rounded-md px-1 text-muted transition-colors duration-[var(--motion-fast)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               Sign up
             </Link>
           </nav>

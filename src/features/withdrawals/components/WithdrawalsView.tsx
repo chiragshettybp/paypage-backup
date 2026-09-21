@@ -5,7 +5,7 @@ import { Button } from '@heroui/react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { ListSkeleton } from '../../../components/ui/LoadingState'
+import { ListSkeleton, StatCardSkeleton } from '../../../components/ui/LoadingState'
 import { Amount } from '../../../components/ui/Amount'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { StatCard } from '../../dashboard/components/StatCard'
@@ -144,11 +144,15 @@ export function WithdrawalsView() {
       />
 
       {balance.isLoading ? (
-        <ListSkeleton rows={2} />
+        <div className="grid gap-4 sm:grid-cols-2" aria-live="polite">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
       ) : balance.isError || !balance.data ? (
         <ErrorState
           title="We couldn't load your balance"
           description="Something went wrong while fetching your available balance. Please try again."
+          isRetrying={balance.isFetching}
           onRetry={() => balance.refetch()}
         />
       ) : (
@@ -179,6 +183,7 @@ export function WithdrawalsView() {
           <ErrorState
             title="We couldn't load your withdrawals"
             description="Something went wrong while fetching your withdrawal history. Please try again."
+            isRetrying={withdrawals.isFetching}
             onRetry={() => withdrawals.refetch()}
           />
         ) : rows.length === 0 ? (

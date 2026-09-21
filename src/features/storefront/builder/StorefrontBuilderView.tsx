@@ -278,6 +278,7 @@ export function StorefrontBuilderView() {
             <ErrorState
               title="We couldn’t load your storefront"
               description="Something went wrong while loading your settings. Please try again."
+              isRetrying={storefront.isFetching}
               onRetry={() => void storefront.refetch()}
             />
           </div>

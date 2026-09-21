@@ -97,7 +97,7 @@ export function StorefrontDigitalProductCard({
           {formatInrWhole(product.price)}
         </span>
         <span
-          className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-4 transition-transform active:scale-95"
+          className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-4 transition-standard press-strong motion-reduce:transform-none"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           <span>Get</span>

@@ -91,6 +91,7 @@ export function CheckoutPage() {
         <ErrorState
           title="We couldn’t load this checkout"
           description="Something went wrong while preparing your order. Please try again."
+          isRetrying={itemQuery.isFetching}
           onRetry={() => void itemQuery.refetch()}
         />
       </div>
@@ -232,7 +233,7 @@ export function CheckoutPage() {
     <div className="page-narrow page-pad-comfort">
       <div className="mb-6 flex items-center gap-2 text-sm leading-5 text-muted">
         <ShoppingBag className="size-4" aria-hidden="true" />
-        <span>Secure checkout</span>
+        <h1 className="text-sm font-normal leading-5">Secure checkout</h1>
       </div>
 
       <div className="space-y-5">

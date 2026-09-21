@@ -60,6 +60,7 @@ export function SessionDetailPage() {
         <ErrorState
           title="We couldn’t load this session"
           description="Something went wrong on our end. Please try again."
+          isRetrying={header.isFetching || sessionQuery.isFetching || slotsQuery.isFetching}
           onRetry={() => {
             void header.refetch()
             void sessionQuery.refetch()
@@ -132,9 +133,9 @@ export function SessionDetailPage() {
             </div>
           ) : null}
 
-          <div className="rounded-xl border border-border bg-surface shadow-sm p-4 sm:p-5">
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
             {slotsQuery.isLoading ? (
-              <p className="text-sm text-muted">Loading available times…</p>
+              <p className="text-sm leading-5 text-muted" role="status" aria-live="polite">Loading available times…</p>
             ) : slots.length > 0 ? (
               <SlotPicker slots={slots} selectedId={selectedSlotId} onSelect={setSelectedSlotId} />
             ) : (
@@ -142,26 +143,29 @@ export function SessionDetailPage() {
                 icon={CalendarClock}
                 title="No times available right now"
                 description="This creator hasn’t opened any upcoming slots yet. Please check back soon."
+                className="border-0 bg-transparent py-8 shadow-none"
               />
             )}
           </div>
 
-          <div className="rounded-xl border border-border bg-surface shadow-sm p-4">
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
             <Button
               fullWidth
               size="lg"
               variant="primary"
+              className="min-h-12"
               isDisabled={!canContinue}
+              aria-describedby="session-continue-hint"
               onPress={() => navigate(`/checkout/session/${session.id}?slot=${selectedSlotId}`)}
             >
               Continue
             </Button>
             {isOwn ? (
-              <p className="mt-2 text-center text-xs text-muted">
+              <p id="session-continue-hint" className="mt-2 text-center text-xs leading-4 text-muted" aria-live="polite">
                 This is your own session, so you can’t book it. Buyers see this button.
               </p>
             ) : (
-              <p className="mt-2 text-center text-xs text-muted">
+              <p id="session-continue-hint" className="mt-2 text-center text-xs leading-4 text-muted" aria-live="polite">
                 {selectedSlotId
                   ? 'Secure checkout · Your slot is held once payment is confirmed'
                   : 'Select a time to continue'}

@@ -14,13 +14,13 @@ export function PublicNavbar() {
         <Logo />
         <nav aria-label="Account" className="flex items-center gap-2">
           {loading ? (
-            <Skeleton className="h-10 w-28 rounded-full" />
+            <Skeleton className="skeleton-wash h-11 w-28 rounded-full" />
           ) : session ? (
             <>
               <Button
                 variant="ghost"
                 size="md"
-                className="hidden min-h-10 sm:inline-flex"
+                className="hidden min-h-11 sm:inline-flex"
                 onPress={() => navigate('/dashboard')}
               >
                 Dashboard
@@ -29,10 +29,10 @@ export function PublicNavbar() {
             </>
           ) : (
             <>
-              <Button variant="ghost" size="md" className="hidden min-h-10 sm:inline-flex" onPress={() => navigate('/login')}>
+              <Button variant="ghost" size="md" className="hidden min-h-11 sm:inline-flex" onPress={() => navigate('/login')}>
                 Log in
               </Button>
-              <Button variant="primary" size="md" className="min-h-10" onPress={() => navigate('/signup')}>
+              <Button variant="primary" size="md" className="min-h-11" onPress={() => navigate('/signup')}>
                 Get started
               </Button>
             </>

@@ -109,6 +109,7 @@ function BottomNav({
             type="button"
             onClick={onMore}
             aria-expanded={moreActive}
+            aria-haspopup="dialog"
             className={cn(
               'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96] motion-reduce:transform-none',
               moreActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
@@ -144,14 +145,17 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
+              'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[0.99] motion-reduce:transition-none',
               active
                 ? 'bg-accent-soft font-semibold text-accent-soft-foreground'
                 : 'font-medium text-foreground hover:bg-surface-secondary',
             )}
           >
             <Icon
-              className={cn('size-4.5 shrink-0', active ? undefined : 'text-muted')}
+              className={cn(
+                'size-4.5 shrink-0 transition-transform duration-[var(--motion-fast)] ease-[var(--motion-ease)] group-active:scale-110 motion-reduce:transition-none',
+                active ? undefined : 'text-muted',
+              )}
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -243,16 +247,22 @@ export function AppShell({
       </Drawer>
 
       <Drawer isOpen={moreOpen} onOpenChange={setMoreOpen}>
-        <Drawer.Backdrop>
-          <Drawer.Content placement="bottom" className="max-h-[80vh]">
-            <Drawer.Handle />
+        <Drawer.Backdrop className="more-sheet-backdrop">
+          <Drawer.Content placement="bottom">
             <Drawer.Dialog aria-label={moreTitle}>
-              <Drawer.Header className="px-4 pb-1 pt-2">
-                <Drawer.Heading className="text-sm font-semibold leading-5 tracking-tight text-foreground">
-                  {moreTitle}
-                </Drawer.Heading>
+              <Drawer.Handle />
+              <Drawer.Header>
+                <div className="flex items-center justify-between gap-3">
+                  <Drawer.Heading>{moreTitle}</Drawer.Heading>
+                  <Drawer.CloseTrigger
+                    aria-label={`Close ${moreTitle}`}
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-[background-color,color,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.92] motion-reduce:transition-none"
+                  >
+                    <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+                  </Drawer.CloseTrigger>
+                </div>
               </Drawer.Header>
-              <Drawer.Body className="px-3 pb-[env(safe-area-inset-bottom)] pt-1">
+              <Drawer.Body>
                 <MoreSheetNav items={moreItems} onNavigate={() => setMoreOpen(false)} />
               </Drawer.Body>
             </Drawer.Dialog>

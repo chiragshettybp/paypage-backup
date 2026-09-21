@@ -5,7 +5,7 @@ import { Banknote, CheckCircle2, Clock3, Search } from 'lucide-react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
 import { EmptyState } from '../../../../components/ui/EmptyState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
-import { ListSkeleton } from '../../../../components/ui/LoadingState'
+import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
 import { FormField } from '../../../../components/ui/FormField'
@@ -124,11 +124,15 @@ export function WithdrawalsManagement() {
       />
 
       {stats.isLoading ? (
-        <ListSkeleton rows={2} />
+        <div className="grid gap-4 sm:grid-cols-2" aria-live="polite">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
       ) : stats.isError || !stats.data ? (
         <ErrorState
           title="We couldn’t load withdrawal stats"
           description="Something went wrong while fetching the queue summary. Please try again."
+          isRetrying={stats.isFetching}
           onRetry={() => void stats.refetch()}
         />
       ) : (
@@ -167,6 +171,7 @@ export function WithdrawalsManagement() {
         <ErrorState
           title="We couldn’t load withdrawals"
           description="Something went wrong while fetching withdrawal requests. Please try again."
+          isRetrying={list.isFetching}
           onRetry={() => void list.refetch()}
         />
       ) : rows.length === 0 ? (
@@ -189,8 +194,8 @@ export function WithdrawalsManagement() {
               const meta = withdrawalStatusMeta(row.status)
               return (
                 <li key={row.id} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-surface-secondary/50">
-                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
-                    <Banknote className="size-5" aria-hidden="true" />
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
+                    <Banknote className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +212,7 @@ export function WithdrawalsManagement() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
                     <Amount value={row.amount} className="text-sm font-semibold leading-5" />
-                    <Button size="md" variant="secondary" className="min-h-10" onPress={() => setSelected(row)}>
+                    <Button size="md" variant="secondary" className="min-h-11" onPress={() => setSelected(row)}>
                       {row.status === 'pending' ? 'Review' : row.status === 'approved' ? 'Complete' : 'Details'}
                     </Button>
                   </div>

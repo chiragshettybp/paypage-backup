@@ -18,6 +18,12 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Stray binaries / installers (never ship in public/)
+*.exe
+*.msi
+*.dmg
+*.pkg
+
 # Editor / OS
 .vscode/*
 !.vscode/extensions.json

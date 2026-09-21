@@ -23,13 +23,14 @@ interface SlotEditorProps {
   slots: SessionSlot[]
   isLoading: boolean
   isError: boolean
+  isRetrying?: boolean
   onRetry: () => void
 }
 
 const inputClass =
   'h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm leading-5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60'
 
-export function SlotEditor({ session, slots, isLoading, isError, onRetry }: SlotEditorProps) {
+export function SlotEditor({ session, slots, isLoading, isError, isRetrying = false, onRetry }: SlotEditorProps) {
   const [date, setDate] = useState(todayInputValue())
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('12:00')
@@ -160,6 +161,7 @@ export function SlotEditor({ session, slots, isLoading, isError, onRetry }: Slot
           <ErrorState
             title="We couldn’t load your slots"
             description="Something went wrong while fetching availability. Please try again."
+            isRetrying={isRetrying}
             onRetry={onRetry}
           />
         ) : slots.length === 0 ? (

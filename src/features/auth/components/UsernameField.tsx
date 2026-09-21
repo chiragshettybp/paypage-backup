@@ -75,6 +75,10 @@ export function UsernameField({
       placeholder="yourname"
       autoComplete="username"
       inputMode="text"
+      enterKeyHint="next"
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
       maxLength={20}
       required={required}
       autoFocus={autoFocus}

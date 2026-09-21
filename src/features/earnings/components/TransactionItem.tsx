@@ -43,7 +43,7 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
   return (
     <li className="px-4 py-4 transition-colors hover:bg-surface-secondary/50">
       <div className="flex items-start gap-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
           <Icon className="size-5" aria-hidden="true" />
         </span>
 
@@ -54,9 +54,6 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
             {withdrawalMeta ? <StatusPill tone={withdrawalMeta.tone} label={withdrawalMeta.label} /> : null}
           </div>
           <p className="mt-0.5 text-xs leading-4 text-muted">{formatDateTime(transaction.created_at)}</p>
-          <p className="mt-0.5 break-all font-mono text-[11px] leading-4 text-muted">
-            Txn {transaction.id} · Ref {transaction.reference_id}
-          </p>
           {transaction.failure_reason ? (
             <p className="mt-1 text-xs font-medium leading-4 text-danger">{transaction.failure_reason}</p>
           ) : null}
@@ -77,7 +74,7 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
             >
               Details
               <ChevronDown
-                className={cn('size-3.5 transition-transform', expanded && 'rotate-180')}
+                className={cn('chevron-rotate size-3.5', expanded && 'rotate-180')}
                 aria-hidden="true"
               />
             </Button>
@@ -86,7 +83,7 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
       </div>
 
       {expanded && hasBreakdown ? (
-        <div id={detailsId} className="mt-3 rounded-xl bg-surface-secondary p-3">
+        <div id={detailsId} className="fade-up mt-3 rounded-xl bg-surface-secondary p-3">
           <SaleBreakdown
             grossAmount={Number(transaction.gross_amount)}
             commissionRate={Number(transaction.commission_rate)}

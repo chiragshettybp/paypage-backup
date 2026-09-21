@@ -3,7 +3,7 @@ import { AlertTriangle, Clock, Receipt, TrendingUp, Wallet } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { ListSkeleton, PageSkeleton } from '../../../components/ui/LoadingState'
+import { ListSkeleton, StatCardSkeleton } from '../../../components/ui/LoadingState'
 import { Amount } from '../../../components/ui/Amount'
 import { Pagination } from '../../finance/components/Pagination'
 import { StatCard } from '../../dashboard/components/StatCard'
@@ -28,11 +28,16 @@ export function EarningsView() {
       />
 
       {balance.isLoading ? (
-        <PageSkeleton />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
       ) : balance.isError || !balance.data ? (
         <ErrorState
           title="We couldn’t load your balance"
           description="Something went wrong while fetching your earnings. Please try again."
+          isRetrying={balance.isFetching}
           onRetry={() => balance.refetch()}
         />
       ) : (
@@ -84,6 +89,7 @@ export function EarningsView() {
           <ErrorState
             title="We couldn’t load your transactions"
             description="Something went wrong while fetching your ledger. Please try again."
+            isRetrying={transactions.isFetching}
             onRetry={() => transactions.refetch()}
           />
         ) : rows.length === 0 ? (

@@ -17,7 +17,7 @@ import { useSession, useSessionSlots, useUpdateSession } from '../hooks/useSessi
 export function SessionEditPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { data: session, isLoading, isError, refetch } = useSession(id)
+  const { data: session, isLoading, isFetching, isError, refetch } = useSession(id)
   const slotsQuery = useSessionSlots(session?.id)
   const updateMutation = useUpdateSession()
 
@@ -43,6 +43,7 @@ export function SessionEditPage() {
       <ErrorState
         title="We couldn’t load this session"
         description="Something went wrong while fetching the session. Please try again."
+        isRetrying={isFetching}
         onRetry={() => refetch()}
       />
     )
@@ -99,6 +100,7 @@ export function SessionEditPage() {
         slots={slotsQuery.data ?? []}
         isLoading={slotsQuery.isLoading}
         isError={slotsQuery.isError}
+        isRetrying={slotsQuery.isFetching}
         onRetry={() => slotsQuery.refetch()}
       />
     </div>

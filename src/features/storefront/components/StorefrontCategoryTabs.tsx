@@ -19,7 +19,7 @@ export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChan
         {tabs.map((tab) => {
           const active = tab.value === value
           const className = cn(
-            'min-h-11 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold leading-4 outline-none transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2',
+            'min-h-11 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold leading-4 outline-none transition-standard press-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transform-none',
             active ? 'shadow-sm' : 'border font-medium',
           )
           const style = active

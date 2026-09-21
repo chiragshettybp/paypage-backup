@@ -41,6 +41,7 @@ export function StorefrontPage() {
         <ErrorState
           title="We couldn't load this PayPage"
           description="Something went wrong on our end. Please try again."
+          isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
       </div>

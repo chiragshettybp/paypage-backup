@@ -103,7 +103,7 @@ export function SessionForm({
         </Button>
         {extraActions}
         {onCancel ? (
-          <Button type="button" variant="tertiary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
+          <Button type="button" variant="secondary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
             Cancel
           </Button>
         ) : null}

@@ -111,7 +111,7 @@ export function ProductForm({
         </Button>
         {extraActions}
         {onCancel ? (
-          <Button type="button" variant="tertiary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
+          <Button type="button" variant="secondary" className="min-h-11" isDisabled={isSubmitting} onPress={onCancel}>
             {cancelLabel}
           </Button>
         ) : null}

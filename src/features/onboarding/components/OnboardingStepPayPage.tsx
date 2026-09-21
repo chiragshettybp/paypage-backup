@@ -60,7 +60,7 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="space-y-1.5">
-        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Add your social links</h2>
+        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Add your social links</h1>
         <p className="text-sm leading-5 text-muted">
           Add at least one social link so visitors can find you.
         </p>
@@ -68,7 +68,7 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
 
       <div className="space-y-4">
         <div className="space-y-0.5">
-          <h3 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Social links</h3>
+          <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Social links</h2>
           <p className="text-xs leading-4 text-muted">Add at least one.</p>
         </div>
         {SOCIAL_PLATFORMS.map((platform) => {

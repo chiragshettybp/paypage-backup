@@ -26,7 +26,7 @@ interface StorefrontButtonBlockProps {
 
 export function StorefrontButtonBlock({ button }: StorefrontButtonBlockProps) {
   const className =
-    'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold leading-5 transition-all hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-95'
+    'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold leading-5 transition-standard hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus press-subtle motion-reduce:transform-none'
   const style = { backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }
 
   if (!button.url) {

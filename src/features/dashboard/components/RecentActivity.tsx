@@ -94,7 +94,7 @@ export function RecentActivity(props: RecentActivityProps) {
         const Icon = item.icon
         return (
           <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
               <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">

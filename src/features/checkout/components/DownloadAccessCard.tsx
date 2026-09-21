@@ -6,15 +6,16 @@ interface DownloadAccessCardProps {
   delivery: DeliveryInfo | undefined
   isLoading: boolean
   isError: boolean
+  isRetrying?: boolean
   onRetry: () => void
 }
 
-export function DownloadAccessCard({ delivery, isLoading, isError, onRetry }: DownloadAccessCardProps) {
+export function DownloadAccessCard({ delivery, isLoading, isError, isRetrying = false, onRetry }: DownloadAccessCardProps) {
   if (isLoading) {
     return (
-      <div className="space-y-3 rounded-xl border border-border bg-surface shadow-sm p-5">
-        <Skeleton className="h-5 w-40 rounded-lg" />
-        <Skeleton className="h-11 w-full rounded-xl" />
+      <div className="skeleton-crossfade space-y-3 rounded-xl border border-border bg-surface shadow-sm p-5">
+        <Skeleton className="skeleton-wash h-5 w-40 rounded-lg" />
+        <Skeleton className="skeleton-wash h-11 w-full rounded-xl" />
       </div>
     )
   }
@@ -24,7 +25,13 @@ export function DownloadAccessCard({ delivery, isLoading, isError, onRetry }: Do
       <div className="space-y-3 rounded-xl border border-border bg-surface shadow-sm p-5 text-center">
         <AlertCircle className="mx-auto size-6 text-danger" aria-hidden="true" />
         <p className="text-sm leading-5 text-muted">We couldn’t prepare your download link yet.</p>
-        <Button variant="secondary" size="md" className="min-h-11" onPress={onRetry}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="min-h-11"
+          isPending={isRetrying}
+          onPress={onRetry}
+        >
           <RefreshCw className="size-4" aria-hidden="true" />
           Try again
         </Button>

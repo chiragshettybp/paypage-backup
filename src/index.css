@@ -140,11 +140,21 @@
   /* Font Family — Inter is loaded in index.html */
   --font-sans: var(--font-inter);
 
-  /* Motion tokens */
+  /* Motion tokens — single source for every interaction.
+     fast 150ms: hover, press, chevron, tabs, pills
+     normal 200ms: cards, entrances, expand, modal body
+     slow 300ms: skeleton crossfade, page-level settles only */
   --motion-fast: 150ms;
   --motion-normal: 200ms;
   --motion-slow: 300ms;
   --motion-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Interaction tokens — one press/hover/focus language.
+     subtle 0.99: cards, rows, sidebar links
+     strong 0.96: bottom nav, icon-only buttons, carousel arrows */
+  --press-subtle: 0.99;
+  --press-strong: 0.96;
+  --motion-stagger: 40ms;
 }
 
 .dark,
@@ -331,8 +341,109 @@ img {
   border-color: var(--separator);
 }
 
+/* Keyboard parity: focused cards lift exactly like hovered cards so
+   keyboard users perceive the same affordance as pointer users. */
+.card-hover:focus-visible,
+.card-hover:focus-within {
+  box-shadow: var(--shadow-md);
+  border-color: var(--separator);
+}
+
 .card-hover:active {
-  transform: scale(0.99);
+  transform: scale(var(--press-subtle));
+}
+
+/* Reusable interaction language — prefer these over one-off
+   transition-all / hover:opacity-90 / active:scale-95 strings. */
+.transition-standard {
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-normal) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.press-subtle:active {
+  transform: scale(var(--press-subtle));
+}
+
+.press-strong:active {
+  transform: scale(var(--press-strong));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-subtle:active,
+  .press-strong:active,
+  .card-hover:active {
+    transform: none;
+  }
+}
+
+/* Chevron rotation shared by every expand/collapse control. */
+.chevron-rotate {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+/* Height + opacity expand shared by breakdowns, FAQ answers, payout
+   details and inspector groups. Content mounts with .fade-up; the grid
+   rows animation keeps the height change calm instead of snapping. */
+.expand-animated {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--motion-normal) var(--motion-ease),
+    opacity var(--motion-normal) var(--motion-ease);
+}
+
+.expand-animated[data-open="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.expand-animated > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Page/section entrance — mount content with .fade-up (already defined
+   below) or .animate-enter for identical behavior via a semantic name. */
+.animate-enter {
+  animation: fade-up var(--motion-normal) var(--motion-ease) both;
+}
+
+/* Reserve space for inline field errors so validation never shifts layout.
+   Withdrawal amount already uses min-h-4; apply alongside error text. */
+.field-error-reserve {
+  min-height: 1rem;
+}
+
+/* Comfortable hit area for text-only links (footer, read-more, inline
+   recovery links). Keeps 44px Apple target without changing visual size. */
+.link-comfort {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Swipeable track — snap + native touch scroll + hidden scrollbar.
+   Replaces overflow-x-hidden carousels that killed swipe/keyboard scroll. */
+.carousel-track {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-track > * {
+  scroll-snap-align: start;
 }
 
 .section-stack > * + * {
@@ -354,6 +465,83 @@ img {
   max-width: 85vw;
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * "More" bottom sheet — native-quality mobile sheet (bottom placement only).
+ * HeroUI's drawer motion/geometry is unlayered plain CSS, so these later,
+ * higher-specificity rules refine it: slide + fade + scale(0.98 -> 1) on
+ * enter with an ease-out curve, a quicker ease-in exit, and a scrim that
+ * trails the sheet slightly. Reduced motion falls back to no transition.
+ */
+.drawer__content--bottom .drawer__dialog {
+  --drawer-enter-duration: 300ms;
+  --drawer-exit-duration: 200ms;
+  --drawer-enter-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --drawer-exit-ease: cubic-bezier(0.4, 0, 1, 1);
+  padding: 0;
+  max-height: 80vh;
+  transform-origin: bottom center;
+  will-change: translate, scale, opacity;
+  transition:
+    translate var(--drawer-enter-duration) var(--drawer-enter-ease),
+    scale var(--drawer-enter-duration) var(--drawer-enter-ease),
+    opacity var(--drawer-enter-duration) var(--drawer-enter-ease);
+}
+
+/* HeroUI's unlayered base styles beat Tailwind utilities at equal
+   specificity, so the sheet's internal rhythm is set here instead. */
+.drawer__content--bottom .drawer__handle {
+  padding: 0.75rem 0 0.25rem;
+}
+
+.drawer__content--bottom .drawer__header {
+  padding: 0.25rem 1rem 0.25rem;
+}
+
+.drawer__content--bottom .drawer__heading {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.drawer__content--bottom .drawer__body {
+  margin: 0;
+  padding: 0.25rem 0.75rem max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+/* Keep the close control in the header row instead of floating it. */
+.drawer__content--bottom .drawer__close-trigger {
+  position: static;
+}
+
+.drawer__content--bottom[data-exiting="true"] .drawer__dialog {
+  transition-duration: var(--drawer-exit-duration);
+  transition-timing-function: var(--drawer-exit-ease);
+}
+
+.drawer__content--bottom[data-entering="true"] .drawer__dialog,
+.drawer__content--bottom[data-exiting="true"] .drawer__dialog {
+  translate: 0 100%;
+  scale: 0.98;
+  opacity: 0;
+}
+
+.more-sheet-backdrop {
+  transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.more-sheet-backdrop[data-exiting="true"] {
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__content--bottom .drawer__dialog,
+  .more-sheet-backdrop {
+    transition: none;
+  }
 }
 
 /*
@@ -431,9 +619,16 @@ img {
 }
 
 /* Skeleton shimmer base — HeroUI Skeleton provides the pulse; this adds
-   the soft surface wash so skeletons never flash pure white. */
+   the soft surface wash so skeletons never flash pure white, in either
+   color mode. Apply to every Skeleton via className="skeleton-wash ...". */
 .skeleton-wash {
   background-color: var(--surface-secondary);
+}
+
+/* Crossfade wrapper for skeleton → content swaps. Keeps the swap calm
+   and masks shape mismatches instead of hard-cutting. */
+.skeleton-crossfade {
+  animation: fade-up var(--motion-slow) var(--motion-ease) both;
 }
 
 @keyframes notice-in {
@@ -448,7 +643,7 @@ img {
 }
 
 .notice-in {
-  animation: notice-in 200ms ease-out both;
+  animation: notice-in var(--motion-fast) var(--motion-ease-out) both;
 }
 
 @keyframes fade-up {
@@ -463,16 +658,24 @@ img {
 }
 
 .fade-up {
-  animation: fade-up 250ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: fade-up var(--motion-normal) var(--motion-ease) both;
 }
 
+/* Staggered list entrance — opt-in for activity/transaction/order lists.
+   Apply style={{ animationDelay: `${Math.min(index, 4) * 40}ms` }} with
+   .fade-up. Capped at 5 items; disabled under reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .notice-in,
-  .fade-up {
+  .fade-up,
+  .animate-enter,
+  .skeleton-crossfade {
     animation: none;
+  }
+  .expand-animated {
+    transition: none;
   }
   *,
   *::before,

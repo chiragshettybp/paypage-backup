@@ -37,7 +37,7 @@ export function StorefrontCustomCard({ card }: StorefrontCustomCardProps) {
           target={linkUrl ? '_blank' : undefined}
           rel={linkUrl ? 'noreferrer' : undefined}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-95',
+            'inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-4 py-2 text-xs font-semibold transition-standard press-subtle motion-reduce:transform-none',
             !linkUrl && 'pointer-events-none opacity-80',
           )}
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}

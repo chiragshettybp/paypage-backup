@@ -32,7 +32,7 @@ export function OnboardingStepFinish() {
       </span>
 
       <div className="space-y-1">
-        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Your PayPage is ready 🎉</h2>
+        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Your PayPage is ready 🎉</h1>
         <p className="text-sm text-muted">
           Share this link in your bio and start selling your products and sessions.
         </p>

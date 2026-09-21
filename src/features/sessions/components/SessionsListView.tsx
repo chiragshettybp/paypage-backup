@@ -23,7 +23,7 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 export function SessionsListView() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { data, isLoading, isError, refetch } = useMySessions()
+  const { data, isLoading, isError, isFetching, refetch } = useMySessions()
 
   const statusParam = (searchParams.get('status') as StatusFilter | null) ?? 'all'
   const status: StatusFilter = FILTERS.some((filter) => filter.key === statusParam) ? statusParam : 'all'
@@ -101,6 +101,7 @@ export function SessionsListView() {
         <ErrorState
           title="We couldn’t load your sessions"
           description="Something went wrong while fetching your sessions. Please try again."
+          isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : !hasAny ? (

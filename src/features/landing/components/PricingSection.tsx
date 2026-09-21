@@ -43,7 +43,7 @@ export function PricingSection() {
               <div>
                 <dt className="text-sm font-semibold leading-5 text-foreground">
                   {isLoading ? (
-                    <Skeleton className="inline-block h-4 w-40 rounded" />
+                    <Skeleton className="skeleton-wash inline-block h-4 w-40 rounded" />
                   ) : isError || !data ? (
                     'A small commission per sale'
                   ) : (
@@ -52,7 +52,7 @@ export function PricingSection() {
                 </dt>
                 <dd className="mt-0.5 text-sm leading-5 text-muted">
                   {isLoading ? (
-                    <Skeleton className="mt-1 inline-block h-4 w-56 rounded" />
+                    <Skeleton className="skeleton-wash mt-1 inline-block h-4 w-56 rounded" />
                   ) : isError || !data ? (
                     'Charged only when you earn, never before.'
                   ) : (

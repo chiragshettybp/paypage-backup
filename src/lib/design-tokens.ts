@@ -14,26 +14,32 @@ export const spacing = {
   24: '6rem',     // 96px
 } as const;
 
+/* Radius mirrors src/index.css @theme: sm 6px chips · md 8px small
+   controls · lg 12px inputs/rows · xl 16px cards · 2xl 20px large
+   cards · 3xl 24px hero panels · full pills. */
 export const radius = {
   none: '0',
-  sm: '0.25rem',   // 4px
-  md: '0.375rem',  // 6px
-  lg: '0.5rem',    // 8px
-  xl: '0.75rem',   // 12px
-  '2xl': '1rem',   // 16px
+  sm: '0.375rem',  // 6px
+  md: '0.5rem',    // 8px
+  lg: '0.75rem',   // 12px
+  xl: '1rem',      // 16px
+  '2xl': '1.25rem',// 20px
   '3xl': '1.5rem', // 24px
   full: '9999px',
 } as const;
 
+/* Shadow mirrors src/index.css @theme: restrained single-light-source
+   slate scale. Cards rest at sm, lift to md on hover, popovers at lg,
+   modals at xl. */
 export const shadow = {
   none: 'none',
-  xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
-  sm: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-  md: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
-  lg: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
-  xl: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-  '2xl': '0 25px 50px -12px rgb(0 0 0 / 0.25)',
-  inner: 'inset 0 2px 4px 0 rgb(0 0 0 / 0.05)',
+  xs: '0 1px 2px 0 rgb(16 24 40 / 0.05)',
+  sm: '0 1px 3px 0 rgb(16 24 40 / 0.08), 0 1px 2px -1px rgb(16 24 40 / 0.08)',
+  md: '0 4px 8px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06)',
+  lg: '0 12px 24px -8px rgb(16 24 40 / 0.14), 0 4px 8px -4px rgb(16 24 40 / 0.06)',
+  xl: '0 20px 40px -12px rgb(16 24 40 / 0.18)',
+  '2xl': '0 25px 50px -12px rgb(16 24 40 / 0.25)',
+  inner: 'inset 0 2px 4px 0 rgb(16 24 40 / 0.05)',
 } as const;
 
 export const fontSize = {
@@ -44,8 +50,8 @@ export const fontSize = {
   xl: ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '0' }],
   '2xl': ['1.5rem', { lineHeight: '2rem', letterSpacing: '-0.025em' }],
   '3xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.025em' }],
-  '4xl': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.025em' }],
-  '5xl': ['3rem', { lineHeight: '1', letterSpacing: '-0.025em' }],
+  '4xl': ['2.25rem', { lineHeight: '2.75rem', letterSpacing: '-0.025em' }],
+  '5xl': ['3rem', { lineHeight: '3.25rem', letterSpacing: '-0.025em' }],
   '6xl': ['3.75rem', { lineHeight: '1', letterSpacing: '-0.025em' }],
 } as const;
 
@@ -87,10 +93,22 @@ export const zIndex = {
   tooltip: '1700',
 } as const;
 
+/* Motion mirrors :root --motion-*: calm 150/200/300ms with the single
+   product easing. Entrance = fade-up 8px/normal; notice = -6px/fast;
+   press = 0.99 subtle / 0.96 strong. See src/index.css utilities. */
 export const transition = {
-  fast: '150ms ease',
-  normal: '200ms ease',
-  slow: '300ms ease',
+  fast: '150ms cubic-bezier(0.32, 0.72, 0, 1)',
+  normal: '200ms cubic-bezier(0.32, 0.72, 0, 1)',
+  slow: '300ms cubic-bezier(0.32, 0.72, 0, 1)',
+} as const;
+
+export const interaction = {
+  pressSubtle: 0.99,
+  pressStrong: 0.96,
+  staggerMs: 40,
+  staggerMax: 5,
+  entranceDistance: '8px',
+  noticeDistance: '6px',
 } as const;
 
 export const breakpoints = {

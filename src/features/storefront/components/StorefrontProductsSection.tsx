@@ -52,8 +52,8 @@ export function StorefrontProductsSection({
           ))}
         </ul>
       ) : (
-        <div className="no-scrollbar min-w-0 overflow-x-auto">
-          <ul className="flex w-max gap-3 pb-2" aria-label="Digital products">
+        <div className="min-w-0">
+          <ul className="carousel-track pb-2" aria-label="Digital products">
             {products.map((product) => (
               <StorefrontDigitalProductCard
                 key={product.id}

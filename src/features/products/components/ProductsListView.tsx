@@ -23,7 +23,7 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 export function ProductsListView() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { data, isLoading, isError, refetch } = useMyProducts()
+  const { data, isLoading, isError, isFetching, refetch } = useMyProducts()
 
   const statusParam = (searchParams.get('status') as StatusFilter | null) ?? 'all'
   const status: StatusFilter = FILTERS.some((filter) => filter.key === statusParam) ? statusParam : 'all'
@@ -101,6 +101,7 @@ export function ProductsListView() {
         <ErrorState
           title="We couldn’t load your products"
           description="Something went wrong while fetching your products. Please try again."
+          isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : !hasAny ? (
@@ -139,7 +140,7 @@ export function ProductsListView() {
           <p className="text-xs leading-4 text-muted" role="status">
             {filtered.length} {filtered.length === 1 ? 'product' : 'products'}
           </p>
-          <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          <ul className="flex flex-col gap-3">
             {filtered.map((product) => (
               <ProductRow key={product.id} product={product} />
             ))}

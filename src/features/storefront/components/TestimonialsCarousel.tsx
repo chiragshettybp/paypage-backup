@@ -18,7 +18,10 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
     if (!track) return
     const card = track.querySelector('li')
     const width = (card?.getBoundingClientRect().width ?? 280) + 12
-    track.scrollBy({ left: width * dir, behavior: 'smooth' })
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    track.scrollBy({ left: width * dir, behavior: reduceMotion ? 'auto' : 'smooth' })
   }
 
   const toggleExpand = (id: string) => {
@@ -48,7 +51,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
           <button
             type="button"
             onClick={() => setShowAll(false)}
-            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] press-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none"
             style={{
               backgroundColor: 'var(--storefront-card-bg)',
               borderColor: 'var(--storefront-card-border)',
@@ -64,8 +67,8 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
 
   return (
     <section data-purpose="testimonials-section">
-      <div className="relative overflow-hidden">
-        <ul ref={trackRef} className="mt-2 flex gap-3 overflow-x-hidden pb-1">
+      <div className="relative">
+        <ul ref={trackRef} className="carousel-track no-scrollbar -mx-0.5 mt-2 px-0.5 pb-1 pt-0.5">
           {items.map((t, i) => (
             <TestimonialCard
               key={t.id}
@@ -83,7 +86,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
             type="button"
             aria-label="Previous testimonial"
             onClick={() => step(-1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            className="flex h-11 w-11 items-center justify-center rounded-full border shadow-xs transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] press-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none"
             style={{
               backgroundColor: 'var(--storefront-card-bg)',
               borderColor: 'var(--storefront-card-border)',
@@ -96,7 +99,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
             type="button"
             aria-label="Next testimonial"
             onClick={() => step(1)}
-            className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+            className="flex h-11 w-11 items-center justify-center rounded-full shadow-xs transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] press-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none"
             style={{
               backgroundColor: 'var(--storefront-button-bg)',
               color: 'var(--storefront-button-text)',
@@ -108,7 +111,7 @@ export function TestimonialsCarousel({ items }: TestimonialsCarouselProps) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-xs font-semibold shadow-xs transition-[background-color,border-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] press-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none"
           style={{
             backgroundColor: 'var(--storefront-card-bg)',
             borderColor: 'var(--storefront-card-border)',
@@ -192,7 +195,7 @@ function TestimonialCard({ item, first, fullWidth, expanded, onToggle }: Testimo
               type="button"
               onClick={onToggle}
               aria-expanded={expanded}
-              className="cursor-pointer rounded text-xs font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               style={{ color: 'var(--storefront-badge-text)' }}
             >
               {expanded ? 'Show less' : 'Read more'}

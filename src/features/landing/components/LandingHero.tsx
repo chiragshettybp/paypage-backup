@@ -25,19 +25,20 @@ export function LandingHero() {
             muted
             loop
             playsInline
-            preload="auto"
-            aria-label="PayPage demo"
+            preload="metadata"
+            aria-hidden="true"
+            tabIndex={-1}
             className="pointer-events-none block h-auto w-full bg-surface-secondary lg:rounded-2xl lg:shadow-xl lg:ring-1 lg:ring-border"
           />
         </div>
 
         <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 text-center sm:px-6 lg:max-w-none lg:px-0 lg:pb-0 lg:pt-0 lg:text-left">
-          <Eyebrow icon={<Sparkles className="size-3.5 text-brand-700" aria-hidden="true" />}>
+          <Eyebrow icon={<Sparkles className="size-3.5 text-brand-800" aria-hidden="true" />}>
             One link to sell your work
           </Eyebrow>
 
           <h1 className="mt-5 text-balance text-4xl font-bold leading-display-4xl tracking-tight text-foreground sm:text-5xl sm:leading-display-5xl xl:text-6xl xl:leading-display-6xl">
-            Your link in bio, <span className="text-brand-700">built to sell.</span>
+            Your link in bio, <span className="text-brand-800">built to sell.</span>
           </h1>
 
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-6 text-muted sm:text-lg sm:leading-7 lg:mx-0">

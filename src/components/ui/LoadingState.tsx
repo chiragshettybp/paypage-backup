@@ -25,14 +25,14 @@ export function InlineLoader({ label }: { label?: string }) {
 
 export function PageSkeleton() {
   return (
-    <div className="space-y-6" aria-hidden="true">
+    <div className="skeleton-crossfade space-y-6" aria-hidden="true">
       <div className="space-y-2">
-        <Skeleton className="h-8 w-52 rounded-lg" />
-        <Skeleton className="h-4 w-80 max-w-full rounded-md" />
+        <Skeleton className="skeleton-wash h-8 w-52 rounded-lg" />
+        <Skeleton className="skeleton-wash h-4 w-80 max-w-full rounded-md" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <Skeleton key={index} className="h-28 rounded-xl" />
+          <Skeleton key={index} className="skeleton-wash h-28 rounded-xl" />
         ))}
       </div>
     </div>
@@ -41,10 +41,23 @@ export function PageSkeleton() {
 
 export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="space-y-3" aria-hidden="true">
+    <div className="skeleton-crossfade space-y-3" aria-hidden="true">
       {Array.from({ length: rows }).map((_, index) => (
-        <Skeleton key={index} className={cn('h-16 rounded-xl')} />
+        <Skeleton key={index} className={cn('skeleton-wash h-16 rounded-xl')} />
       ))}
+    </div>
+  )
+}
+
+export function StatCardSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn('card p-5', className)} aria-hidden="true">
+      <div className="flex items-center gap-3">
+        <Skeleton className="skeleton-wash size-10 shrink-0 rounded-xl" />
+        <Skeleton className="skeleton-wash h-4 w-24 rounded-md" />
+      </div>
+      <Skeleton className="skeleton-wash mt-5 h-7 w-28 rounded-md" />
+      <Skeleton className="skeleton-wash mt-2 h-3 w-20 rounded" />
     </div>
   )
 }

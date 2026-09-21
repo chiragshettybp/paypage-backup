@@ -23,7 +23,7 @@ export function StorefrontTheme({ accentColor, className, children }: Storefront
         '--accent': accent,
         '--accent-foreground': readableForeground(accent),
         '--accent-soft': `color-mix(in oklab, ${accent} 16%, white)`,
-        '--accent-soft-foreground': accent,
+        '--accent-soft-foreground': '#0b0b0f',
         '--focus': accent,
       }) as CSSProperties,
     [accent],

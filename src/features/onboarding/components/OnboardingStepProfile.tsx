@@ -46,7 +46,7 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="space-y-1.5">
-        <h2 className="text-xl font-bold leading-7 tracking-tight text-foreground">Set up your profile</h2>
+        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Set up your profile</h1>
         <p className="text-sm leading-5 text-muted">
           Add a photo and a short bio. You can change these any time in Settings.
         </p>

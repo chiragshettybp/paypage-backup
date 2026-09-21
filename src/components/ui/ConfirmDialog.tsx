@@ -37,7 +37,7 @@ export function ConfirmDialog({
                 </Modal.Icon>
               ) : null}
               <Modal.Heading className="text-base font-semibold leading-6 tracking-tight">{title}</Modal.Heading>
-              <Modal.CloseTrigger aria-label="Close dialog" />
+              <Modal.CloseTrigger aria-label="Close dialog" isDisabled={isPending} />
             </Modal.Header>
             {description ? <Modal.Body className="text-sm leading-5 text-muted">{description}</Modal.Body> : null}
             <Modal.Footer>

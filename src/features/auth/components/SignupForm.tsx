@@ -90,12 +90,14 @@ export function SignupForm() {
     )
 
   return (
-    <AuthScaffold title="Sign Up" backTo="/login">
+    <AuthScaffold title="Sign Up" backTo="/login" showLegal={false}>
       <div className="mb-4 flex flex-col items-center text-center">
         <img
           src="/signup-man.png"
           alt="Signup illustration"
-          className="pointer-events-none block h-auto w-full max-w-44 rounded-xl"
+          width={1216}
+          height={1234}
+          className="pointer-events-none block h-auto w-[45%] rounded-xl"
         />
       </div>
       <AuthHero

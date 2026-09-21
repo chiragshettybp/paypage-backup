@@ -8,6 +8,7 @@ interface AuthScaffoldProps {
   children: ReactNode
   backTo?: string
   showBack?: boolean
+  showLegal?: boolean
 }
 
 export function AuthScaffold({
@@ -15,6 +16,7 @@ export function AuthScaffold({
   children,
   backTo = '/login',
   showBack = true,
+  showLegal = true,
 }: AuthScaffoldProps) {
   const navigate = useNavigate()
 
@@ -34,7 +36,7 @@ export function AuthScaffold({
           ) : (
             <span className="size-10" aria-hidden="true" />
           )}
-          <h1 className="text-base font-semibold tracking-tight text-foreground">{title}</h1>
+          <p className="text-base font-semibold tracking-tight text-foreground">{title}</p>
           <span className="size-10" aria-hidden="true" />
         </div>
       </header>
@@ -55,17 +57,19 @@ export function AuthScaffold({
 
         <div className="flex flex-1 flex-col">{children}</div>
 
-        <p className="mt-8 text-center text-xs leading-5 text-muted">
-          By continuing you agree to our{' '}
-          <Link to="/terms" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
-            Terms &amp; Conditions
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
-            Privacy Policy
-          </Link>
-          .
-        </p>
+        {showLegal ? (
+          <p className="mt-8 text-center text-xs leading-5 text-muted">
+            By continuing you agree to our{' '}
+            <Link to="/terms" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        ) : null}
       </main>
     </div>
   )

@@ -13,9 +13,9 @@ interface BookingConfirmationCardProps {
 export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirmationCardProps) {
   if (isLoading || !delivery) {
     return (
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-5 shadow-sm">
-        <Skeleton className="h-5 w-44 rounded-lg" />
-        <Skeleton className="h-4 w-64 max-w-full rounded-lg" />
+      <div className="skeleton-crossfade space-y-3 rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <Skeleton className="skeleton-wash h-5 w-44 rounded-lg" />
+        <Skeleton className="skeleton-wash h-4 w-64 max-w-full rounded-lg" />
       </div>
     )
   }

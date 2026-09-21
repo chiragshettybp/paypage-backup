@@ -119,7 +119,7 @@ export function OrderCard({ order, role }: OrderCardProps) {
             >
               Fee breakdown
               <ChevronDown
-                className={cn('size-4 transition-transform', expanded && 'rotate-180')}
+                className={cn('chevron-rotate size-4', expanded && 'rotate-180')}
                 aria-hidden="true"
               />
             </Button>
@@ -127,7 +127,7 @@ export function OrderCard({ order, role }: OrderCardProps) {
         </div>
 
         {role === 'seller' && expanded ? (
-          <div id={detailsId} className="rounded-xl bg-surface-secondary p-3">
+          <div id={detailsId} className="fade-up rounded-xl bg-surface-secondary p-3">
             {hasSnapshot ? (
               <SaleBreakdown
                 grossAmount={Number(order.gross_amount)}

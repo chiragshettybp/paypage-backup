@@ -39,7 +39,7 @@ export function BookingCard({ booking, role }: BookingCardProps) {
         aria-label={`Booking for ${booking.session_title ?? 'a session'}`}
       >
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-muted">
             <CalendarClock className="size-5" aria-hidden="true" />
           </span>
 

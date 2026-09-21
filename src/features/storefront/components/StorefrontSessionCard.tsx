@@ -84,7 +84,7 @@ export function StorefrontSessionCard({
           )}
         </span>
         <span
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold shadow-xs transition hover:brightness-110 active:scale-95"
+          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold shadow-xs transition-standard hover:brightness-110 press-strong motion-reduce:transform-none"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}
         >
           {free ? 'Book' : 'Book now'}

@@ -47,6 +47,7 @@ export function ProductDetailPage() {
         <ErrorState
           title="We couldn’t load this product"
           description="Something went wrong on our end. Please try again."
+          isRetrying={header.isFetching || productQuery.isFetching}
           onRetry={() => {
             void header.refetch()
             void productQuery.refetch()
@@ -135,22 +136,24 @@ export function ProductDetailPage() {
               <p className="text-sm leading-5 text-muted">This is a digital product. You’ll get access right after payment.</p>
             )}
 
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
               <Button
                 fullWidth
                 size="lg"
                 variant="primary"
+                className="min-h-12"
                 isDisabled={isOwn}
+                aria-describedby="product-buy-hint"
                 onPress={() => navigate(`/checkout/product/${product.id}`)}
               >
                 Buy now
               </Button>
               {isOwn ? (
-                <p className="mt-2 text-xs text-muted">
+                <p id="product-buy-hint" className="mt-2 text-center text-xs leading-4 text-muted">
                   This is your own product, so you can’t buy it. Buyers see this button.
                 </p>
               ) : (
-                <p className="mt-2 text-center text-xs text-muted">
+                <p id="product-buy-hint" className="mt-2 text-center text-xs leading-4 text-muted">
                   Secure checkout · Instant access after payment
                 </p>
               )}

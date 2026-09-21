@@ -8,6 +8,7 @@ interface ErrorStateProps {
   description?: string
   onRetry?: () => void
   retryLabel?: string
+  isRetrying?: boolean
   className?: string
   action?: ReactNode
 }
@@ -17,6 +18,7 @@ export function ErrorState({
   description = 'We could not load this right now. Please try again.',
   onRetry,
   retryLabel = 'Try again',
+  isRetrying = false,
   className,
   action,
 }: ErrorStateProps) {
@@ -36,7 +38,14 @@ export function ErrorState({
         <p className="mx-auto max-w-md text-sm leading-5 text-muted">{description}</p>
       </div>
       {onRetry ? (
-        <Button variant="secondary" size="md" className="min-h-11" onPress={onRetry}>
+        <Button
+          variant="secondary"
+          size="md"
+          className="min-h-11"
+          isDisabled={isRetrying}
+          isPending={isRetrying}
+          onPress={onRetry}
+        >
           {retryLabel}
         </Button>
       ) : null}

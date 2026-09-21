@@ -66,7 +66,9 @@ export function LoginForm() {
         <img
           src="/login-man.png"
           alt="Login illustration"
-          className="pointer-events-none block h-auto w-full max-w-56 rounded-xl"
+          width={1308}
+          height={1203}
+          className="pointer-events-none block h-auto w-[45%] rounded-xl"
         />
       </div>
       <AuthHero

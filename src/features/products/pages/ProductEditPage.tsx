@@ -17,7 +17,7 @@ import { useProduct, useUpdateProduct } from '../hooks/useProductMutations'
 export function ProductEditPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { data: product, isLoading, isError, refetch } = useProduct(id)
+  const { data: product, isLoading, isFetching, isError, refetch } = useProduct(id)
   const updateMutation = useUpdateProduct()
 
   const initialValues = useMemo<ProductFormValues | null>(
@@ -42,6 +42,7 @@ export function ProductEditPage() {
       <ErrorState
         title="We couldn’t load this product"
         description="Something went wrong while fetching the product. Please try again."
+        isRetrying={isFetching}
         onRetry={() => refetch()}
       />
     )

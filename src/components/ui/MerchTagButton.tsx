@@ -8,7 +8,13 @@ export interface MerchTagButtonProps {
   active: boolean
   pending: boolean
   onToggle: () => void
+  size?: 'sm' | 'md'
 }
+
+const SIZES = {
+  sm: 'min-h-8 gap-1 px-2.5 py-1 text-[11px] leading-4',
+  md: 'min-h-9 gap-1.5 px-3 py-1.5 text-xs leading-4',
+} as const
 
 const ICONS: Record<MerchTagKey, ReactNode> = {
   is_featured: <Star className="size-3.5" aria-hidden="true" />,
@@ -25,7 +31,7 @@ const LABELS: Record<MerchTagKey, string> = {
  * brand yellow; the button is a plain boolean press (aria-pressed), never part
  * of a larger form, so it can live safely next to status actions.
  */
-export function MerchTagButton({ tag, active, pending, onToggle }: MerchTagButtonProps) {
+export function MerchTagButton({ tag, active, pending, onToggle, size = 'md' }: MerchTagButtonProps) {
   const label = LABELS[tag]
   return (
     <button
@@ -35,7 +41,8 @@ export function MerchTagButton({ tag, active, pending, onToggle }: MerchTagButto
       title={`${active ? 'Remove' : 'Add'} ${label} tag`}
       onClick={onToggle}
       className={cn(
-        'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-4 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50',
+        'transition-standard inline-flex items-center rounded-full border font-semibold shadow-xs press-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none',
+        SIZES[size],
         active
           ? 'border-brand-600 bg-brand-500 text-brand-950'
           : 'border-border bg-surface text-muted hover:border-brand-300 hover:text-brand-800',
