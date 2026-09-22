@@ -54,7 +54,7 @@ export function useSetCreatorStatus() {
   const mutation = useMutation({
     mutationFn: (input: { user_id: string; is_suspended: boolean; pin_token: string }) =>
       adminSetCreatorStatus(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; is_suspended: boolean }) => {
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; is_suspended: boolean; pin_token: string }) => {
       if (result.unchanged) {
         toast.warning(
           result.is_suspended ? 'The creator was already suspended.' : 'The creator was already active.',
@@ -88,7 +88,7 @@ export function useSetCreatorRole() {
   const pin = useAdminPin()
   const mutation = useMutation({
     mutationFn: (input: { user_id: string; role: string; pin_token: string }) => adminSetRole(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; role: string }) => {
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; role: string; pin_token: string }) => {
       if (result.unchanged) {
         toast.warning(`This account is already ${result.role === 'admin' ? 'an admin' : 'a creator'}.`)
       } else if (result.role === 'admin') {
@@ -121,7 +121,7 @@ export function useSetStorefrontVisible() {
   const mutation = useMutation({
     mutationFn: (input: { user_id: string; visible: boolean; pin_token: string }) =>
       adminSetStorefrontVisible(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; visible: boolean }) => {
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; visible: boolean; pin_token: string }) => {
       if (result.unchanged) {
         toast.warning(
           result.storefront_visible

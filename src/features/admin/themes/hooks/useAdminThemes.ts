@@ -46,7 +46,7 @@ export function useSaveTheme() {
   const pin = useAdminPin()
   const mutation = useMutation({
     mutationFn: (input: ThemeSaveInput & { pin_token: string }) => adminSaveTheme(input),
-    onSuccess: (result: ThemeWriteResult, input: ThemeSaveInput) => {
+    onSuccess: (result: ThemeWriteResult, input: ThemeSaveInput & { pin_token: string }) => {
       if (result.unchanged) {
         toast.warning('Nothing changed — the theme was already current.')
       } else if (result.created) {
@@ -145,7 +145,7 @@ export function useSetThemeStatus() {
   const mutation = useMutation({
     mutationFn: (input: { id: string; status: ThemeStatus; pin_token: string }) =>
       adminSetThemeStatus(input.id, input.status, input.pin_token),
-    onSuccess: (result: ThemeWriteResult, input: { status: ThemeStatus }) => {
+    onSuccess: (result: ThemeWriteResult, input: { id: string; status: ThemeStatus; pin_token: string }) => {
       if (result.unchanged) {
         toast.warning('No change — the theme already has this status.')
       } else if (input.status === 'archived') {
