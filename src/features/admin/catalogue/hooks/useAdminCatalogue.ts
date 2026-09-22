@@ -67,7 +67,16 @@ export function useModerateProduct() {
   const mutation = useMutation({
     mutationFn: (input: { product_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string }) =>
       adminModerateProduct(input),
-    onSuccess: (result: CatalogueWriteResult, input: { product_id: string }) => {
+    onSuccess: (
+      result: CatalogueWriteResult,
+      input: {
+        product_id: string
+        status?: string | null
+        is_featured?: boolean | null
+        is_bestseller?: boolean | null
+        pin_token: string
+      },
+    ) => {
       if (result.unchanged) {
         toast.warning('No change — this moderation was already applied.')
       } else if (result.status === 'archived') {
@@ -105,7 +114,16 @@ export function useModerateSession() {
   const mutation = useMutation({
     mutationFn: (input: { session_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string }) =>
       adminModerateSession(input),
-    onSuccess: (result: CatalogueWriteResult, input: { session_id: string }) => {
+    onSuccess: (
+      result: CatalogueWriteResult,
+      input: {
+        session_id: string
+        status?: string | null
+        is_featured?: boolean | null
+        is_bestseller?: boolean | null
+        pin_token: string
+      },
+    ) => {
       if (result.unchanged) {
         toast.warning('No change — this moderation was already applied.')
       } else if (result.status === 'archived') {
