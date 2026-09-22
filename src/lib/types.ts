@@ -195,6 +195,8 @@ export interface CreatorStorefront {
   is_published: boolean
   published_at: string | null
   updated_at: string
+  /** Provenance of the last applied prebuilt theme (copy-on-apply; config already holds the tokens). */
+  applied_theme_id: string | null
 }
 
 export interface StorefrontProduct {

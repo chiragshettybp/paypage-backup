@@ -8,6 +8,11 @@ import { LegalLayout } from '../components/layout/LegalLayout'
 import { CreatorLayout } from '../components/layout/CreatorLayout'
 import { AdminLayout } from '../components/layout/AdminLayout'
 import { AdminPage } from '../features/admin/pages/AdminPage'
+import { AdminForbiddenGate } from '../features/admin/components/AdminForbiddenGate'
+import { CreatorDetailPage } from '../features/admin/creators/pages/CreatorDetailPage'
+import { ProductDetailPage as AdminProductDetailPage } from '../features/admin/catalogue/pages/ProductDetailPage'
+import { SessionDetailPage as AdminSessionDetailPage } from '../features/admin/catalogue/pages/SessionDetailPage'
+import { ThemeWorkspacePage } from '../features/admin/themes/pages/ThemeWorkspacePage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
@@ -103,7 +108,43 @@ export function AppRoutes() {
           <Route path="/admin" element={<AdminPage />} />
           <Route
             path="/admin/creators/:id"
-            element={<Placeholder phase={5} title="Creator details" description="Full creator record with payouts, orders and moderation actions." />}
+            element={
+              <AdminForbiddenGate>
+                <CreatorDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/products/:id"
+            element={
+              <AdminForbiddenGate>
+                <AdminProductDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/sessions/:id"
+            element={
+              <AdminForbiddenGate>
+                <AdminSessionDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/themes/new"
+            element={
+              <AdminForbiddenGate>
+                <ThemeWorkspacePage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/themes/:id"
+            element={
+              <AdminForbiddenGate>
+                <ThemeWorkspacePage />
+              </AdminForbiddenGate>
+            }
           />
           <Route
             path="/admin/orders/:id"

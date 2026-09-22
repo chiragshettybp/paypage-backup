@@ -24,6 +24,7 @@ import type {
 } from '../../../lib/types'
 import { useMyStorefront } from '../hooks/useMyStorefront'
 import { useSaveStorefront } from '../hooks/useStorefrontMutations'
+import { ThemesModal } from './ThemesModal'
 import { defaultComponents, deepTrim, resolveStorefrontConfig } from '../lib/storefront'
 import { useMyTestimonials } from '../components/StorefrontTestimonialsEditor'
 import { useMyFaqItems } from '../components/StorefrontFaqEditor'
@@ -67,6 +68,7 @@ export function StorefrontBuilderView() {
   const [mobileView, setMobileView] = useState<EditorMobileView>('canvas')
   const [focusSignal, setFocusSignal] = useState<{ kind: ComponentKind; n: number } | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const [themesOpen, setThemesOpen] = useState(false)
 
   const announce = useCallback((message: string) => setAnnouncement(message), [])
 
@@ -370,6 +372,7 @@ export function StorefrontBuilderView() {
           else setConfirmPublish(true)
         }}
         onUnpublish={() => setConfirmUnpublish(true)}
+        onPrebuiltThemes={() => setThemesOpen(true)}
       />
 
       {!emailVerified ? (
@@ -477,6 +480,12 @@ export function StorefrontBuilderView() {
           setConfirmUnpublish(false)
           void handleSave(false)
         }}
+      />
+
+      <ThemesModal
+        isOpen={themesOpen}
+        onOpenChange={setThemesOpen}
+        currentAppliedThemeId={storefront.data?.applied_theme_id ?? null}
       />
     </div>
   )

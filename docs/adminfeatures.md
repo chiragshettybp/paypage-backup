@@ -574,47 +574,47 @@ scans from the browser) and respect the same fork on `is_admin()`.
 
 ## 13. Prebuilt storefront themes
 
-### 13.1 Theme datastore — `Core` · ⛔ MISSING
+### 13.1 Theme datastore — `Core` · ✅ IMPLEMENTED (Phase 7)
 - **Purpose:** Named, re-usable storefront look: a `StorefrontConfig`-shaped blob
   (theme tokens + optional component template). Admin creates/edits/duplicates
   publishes/unpublishes/archives; creators apply without rebuilding.
-- **Entities:** new `storefront_themes(id, name, description, config jsonb,
-  is_published, is_archived, version, created_by, created_at, updated_at)`.
-- **Financial impact:** None. **Security:** Medium (admin-only write; read-public
-  if listed for creators; RLS via `is_admin` + anon/authenticated select when
-  published).
-- **Build:** New table + RPCs (`admin_save_theme`, `theme_apply`). **Preserve the
-  existing component model** (`StorefrontConfig.components` + `theme` in
+- **Entities:** `storefront_themes(id, name, description, thumbnail_url, theme_config jsonb,
+  status ∈ (draft,published,archived), created_by, created_at, updated_at)` — see
+  `migration 20260923000000_admin_themes`; RPCs `admin_themes`, `admin_save_theme`,
+  `admin_duplicate_theme`, `admin_publish_theme`, `admin_set_theme_status` (PIN + audit).
+- **Financial impact:** None. **Security:** Medium (admin-only write; creators read published
+  only via `list_published_themes`).
+- **Preserved:** the existing component model (`StorefrontConfig.components` + `theme` in
   `creator_storefront.config` — one architecture rule from migration 0008/0009).
 
-### 13.2 Admin theme workspace — `Core` · ⛔ MISSING
+### 13.2 Admin theme workspace — `Core` · ✅ IMPLEMENTED (Phase 7)
 - **Purpose:** Create/edit a theme with **the real Storefront Builder** — reuse
-  `StorefrontBuilderView`'s canvas/inspector/structure (they already render a
-  `StorefrontConfig` and validate via `save-storefront`'s `normalizeTheme`
-  fallback tokens), but persist to `storefront_themes` instead of
-  `creator_storefront`, and show a **creator-preview** (as if a creator applied
-  it) before publish. No fake/embedded static editor.
+  `ThemeWorkspacePage`/`ThemeWorkspaceView` around `EditorCanvas`/`InspectorPanel`/
+  `StructurePanel`/`EditorToolbar`, rendering a **creator-preview** shell
+  (`EXAMPLE_STOREFRONT`) so the author sees exactly what a creator applying the theme
+  gets. No fake/embedded static editor.
 - **Entities:** `storefront_themes`.
-- **Build:** New; must share the builder's `EditorCanvas`/`InspectorPanel`/
-  `StructurePanel` and the server-side validation (mirror `save-storefront`'s
-  `STOREFRONT_LIMITS`/`COMPONENT_KINDS`/`THEME_FALLBACK`).
+- **Build:** Shares the builder panels; client `Validate` mirrors `_admin_validate_theme_config`
+  (`validateThemeConfig.ts`), which is also enforced server-side on every save.
 
-### 13.3 Theme library & creator apply — `Core` · ⛔ MISSING
-- **Purpose:** Published themes listed under Storefront in the creator flow;
-  "Apply theme" overlays the theme onto the creator's existing `config`
-  (merge tokens; keep creator content/components), then saves via the normal
-  `save-storefront` path. Applying must remain owner-only.
+### 13.3 Theme library & creator apply — `Core` · ✅ IMPLEMENTED (Phase 7)
+- **Purpose:** `ThemeLibraryPage` (card grid + search/status + open/copy/duplicate/
+  publish/archive) at `/admin?view=themes`; creator "Prebuilt themes" `ThemesModal` in the
+  builder lists published themes and applies copy-on-apply: only whitelisted `theme` tokens
+  + derived `accentColor` overwrite the creator's `config` (content/components/socials/
+  backgroundUrl untouched), sets `creator_storefront.applied_theme_id`, and stays owner-only.
 - **Entities:** `storefront_themes` read + `creator_storefront` write.
-- **Build:** New UI; a theme preview thumbnail/preview page; version/status shown;
-  archived/published gating.
+- **Build:** `themesApi`/`themesTypes`/`themesMeta`/`themesUrlState` + `useAdminThemes` hooks
+  (PIN-gated); `invalidateThemeApply` refreshes the creator's own storefront + public cache.
 
-### 13.4 Theme lifecycle & protection — `Ops` · ⛔ MISSING
-- **Purpose:** Duplicate a theme (new version), archive (unlisted), audit
-  publish/unpublish; prevent deleting a theme **in active use** by creators
-  (track usage, or soft-archive only).
-- **Entities:** `storefront_themes` + usage count from `creator_storefront.config`
-  theme origin marker (optional).
-- **Build:** New RPCs + UI; soft-delete/archive instead of hard delete.
+### 13.4 Theme lifecycle & protection — `Ops` · ✅ IMPLEMENTED (Phase 7)
+- **Purpose:** Duplicate a theme (new draft copy), archive (unlisted), audit every
+  create/save/duplicate/publish/status change; soft-archive instead of hard delete; a
+  published theme exposes its `used_by` count on every row.
+- **Entities:** `storefront_themes.cs_status` via `themeAuditActionMeta` labels; usage from
+  `used_by` derived column.
+- **Build:** `admin_audit` writes `admin.theme.*` actions; archiving never mutates creator
+  copies (copy-on-apply).
 
 ---
 

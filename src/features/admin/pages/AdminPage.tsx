@@ -1,9 +1,13 @@
 import { useSearchParams } from 'react-router-dom'
 import { Placeholder } from '../../../pages/Placeholder'
 import { OverviewPage } from '../overview/pages/OverviewPage'
+import { CreatorsPage } from '../creators/pages/CreatorsPage'
+import { ProductsPage } from '../catalogue/pages/ProductsPage'
+import { SessionsPage } from '../catalogue/pages/SessionsPage'
 import { WithdrawalsManagement } from '../withdrawals/components/WithdrawalsManagement'
 import { AdminSettingsPanel } from '../settings/components/AdminSettingsPanel'
 import { AdminForbiddenGate } from '../components/AdminForbiddenGate'
+import { ThemeLibraryPage } from '../themes/pages/ThemeLibraryPage'
 
 interface StubCopy {
   phase: number
@@ -11,27 +15,6 @@ interface StubCopy {
 }
 
 const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {
-  overview: {
-    phase: 4,
-    description:
-      'Platform-wide creator, order and payout health lands here. Withdrawal reviews and PIN security are live under Finance and Configuration.',
-  },
-  creators: {
-    phase: 5,
-    description: 'Creator directory, approval, suspension and storefront visibility controls.',
-  },
-  products: {
-    phase: 6,
-    description: 'Moderation and platform oversight for digital products listed by creators.',
-  },
-  sessions: {
-    phase: 6,
-    description: 'Moderation and platform oversight for creator sessions and their slots.',
-  },
-  themes: {
-    phase: 7,
-    description: 'Curated storefront theme library and featured-theme controls.',
-  },
   orders: {
     phase: 8,
     description: 'Full purchase ledger with refunds, commission and fee inspection.',
@@ -81,10 +64,34 @@ export function AdminPage() {
           <OverviewPage />
         </AdminForbiddenGate>
       )
+    case 'creators':
+      return (
+        <AdminForbiddenGate>
+          <CreatorsPage />
+        </AdminForbiddenGate>
+      )
+    case 'products':
+      return (
+        <AdminForbiddenGate>
+          <ProductsPage />
+        </AdminForbiddenGate>
+      )
+    case 'sessions':
+      return (
+        <AdminForbiddenGate>
+          <SessionsPage />
+        </AdminForbiddenGate>
+      )
     case 'withdrawals':
       return (
         <AdminForbiddenGate>
           <WithdrawalsManagement />
+        </AdminForbiddenGate>
+      )
+    case 'themes':
+      return (
+        <AdminForbiddenGate>
+          <ThemeLibraryPage />
         </AdminForbiddenGate>
       )
     case 'settings':

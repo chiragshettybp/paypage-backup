@@ -34,6 +34,9 @@ export function useAdminRealtime(): void {
     listen('payments', 'A payment just updated.')
     listen('orders', 'An order just updated.')
     listen('bookings', 'A booking just updated.')
+    listen('products', 'A product just updated.')
+    listen('sessions', 'A session just updated.')
+    listen('session_slots', 'A session slot just updated.')
 
     channel.subscribe()
 

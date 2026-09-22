@@ -66,21 +66,23 @@ mirroring the creator dashboards. Every screen answers an operator question:
 
 | File | Role |
 |---|---|
-| `src/app/AppRoutes.tsx` | `/admin` (query-param `view` switch) + placeholder details `/admin/creators/:id` (P5), `/admin/orders/:id` (P8), `/admin/bookings/:id` (P8), `/admin/withdrawals/:id` (P11). `RequireAdmin` wraps the group. |
+| `src/app/AppRoutes.tsx` | `/admin` (query-param `view` switch) + **live** `/admin/creators/:id` (P5), `/admin/products/:id` + `/admin/sessions/:id` (P6), all wrapped in `AdminForbiddenGate`; placeholder details `/admin/orders/:id` (P8), `/admin/bookings/:id` (P8), `/admin/withdrawals/:id` (P11). `RequireAdmin` wraps the group. |
 | `src/app/guards.tsx` | `GuestOnly`, `RequireAuth`, `RequireCreator`, `RequireCompleteProfile`, `RequireAdmin` (→ `/403`). |
 | `src/components/layout/AdminLayout.tsx` | `AppShell` chrome + `useAdminRealtime` mount. |
-| `src/features/admin/pages/AdminPage.tsx` | `view` switch over all 16 §6.1 views; only `withdrawals` + `settings` are live; every other view renders `Placeholder` via `ADMIN_PLACEHOLDERS` (per-view phase/description), unknown `view` → overview. |
+| `src/features/admin/pages/AdminPage.tsx` | `view` switch over all 16 §6.1 views; `overview` (P4), `creators` (P5), `products` + `sessions` (P6), `withdrawals` + `settings` are live; every other view renders `Placeholder` via `ADMIN_PLACEHOLDERS` (per-view phase/description), unknown `view` → overview. |
 | `src/lib/nav.ts` | Final admin groups (Platform/Commerce/Finance/Configuration/Security), `adminMobileNav` (pinned Overview/Creators/Orders/Withdrawals), `adminMoreNav` (12 remaining items), `isNavItemActive` (unchanged). |
 | `src/features/admin/withdrawals/...` | `WithdrawalsManagement.tsx`, `useAdminWithdrawals.ts` (paged `admin_withdrawals` RPC, `PAGE_SIZE` 20, stats via `admin_withdrawal_stats()` passthrough). |
-| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; listens to `withdrawals, ledger_entries, payments, orders, bookings` (all events) → invalidates `['admin-withdrawals','admin-withdrawal-stats','admin-overview']` + `emitRealtimeNotice`. |
-| `src/lib/queryClient.ts` | `queryClient` (stale 30s, gc 5m, no refetch-on-focus, retry 401/403/404/PGRST116 = 0) + `queryKeys` (`adminWithdrawals(status,page)`, `adminWithdrawalStats`, `adminOverview(from,to)`, …). |
+| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; listens to `withdrawals, ledger_entries, payments, orders, bookings, products, sessions, session_slots` (all events) → invalidates `['admin-withdrawals','admin-withdrawal-stats','admin-overview','admin-products','admin-sessions']` + `emitRealtimeNotice`. |
+| `src/lib/queryClient.ts` | `queryClient` (stale 30s, gc 5m, no refetch-on-focus, retry 401/403/404/PGRST116 = 0) + `queryKeys` (`adminWithdrawals(status,page)`, `adminWithdrawalStats`, `adminOverview(from,to)`, `adminCreators(search,status,role,page)`, `adminCreator(id)`, `adminCreatorAudit(userId,page)`, `adminProducts(search,status,priceMin,priceMax,page)`, `adminProduct(id)`, `adminSessions(search,status,page)`, `adminSession(id)`, …). |
 | `src/components/admin/*` (Phase 2) | Shared pool: `DataTable` + `sort.ts` (`sortRows`/`toggleSortDirection`), `FilterBar`, `SearchInput` (debounced 300 ms), `PageMetaBar`, `TabPanel`, `AuditStampChip`. |
 | `src/features/admin/hooks/useAdminPagedQuery.ts` (Phase 2) | List factory returning `{rows,totalCount,isLoading,error,isFetching,refetch}`; no override of the queryClient defaults; `keepPreviousData`. |
 | `src/features/admin/hooks/useAdminOverview.ts` (Phase 3→4) | `useAdminOverview({from,to,enabled})` consuming `admin_platform_stats` (+ `adminOverviewPresetRange` / `ADMIN_OVERVIEW_PRESET_DAYS` for 7/30/90/365-day presets); `keepPreviousData`, 30 s stale, **60 s polling** (`refetchInterval`). |
 | `src/features/admin/overview/...` (Phase 4) | **The Overview module** (§18.9, fully implemented): `pages/OverviewPage.tsx` (stat grid + alerts aside + recent activity + period selector + refresh), `lib/period.ts` (UI presets 7/30/90 d, default 30; URL `?from&to` yyyy-mm-dd; window ≤ 90 d + `from <= to` validation; day-boundary→ISO RPC conversion), `lib/alerts.ts` (pure derivation: payments captured > 24 h via `aged_payments`; approved withdrawals > 7 d from `admin_withdrawals('approved')` page-0 queue; reconciliation findings; webhook `—` guard; `isPlatformStatsEmpty`), `hooks/useAdminOverviewPeriod.ts` (URL↔range), `hooks/useAdminApprovedQueue.ts` (approved page-0, cap 100, key under `['admin-overview']` prefix so realtime invalidation applies), `components/PeriodSelector|StatsGrid|AlertsPane|ActivityPanels`. Every stat card carries the AUTHORITATIVE chip (all values are server window sums; **no client money math** per §21 rule 2). |
+| `src/features/admin/creators/...` (Phase 5) | **The Creators module** (§18.1, fully implemented): `pages/CreatorsPage.tsx` (searchParams `q`/`status`/`role`/`page`, debounced `SearchInput`, `FilterBar`, `DataTable` → `/admin/creators/:id`, `PageMetaBar` AUTHORITATIVE), `pages/CreatorDetailPage.tsx` (suspension banner, "Moderation & access" card — suspend/restore, role, storefront visibility — via these RPCs all PIN-gated, 4 `StatCard`s, `TabPanel` Overview/Activity (P8/10/11 notes)/Audit paginated feed), `lib/creatorMeta.ts` (status/role/visibility meta + `auditActionMeta` + `describeCreatorChange`), `hooks/useAdminCreators.ts` (`useSetCreatorStatus`/`useSetRole`/`useSetStorefrontVisible` — opens PIN modal when no valid token). Backed by migration `20260922000000_admin_creators.sql` (RPCs `admin_creators`, `admin_creator`, `admin_set_creator_status`, `admin_set_role`, `admin_set_storefront_visible`, `admin_creator_audit` — all SECURITY DEFINER, grant to `authenticated` only; `p_limit`/`p_offset` pagination per Phase 3 convention). |
+| `src/features/admin/catalogue/...` (Phase 6) | **The Catalogue module** (§18.2, fully implemented): `pages/ProductsPage.tsx` + `pages/SessionsPage.tsx` (debounced search, status `FilterBar`, price-bound inputs on products, `DataTable` → `/admin/products|sessions/:id`, `Pagination`, Empty/Error/skeleton), `pages/ProductDetailPage.tsx` + `pages/SessionDetailPage.tsx` (4 `StatCard`s, "Moderation & merchandising" rows archive/restore/publish-activate + featured/bestseller each typed-confirm + PIN, Listing + fee-breakdown panels, owner links → `/admin/creators/:id`; session adds slot-occupancy grid; product adds signed-URL `ProductFilePreview`), `lib/catalogueMeta.ts` + `productsUrlState.ts` + `sessionsUrlState.ts`, `hooks/useAdminCatalogue.ts` (`useAdminProducts/Product/Sessions/Session` + `useModerateProduct`/`useModerateSession` PIN-gated). Backed by migration `20260922000001_admin_catalogue.sql` (RPCs `admin_products`, `admin_product`, `admin_sessions`, `admin_session`, `admin_moderate_product`, `admin_moderate_session`; `p_limit`/`p_offset`; no `merch_tags` column — merchandising is `is_featured`/`is_bestseller`; PIN params end `text default null`). |
 | `src/components/admin/PageMetaBar.tsx` + `StatCard` (Phase 4) | `StatCard` gained an optional `source?: {label, kind}` chip (authoritative = green dot); PageMetaBar reused for the "Updated HH:MM:SS" label (from `generated_at`) + Ledger/Orders/Payouts authoritative sources. |
 | `src/features/admin/hooks/useAdminCsvExport.ts` (Phase 2) | PIN-gated client-side CSV export (`hasValidToken` false → opens `AdminPinModal`). |
-| `src/features/admin/lib/types.ts`, `api.ts`, `errors.ts`, `invalidation.ts` (Phase 3) | RPC contract doc in `types.ts` (Row/List `{rows,total_count}` vs single-jsonb aggregates) + `AdminPlatformStats`/`AdminWithdrawalStatsJson`; `fetchAdminWithdrawalStats()`/`fetchAdminPlatformStats(from,to)`; SQLSTATE 22023 date-range error mapping; `adminQueryKeys.overview` registry entry. |
+| `src/features/admin/lib/types.ts`, `api.ts`, `errors.ts`, `invalidation.ts` (Phase 3/5/6) | RPC contract doc in `types.ts` (Row/List `{rows,total_count}` vs single-jsonb aggregates) + `AdminPlatformStats`/`AdminWithdrawalStatsJson`/`AdminCreator`/`AdminCreatorDetail`/`AdminCreatorAuditRow`/`CreatorWriteResult`/`ProductStatusFilter`/`SessionStatusFilter`/`AdminProduct`/`AdminCatalogueCreator`/`AdminProductSales`/`AdminProductDetail`/`AdminSession`/`AdminSessionOccupancy`/`AdminSessionBookings`/`AdminSessionDetail`/`CatalogueWriteResult`; `fetchAdminWithdrawalStats()`/`fetchAdminPlatformStats(from,to)`/`fetchAdminCreators`/`fetchAdminCreator`/`fetchAdminCreatorAudit`/`fetchAdminProducts`/`fetchAdminProduct`/`fetchAdminSessions`/`fetchAdminSession`/`adminModerateProduct`/`adminModerateSession`; SQLSTATE 22023 date-range error mapping + `CREATOR_ERROR_MESSAGES` (creator_not_found, invalid_role, cannot_demote_last_admin, pin_required) + `CATALOGUE_ERROR_MESSAGES` (product_not_found, session_not_found, invalid_status, pin_required, not_authorized; `Invalid price range.` → "Please enter valid price bounds."); `adminQueryKeys.overview` + `invalidateCreator` (list + detail + audit prefix + `['admin-overview']`) + `invalidateCatalogue` (admin-products/admin-sessions/admin detail/overview + public products/sessions/storefront prefixes). |
 | `src/lib/listUrlState.ts`, `src/lib/csv.ts` (Phase 2) | URL-state contract §10.3 (parse/format/serialize, page-reset, date/enum validation) + CSV helpers (`rowsToCsv`, `downloadCsv`, `csvFilename`). |
 | `src/components/ui/ConfirmDialog.tsx` (Phase 2) | Upgraded with typed-input confirm mode (`confirmType: {label, value}`); confirm stays disabled until exact match. |
 
@@ -559,6 +561,13 @@ Architecture rules
 
 ### 18.2 Catalogue module: products & sessions (C-PRO, C-SES)
 
+**IMPLEMENTED 2026-09-22** — migration `20260922000001_admin_catalogue.sql` (applied live; regression 87/87
+PASS) + module `src/features/admin/catalogue/`. Deviations from the spec below, all recorded in adminphase §9:
+`p_limit`/`p_offset` instead of `p_page`; **no `merch_tags` column** — merchandising rides `is_featured`/
+`is_bestseller`; moderation PIN params end `text default null` (live `42P13` fix); list sources expose fee-
+snapshot `sales` aggregates instead of a scoped booking/order list, and detail pages show inline fee breakdown +
+occupancy instead of TabPanel order/access tabs (order/booking explorer lands in Phase 8).
+
 Architecture rules
 - Products `status ∈ (draft, published, archived)`; sessions `status ∈ (active, inactive, archived)`.
   Archive is the admin moderation control; there is no paused state — archive/unarchive only.
@@ -728,6 +737,16 @@ Architecture rules
   freedom; no history mutation; audit not required (creator action), but checkout/transaction integrity untouched.
 - If a theme is archived after creators applied it, their storefronts keep the applied values (copy-on-apply).
 - **Dependencies** Phase 7 (creator RPCs + modal in creator builder).
+
+**IMPLEMENTED (Phase 7)** — `migration 20260923000000_admin_themes.sql` + `supabase/tests/admin_themes_regression.sql`
+(61 assertions, green). Notes vs spec: `used_by` is a derived column returned by `admin_themes` /
+`get_storefront_theme` / `list_published_themes` (not a join-time count); `creator_storefront.applied_theme_id`
+is provenance only — apply is copy-on-apply so the theme row is not referenced after; the workspace's client-side
+`validateThemeConfig` mirrors the DB `_admin_validate_theme_config` exactly; `admin_audit` records
+`admin.theme.create / save / duplicate / publish / status`. Frontend: `ThemeLibraryPage`, `ThemeWorkspacePage` +
+`ThemeWorkspaceView` (shared builder panels against `EXAMPLE_STOREFRONT`), `useAdminThemes`/`themesApi`/
+`themesUrlState`/`themesMeta`/`validateThemeConfig`, creator `ThemesModal` via `EditorToolbar.onPrebuiltThemes`,
+`invalidateThemeApply`. Verification: tsc/eslint clean, 142 Vitest tests green, production build + dev smoke on :5174.
 
 ---
 

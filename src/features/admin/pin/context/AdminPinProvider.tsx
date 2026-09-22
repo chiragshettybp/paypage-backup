@@ -29,6 +29,8 @@ export interface AdminPinContextValue {
   clearPin: () => void
   rotateSecret: () => Promise<void>
   refreshStatus: () => Promise<void>
+  /** Resolves with the current PIN token, or {null} if the modal was dismissed. */
+  waitForUnlock: () => Promise<string | null>
 }
 
 const AdminPinContext = createContext<AdminPinContextValue | null>(null)
@@ -43,6 +45,23 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
   const [secondsRemaining, setSecondsRemaining] = useState(0)
   const [modalOpen, setModalOpen] = useState(false)
   const busyRef = useRef(false)
+
+  const tokenRef = useRef<string | null>(null)
+  const unlockResolvers = useRef<Array<(token: string | null) => void>>([])
+
+  const signalUnlock = useCallback((token: string | null) => {
+    const resolvers = unlockResolvers.current
+    unlockResolvers.current = []
+    for (const resolve of resolvers) resolve(token)
+  }, [])
+
+  const waitForUnlock = useCallback((): Promise<string | null> => {
+    if (tokenRef.current) return Promise.resolve(tokenRef.current)
+    return new Promise((resolve) => {
+      unlockResolvers.current.push(resolve)
+      setModalOpen(true)
+    })
+  }, [])
 
   const expiresAtMs = useMemo(
     () => (expiresAt ? new Date(expiresAt).getTime() : null),
@@ -65,6 +84,7 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (secondsRemaining === 0 && token) {
+      tokenRef.current = null
       setToken(null)
       setExpiresAt(null)
     }
@@ -72,31 +92,37 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isAdmin && (token || modalOpen)) {
+      tokenRef.current = null
       setToken(null)
       setExpiresAt(null)
+      signalUnlock(null)
       setModalOpen(false)
     }
-  }, [isAdmin, token, modalOpen])
+  }, [isAdmin, token, modalOpen, signalUnlock])
 
   const clearPin = useCallback(() => {
     busyRef.current = false
+    tokenRef.current = null
+    signalUnlock(null)
     setToken(null)
     setExpiresAt(null)
-  }, [])
+  }, [signalUnlock])
 
   const verifyPin = useCallback(async (pin: string) => {
     if (busyRef.current) return
     busyRef.current = true
     try {
       const session = await verifyAdminAccess(pin)
+      tokenRef.current = session.token
       setToken(session.token)
       setExpiresAt(session.expiresAt)
       setModalOpen(false)
+      signalUnlock(session.token)
       await refreshStatus()
     } finally {
       busyRef.current = false
     }
-  }, [refreshStatus])
+  }, [refreshStatus, signalUnlock])
 
   const rotateSecret = useCallback(async () => {
     if (!token) return
@@ -104,6 +130,13 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
     clearPin()
     await refreshStatus()
   }, [token, clearPin, refreshStatus])
+
+  const openPinModal = useCallback(() => setModalOpen(true), [])
+
+  const closePinModal = useCallback(() => {
+    setModalOpen(false)
+    signalUnlock(null)
+  }, [signalUnlock])
 
   const value = useMemo<AdminPinContextValue>(
     () => ({
@@ -115,12 +148,13 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
       expiresAt,
       secondsRemaining,
       modalOpen,
-      openPinModal: () => setModalOpen(true),
-      closePinModal: () => setModalOpen(false),
+      openPinModal,
+      closePinModal,
       verifyPin,
       clearPin,
       rotateSecret,
       refreshStatus,
+      waitForUnlock,
     }),
     [
       status.data,
@@ -131,10 +165,13 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
       expiresAtMs,
       secondsRemaining,
       modalOpen,
+      openPinModal,
+      closePinModal,
       verifyPin,
       clearPin,
       rotateSecret,
       refreshStatus,
+      waitForUnlock,
     ],
   )
 

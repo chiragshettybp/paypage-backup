@@ -7,7 +7,7 @@ export default defineConfig({
   clearScreen: false,
   base: '/',
   server: {
-    port: 5173,
+    port: 5174,
     strictPort: false,
     host: 'localhost',
     hmr: true,

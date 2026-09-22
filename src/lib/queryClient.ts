@@ -45,6 +45,25 @@ export const queryKeys = {
   adminWithdrawalStats: ['admin-withdrawal-stats'] as const,
   adminOverview: (from: string, to: string) => ['admin-overview', from, to] as const,
   adminPinStatus: ['admin-pin-status'] as const,
+  adminCreators: (search: string, status: string, role: string, page: number) =>
+    ['admin-creators', search, status, role ?? 'any', page] as const,
+  adminCreator: (id: string) => ['admin-creator', id] as const,
+  adminCreatorAudit: (userId: string, page: number) => ['admin-creator-audit', userId, page] as const,
+  adminProducts: (
+    search: string,
+    status: string,
+    priceMin: number | null,
+    priceMax: number | null,
+    page: number,
+  ) => ['admin-products', search, status, priceMin ?? '', priceMax ?? '', page] as const,
+  adminProduct: (id: string) => ['admin-product', id] as const,
+  adminSessions: (search: string, status: string, page: number) =>
+    ['admin-sessions', search, status, page] as const,
+  adminSession: (id: string) => ['admin-session', id] as const,
+  adminThemes: (search: string, status: string, page: number) =>
+    ['admin-themes', search, status, page] as const,
+  adminTheme: (id: string) => ['admin-theme', id] as const,
+  publishedThemes: ['published-themes'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,
   myStorefront: (userId: string | null) => ['my-storefront', userId] as const,

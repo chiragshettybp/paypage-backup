@@ -33,6 +33,14 @@ export class AdminPinError extends Error {
   }
 }
 
+/** Thrown when a PIN-gated action was waiting for unlock and the prompt was dismissed. */
+export class AdminUnlockCancelled extends Error {
+  constructor() {
+    super('The Admin PIN prompt was closed — the action was cancelled.')
+    this.name = 'AdminUnlockCancelled'
+  }
+}
+
 type PinFailureResult = {
   ok?: boolean
   error?: AdminPinErrorCode

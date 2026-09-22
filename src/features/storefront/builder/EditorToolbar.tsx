@@ -7,6 +7,7 @@ import {
   EyeOff,
   Monitor,
   MoreHorizontal,
+  Palette,
   Rows3,
   Send,
   Smartphone,
@@ -37,6 +38,8 @@ interface EditorToolbarProps {
   onCopyLink: () => void
   onPrimary: () => void
   onUnpublish: () => void
+  /** Opens the Prebuilt Themes picker (only shown in the creator builder). */
+  onPrebuiltThemes?: () => void
 }
 
 const DEVICE_OPTIONS: { id: CanvasDevice; label: string; icon: typeof Smartphone }[] = [
@@ -82,6 +85,7 @@ export function EditorToolbar({
   onCopyLink,
   onPrimary,
   onUnpublish,
+  onPrebuiltThemes,
 }: EditorToolbarProps) {
   const status = STATUS_META[saveStatus]
   const primaryDisabled = isPublished ? !dirty || isBusy : !canPublish || isBusy
@@ -141,6 +145,30 @@ export function EditorToolbar({
           <span className={cn('size-1.5 shrink-0 rounded-full', status.dot)} aria-hidden="true" />
           <span className="truncate">{status.label}</span>
         </p>
+
+        {onPrebuiltThemes ? (
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              className="hidden min-h-11 shrink-0 min-[420px]:inline-flex"
+              onPress={onPrebuiltThemes}
+            >
+              <Palette className="size-4" aria-hidden="true" />
+              Themes
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              isIconOnly
+              className="min-h-11 min-w-11 shrink-0 min-[420px]:hidden"
+              aria-label="Browse prebuilt themes"
+              onPress={onPrebuiltThemes}
+            >
+              <Palette className="size-4" aria-hidden="true" />
+            </Button>
+          </>
+        ) : null}
 
         {username ? (
           <a

@@ -276,6 +276,56 @@ for a seeded captured-stale payment links to Payments page and (when later phase
 `profile_storefront` membership. (3) cannot remove the final admin. (4) each moderation action appears in
 `admin_audit_log` within the same transaction.
 
+**Record (Phase 5 — implemented 2026-09-22):**
++ Migration `20260922000000_admin_creators.sql` (**APPLIED to live DB**), five RPCs, all `SECURITY DEFINER`,
+  `set search_path = public`, single-file idempotent, execute granted to `authenticated` only:
+  - `admin_creators(p_search, p_status, p_role, p_limit, p_offset)` → rows + `total_count` (window `count(*) over ()`),
+    with `balance` (ledger-derived), `orders_count`, `gtv` computed server-side. **Deviation from the §8 signature:
+    `p_limit`/`p_offset` instead of `p_page`/`p_limit`** — matches the Phase 3 RPC convention used across the
+    admin surface (the frontend maps `page` → `offset`). LIMIT-capped per Phase 0 rules.
+  - `admin_creator(p_id)` → single jsonb envelope: profile + storefront summary + balance + counts.
+  - `admin_set_creator_status(p_user_id, p_is_suspended, p_pin_token)` — FIN/SEC: `is_admin()` +
+    `admin_token_valid()`, update, `admin_audit` with before/after, returns new state.
+  - `admin_set_role(p_user_id, p_role, p_pin_token)` — SEC: last-admin promotion/demotion guard (count of active
+    admins), audit; roles restricted to `creator|admin`.
+  - `admin_set_storefront_visible(p_user_id, p_visible, p_pin_token)` — SEC, audit.
+  - `admin_creator_audit(p_user_id, p_limit, p_offset)` → paginated audit feed for the creator entity (actor
+    name + `is_admin_actor`) powering the Audit tab (full audit page remains Phase 15).
+  - Suspension isolation reuses the pre-existing `profile_storefront` view (public-read RLS policy latch):
+    suspending removes the storefront immediately, restore brings it back — asserted in the live regression.
++ Frontend data layer — `src/features/admin/lib/{types,api,errors,invalidation}.ts` + `src/lib/queryClient.ts`:
+  `AdminCreator`/`AdminCreatorDetail`/`AdminCreatorAuditRow`/`CreatorWriteResult`/`CreatorStatusFilter` types;
+  `fetchAdminCreators`/`fetchAdminCreator`/`fetchAdminCreatorAudit`; `adminSetCreatorStatus`/`adminSetRole`/
+  `adminSetStorefrontVisible` (all carry `p_pin_token`); `CREATOR_ERROR_MESSAGES` (creator_not_found,
+  invalid_role, cannot_demote_last_admin, pin_required; `Invalid status filter.`/`Invalid role filter.` →
+  "Please choose a valid filter."); keys `admin-creators` (search/status/role/page), `admin-creator` (id),
+  `admin-creator-audit` (userId/page); `invalidateCreator` (list + detail + audit prefix + `['admin-overview']`).
++ Module `src/features/admin/creators/` — `lib/creatorMeta.ts` (status/role/storefront-visibility meta +
+  `auditActionMeta` + `describeCreatorChange`), `hooks/useAdminCreators.ts` (list/detail/audit queries and the
+  three mutations, all PIN-gated via the Phase 1 `AdminPinProvider` pattern: no valid token ⇒ opens the PIN
+  modal; on success toast + `invalidateCreator`). Dead pre-Phase-0 helper code (`CreatorMutationApi`/`requirePin`)
+  removed.
++ Pages — `CreatorsPage.tsx` (searchParams `q`/`status`/`role`/`page`, debounced `SearchInput`, `FilterBar`,
+  `DataTable` rows link to `/admin/creators/:id`, `PageMetaBar` AUTHORITATIVE, CSV-export slot deferred).
+  `CreatorDetailPage.tsx` (header + suspension banner; "Moderation & access" card with three rows — suspend/
+  restore, role, storefront visibility — typed-confirm `ConfirmDialog` → mutation; 4 `StatCard`s: balance,
+  orders, GTV, storefront state; `TabPanel` Overview (profile/storefront/catalogue & payouts) / Activity
+  (Phase 8/10/11 placeholder notes for orders/bookings/transactions/withdrawals) / Audit (paginated feed,
+  `AuditStampChip`, "You" for self-actions, changes via `describeCreatorChange`)). Moderation lives on the
+  detail view — single action point, consistent with the withdrawals row→detail pattern.
++ Routes — `AdminPage.tsx` `case 'creators'` → `CreatorsPage`, overview+creators removed from
+  `ADMIN_PLACEHOLDERS`; `AppRoutes.tsx` `/admin/creators/:id` → `AdminForbiddenGate` + `CreatorDetailPage`.
++ Tests — `creatorMeta.test.ts` + `creatorsUrlState.test.ts`; Vitest now **17 files / 90 tests green**;
+  `typecheck` / `lint` (0 errors) / `build` green.
++ Live-DB verification — `npm run db:push` applied `20260921000002_admin_data.sql` (previously pending) and
+  `20260922000000_admin_creators.sql`; `admin_creators_regression.sql` **82 assertions, all PASS** (seed 2
+  creators + storefronts + orders; suspend removes storefront / restore brings it back; last-admin guard; every
+  write PIN-denied without token and audited with before/after; role storefront-visible changes reflected;
+  audit-feed pagination + empty state; non-admin denied on all five RPCs); foundation/auth/data suites re-run
+  clean against live.
++ DoD met — list + detail complete with moderation; all three writes PIN + audited in the same transaction;
+  last-admin guard proven; suspended isolation proven (acceptance criteria 1–4 all covered by the suite).
+
 ## 9. Phase 6 — Products & Sessions catalogue module
 
 **Objective**: platform catalogue oversight + moderation (architecture §18.2). Archive/restore, feature flags,
@@ -305,6 +355,83 @@ order history intact (`(deleted item)` title, snapshot amounts, balanced ledger)
 toggles update `is_featured`/`is_bestseller` and reflect on storefront. (4) admin file preview succeeds only for
 admin.
 
+**Record (Phase 6 — implemented 2026-09-22):**
++ Migration `20260922000001_admin_catalogue.sql` (**APPLIED to live DB**), six RPCs, all `SECURITY DEFINER`,
+  `set search_path = public`, single-file idempotent, execute granted to `authenticated` only:
+  - `admin_products(p_search, p_status, p_creator, p_price_min, p_price_max, p_limit, p_offset)` → rows +
+    `total_count`, cataloguing `sales` (paid gross/net/commission/fees/units — fee-snapshot derived) and
+    `admin_catalogue_creators(ids[], profile_map[], title_map[])` for search + display. **Deviation: `p_limit`/
+    `p_offset` instead of `p_page`/`p_limit`**, matching the Phase 3/5 RPC convention (frontend maps `page` →
+    offset). **Deviation: no `p_merch_tag` param and no `merch_tags` column exists in schema or live DB** —
+    merchandising is represented by `is_featured`/`is_bestseller` boolean flags. Unknown status → `22023`;
+    `price_min > price_max` → `22023`.
+  - `admin_product(p_id)` → single jsonb envelope: product + creator (R10-safe name) + sales + access_count.
+  - `admin_sessions(p_search, p_status, p_creator, p_limit, p_offset)` → rows + `total_count` with paid-gross
+    fee snapshot (confirmed bookings discounted for cancelled).
+  - `admin_session(p_id)` → envelope: session + creator + occupancy (available/reserved/booked/cancelled counts
+    from `session_slots`) + booking fee snapshot.
+  - `admin_moderate_product(p_product_id, p_status, p_is_featured, p_is_bestseller, p_pin_token)` + `admin_
+    moderate_session(...)` — OP/SEC: `is_admin()` + `admin_token_valid()` (token validated **before** any write),
+    status ∈ `published|draft|archived` / `active|inactive|archived`, flags nullable (NULL = unchanged),
+    `admin_audit` before/after `{status,is_featured,is_bestseller}`, idempotent replay → `{unchanged: true}`,
+    returns new state. **Deviation from the §9 signatures: `text default null` appended to both PIN params** —
+    the live stack requires trailing parameters after a defaulted param to carry defaults too (fixes `42P13`
+    on apply).
++ Frontend data layer (`src/features/admin/lib/{types,api,errors,invalidation}.ts` + `src/lib/queryClient.ts`):
+  `ProductStatusFilter`/`SessionStatusFilter`/`AdminProduct`/`AdminCatalogueCreator`/`AdminProductSales`/
+  `AdminProductDetail`/`AdminSession`/`AdminSessionOccupancy`/`AdminSessionBookings`/`AdminSessionDetail`/
+  `CatalogueWriteResult`; `fetchAdminProducts`/`fetchAdminProduct`/`fetchAdminSessions`/`fetchAdminSession`
+  (wrappers pass `p_creator: null` — no creator filter in the list UI)/`adminModerateProduct`/`adminModerateSession`;
+  `CATALOGUE_ERROR_MESSAGES` (product_not_found, session_not_found, invalid_status, pin_required, not_authorized;
+  `Invalid price range.` → "Please enter valid price bounds."); keys `admin-products` (search/status/priceMin/
+  priceMax/page), `admin-product` (id), `admin-sessions` (search/status/page), `admin-session` (id);
+  `invalidateAdmin` now also invalidates `['admin-products']` + `['admin-sessions']`, and new
+  `invalidateCatalogue(client, entityId)` invalidates admin-products/admin-sessions/admin-product|session
+  detail/overview + public `['products']`/`['sessions']`/`['storefront']` prefixes.
++ Module `src/features/admin/catalogue/` — `lib/catalogueMeta.ts` (product/session status + merchandising meta,
+  `catalogueAuditActionMeta`, `describeCatalogueChange`), `lib/productsUrlState.ts` (q/status/priceMin/priceMax/
+  page; price bounds parsed + defended, inverted bounds swapped, own `priceMin`/`priceMax` params since
+  `from`/`to` are reserved for date ranges) and `lib/sessionsUrlState.ts` (q/status/page), both built on the
+  Phase 3 `listUrlState` contract.
++ Hooks — `useAdminCatalogue.ts`: `useAdminProducts`/`useAdminProduct`/`useAdminSessions`/`useAdminSession`
+  (keepPreviousData, queries to `/admin?view=…` from URL state) + `useModerateProduct`/`useModerateSession`
+  (PIN-gated via `AdminPinProvider`: no valid token ⇒ opens PIN modal; success/unchanged toasts; on success
+  `invalidateCatalogue`). No `useAdminRealtime` changes were needed beyond **three new listeners**
+  (`products`/`sessions`/`session_slots`) added in `useAdminRealtime.ts`.
++ Pages — `ProductsPage.tsx` (debounced search, status `FilterBar`, min/max price inputs, `DataTable` columns
+  product/status/merchandising/price/orders/paid-gross/updated, row → `/admin/products/:id`, `Pagination`,
+  Empty/Error/List skeleton) and `SessionsPage.tsx` (search, status `FilterBar`, columns session/status/
+  merchandising/price/available slots/bookings/confirmed gross/updated). `ProductFilePreview.tsx` — admin-only
+  signed-URL preview (`getProductFileSignedUrl`): image extensions render `<img>`, anything else renders an
+  `object`-style iframe with "Open in new tab" fallback, error/missing-file → "No preview available".
++ Detail pages — `ProductDetailPage.tsx` (4 `StatCard`s: paid gross/orders, net-to-creator split, deliveries,
+  orders; "Moderation & merchandising" rows archive(restore/publish)+featured+bestseller each with typed
+  `ConfirmDialog` + PIN; Listing panel incl. owner link → `/admin/creators/:id`; fee-breakdown panel; file
+  preview panel). `SessionDetailPage.tsx` (confirmed gross, total bookings, available slots, duration; slot
+  occupancy grid (available/reserved/booked/cancelled) incl. reserved-in-checkout note; moderation rows
+  archive/activate/restore + featured/bestseller; listing + booking-fee panels). Archive/destructive flags use
+  typed confirm (title match), toggles use plain confirm.
++ Routes — `AdminPage.tsx` `case 'products'`/`'sessions'` → `ProductsPage`/`SessionsPage`, stubs removed from
+  `ADMIN_PLACEHOLDERS`; `AppRoutes.tsx` `/admin/products/:id` and `/admin/sessions/:id` →
+  `AdminForbiddenGate` + detail pages (aliased `AdminProductDetailPage`/`AdminSessionDetailPage` to avoid the
+  storefront `ProductDetailPage`/`SessionDetailPage` import clash).
++ Tests — `catalogueMeta.test.ts` + `productsUrlState.test.ts` + `sessionsUrlState.test.ts` (**15 new tests**);
+  Vitest now **20 files / 116 tests green**; `typecheck` / `lint` (0 errors, 4 pre-existing warnings) / `build`
+  green; dev-server smoke on `:5173` served root + transformed `AppRoutes` (plain `/admin` + both detail
+  routes).
++ Live-DB verification — `admin_catalogue_regression.sql` **87 assertions, all PASS** (seed 3 products + 3
+  sessions + slots/orders/bookings; archive hides from authenticated public reads immediately + restore brings
+  back; invalid/`price_min > price_max` statuses → `22023`; moderation invalid status → `invalid_status`, no
+  write/no audit row; expired/invalid token → `pin_required`, zero write + zero audit row; idempotent replays →
+  `unchanged:true`, no extra audit row; before/after `{status,is_featured,is_bestseller}` audit details;
+  per-status/price/unfiltered listing correct). **Determinism note: pre-existing live rows (other published
+  products/active sessions) forced `'phase6-cra'` creator-scoped assertions** for status/price/unfiltered-count
+  checks. Moderation RPC signatures verified live.
++ DoD met — both modules live (lists + details + moderation all PIN+audited); R10-safe owner names + intact
+  fee snapshots; R10 fallback title behavior is server-side `coalesce(title, '(deleted item)')` (used by all
+  admin reads; renders on list/detail); admin file preview live via signed URLs; slides 4 acceptance criteria
+  covered by the regression suite.
+
 ## 10. Phase 7 — Theme Library & creative workspace
 
 **Objective**: prebuilt storefront themes end-to-end (architecture §18.3): table + RPCs + real-builder-based
@@ -328,6 +455,26 @@ workspace + creator apply modal + seed theme.
 creator's theming, with `applied_theme_id` set and the theme's published copy untouched. (2) archiving a theme
 does not change any creator's applied storefront. (3) workspace persists drafts and rejects invalid
 `theme_config` server-side. (4) non-owners cannot apply themes.
+
+### Implementation record (Phase 7 — DONE)
+- **Migration** `supabase/migrations/20260923000000_admin_themes.sql` (idempotent, applied live): `storefront_themes`
+  table, `creator_storefront.applied_theme_id` uuid nullable, RLS (admin read/write; creators read published),
+  RPCs `admin_themes`, `get_storefront_theme`, `admin_save_theme` (create/update, audit
+  create/save), `admin_duplicate_theme`, `admin_publish_theme`, `admin_set_theme_status`
+  (all PIN + audit), `list_published_themes`, `creator_apply_theme` (copy-on-apply whitelist of
+  `theme` tokens + derived `accentColor`; owner-only; never touches content/components/socials/backgroundUrl),
+  `_admin_validate_theme_config` validator, `used_by` counter, seed published starter theme + default
+  components. Regression `supabase/tests/admin_themes_regression.sql` green (61 assertions across T0–T13).
+- **Admin UI**: `ThemeLibraryPage` (card grid with token-swatch previews, search/status filter, New theme,
+  per-card open/copy/duplicate/publish/archive + ConfirmDialogs), `ThemeWorkspacePage`/`ThemeWorkspaceView`
+  (shared `EditorToolbar`/`StructurePanel`/`EditorCanvas`/`InspectorPanel` in theme mode against the
+  `EXAMPLE_STOREFRONT` shell; name/description bar; Validate before save; Save + Publish; full-page
+  loading/error states). Routes `/admin?view=themes`, `/admin/themes/new`, `/admin/themes/:id` wired.
+- **Data layer**: `themesTypes/themesApi/themesMeta/themesUrlState/validateThemeConfig` (+ Vitest suites),
+  `useAdminThemes` hooks (PIN-gated), query keys + `invalidateThemes`/`invalidateThemeApply`.
+- **Creator apply**: `ThemesModal` in the builder (published-only listing, preview swatches, Apply confirm,
+  "current theme" badge) via `EditorToolbar.onPrebuiltThemes`; `CreatorStorefront.applied_theme_id` exposed.
+- Verified: `tsc`, `eslint` (0 errors), 142 Vitest tests green, production build green, dev server smoke 200 on :5174.
 
 ---
 
