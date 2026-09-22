@@ -2,19 +2,33 @@ import { PAGE_SIZE } from '../../../lib/api'
 import { supabase } from '../../../lib/supabase'
 import { adminRpcError } from './errors'
 import type {
+  AdminBalanceRow,
+  AdminBalancesTotalsJson,
+  AdminBookingDetail,
+  AdminBookingRow,
   AdminCreator,
   AdminCreatorAuditRow,
   AdminCreatorDetail,
+  AdminOrderCohort,
+  AdminOrderDetail,
+  AdminOrderRow,
+  AdminPaymentDetail,
+  AdminPaymentRow,
   AdminPlatformStats,
   AdminProduct,
   AdminProductDetail,
   AdminSession,
   AdminSessionDetail,
+  AdminTransactionRow,
+  AdminTransactionsTotalsJson,
   AdminWithdrawal,
   AdminWithdrawalStatsJson,
+  AdjustmentWriteResult,
+  BookingWriteResult,
   CatalogueWriteResult,
   CreatorWriteResult,
   Paged,
+  PaymentWriteResult,
   ReviewWithdrawalAction,
   ReviewWithdrawalResult,
 } from './types'
@@ -87,7 +101,7 @@ export async function fetchAdminCreators(input: {
   const page = input.page ?? 0
   const { data, error } = await supabase.rpc('admin_creators', {
     p_search: input.search?.trim() || null,
-    p_status: input.status ?? 'all',
+    p_status: input.status || 'all',
     p_role: input.role?.trim() || null,
     p_limit: pageSize,
     p_offset: page * pageSize,
@@ -178,7 +192,7 @@ export async function fetchAdminProducts(input: {
   const page = input.page ?? 0
   const { data, error } = await supabase.rpc('admin_products', {
     p_search: input.search?.trim() || null,
-    p_status: input.status ?? 'all',
+    p_status: input.status || 'all',
     p_creator: null,
     p_price_min: input.priceMin ?? null,
     p_price_max: input.priceMax ?? null,
@@ -206,7 +220,7 @@ export async function fetchAdminSessions(input: {
   const page = input.page ?? 0
   const { data, error } = await supabase.rpc('admin_sessions', {
     p_search: input.search?.trim() || null,
-    p_status: input.status ?? 'all',
+    p_status: input.status || 'all',
     p_creator: null,
     p_limit: pageSize,
     p_offset: page * pageSize,
@@ -258,6 +272,302 @@ export async function adminModerateSession(input: {
   })
   if (error) throw adminRpcError(error)
   const result = data as CatalogueWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function fetchAdminOrders(input: {
+  search?: string
+  status?: string | null
+  paymentStatus?: string | null
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminOrderRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_orders', {
+    p_search: input.search?.trim() || null,
+    p_status: input.status || 'all',
+    p_payment_status: input.paymentStatus ?? null,
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator?.trim() || null,
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminOrderRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminOrder(id: string): Promise<AdminOrderDetail> {
+  const { data, error } = await supabase.rpc('admin_order', { p_id: id })
+  if (error) throw adminRpcError(error)
+  return data as AdminOrderDetail
+}
+
+export async function fetchAdminOrderCohorts(input: {
+  search?: string
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  limit?: number
+}): Promise<Paged<AdminOrderCohort>> {
+  const { data, error } = await supabase.rpc('admin_order_cohorts', {
+    p_search: input.search?.trim() || null,
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator?.trim() || null,
+    p_limit: input.limit ?? 10,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminOrderCohort[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminBookings(input: {
+  search?: string
+  status?: string | null
+  scope?: string | null
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  slotFlag?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminBookingRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_bookings', {
+    p_search: input.search?.trim() || null,
+    p_status: input.status || 'all',
+    p_scope: input.scope || 'all',
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator?.trim() || null,
+    p_slot_flag: input.slotFlag || 'all',
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminBookingRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminBooking(id: string): Promise<AdminBookingDetail> {
+  const { data, error } = await supabase.rpc('admin_booking', { p_id: id })
+  if (error) throw adminRpcError(error)
+  return data as AdminBookingDetail
+}
+
+export async function adminConfirmBooking(input: {
+  booking_id: string
+  pin_token: string
+}): Promise<BookingWriteResult> {
+  const { data, error } = await supabase.rpc('admin_confirm_booking', {
+    p_booking_id: input.booking_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as BookingWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function adminCancelBooking(input: {
+  booking_id: string
+  reason: string
+  pin_token: string
+}): Promise<BookingWriteResult> {
+  const { data, error } = await supabase.rpc('admin_cancel_booking', {
+    p_booking_id: input.booking_id,
+    p_reason: input.reason,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as BookingWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function adminCompleteBooking(input: {
+  booking_id: string
+  pin_token: string
+  notes?: string | null
+}): Promise<BookingWriteResult> {
+  const { data, error } = await supabase.rpc('admin_complete_booking', {
+    p_booking_id: input.booking_id,
+    p_pin_token: input.pin_token,
+    p_notes: input.notes ?? null,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as BookingWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function fetchAdminPayments(input: {
+  search?: string
+  status?: string
+  type?: string
+  from?: string | null
+  to?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminPaymentRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_payments', {
+    p_search: input.search?.trim() || null,
+    p_status: input.status || 'all',
+    p_type: input.type || 'all',
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminPaymentRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminPayment(id: string): Promise<AdminPaymentDetail> {
+  const { data, error } = await supabase.rpc('admin_payment', { p_id: id })
+  if (error) throw adminRpcError(error)
+  return data as AdminPaymentDetail
+}
+
+export async function adminCapturePayment(input: {
+  payment_id: string
+  pin_token: string
+}): Promise<PaymentWriteResult> {
+  const { data, error } = await supabase.rpc('admin_capture_payment', {
+    p_payment_id: input.payment_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as PaymentWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function adminFailPayment(input: {
+  payment_id: string
+  reason?: string | null
+  pin_token: string
+}): Promise<PaymentWriteResult> {
+  const { data, error } = await supabase.rpc('admin_fail_payment', {
+    p_payment_id: input.payment_id,
+    p_reason: input.reason ?? null,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as PaymentWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function adminRefundPayment(input: {
+  payment_id: string
+  reason: string
+  pin_token: string
+}): Promise<PaymentWriteResult> {
+  const { data, error } = await supabase.rpc('admin_refund_payment', {
+    p_payment_id: input.payment_id,
+    p_reason: input.reason,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as PaymentWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function fetchAdminTransactions(input: {
+  type?: string
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  search?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminTransactionRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_transactions', {
+    p_type: input.type || 'all',
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator ?? null,
+    p_search: input.search?.trim() || null,
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminTransactionRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminTransactionsTotals(input: {
+  type?: string
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  search?: string | null
+}): Promise<AdminTransactionsTotalsJson> {
+  const { data, error } = await supabase.rpc('admin_transactions_totals', {
+    p_type: input.type || 'all',
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator ?? null,
+    p_search: input.search?.trim() || null,
+  })
+  if (error) throw adminRpcError(error)
+  return data as AdminTransactionsTotalsJson
+}
+
+export async function fetchAdminBalances(input: {
+  search?: string
+  sort?: string
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminBalanceRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_balances', {
+    p_search: input.search?.trim() || null,
+    p_sort: input.sort || 'balance',
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminBalanceRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminBalancesTotals(): Promise<AdminBalancesTotalsJson> {
+  const { data, error } = await supabase.rpc('admin_balances_totals')
+  if (error) throw adminRpcError(error)
+  return data as AdminBalancesTotalsJson
+}
+
+export async function adminAddAdjustment(input: {
+  creator_id: string
+  amount: number
+  reason: string
+  pin_token: string
+}): Promise<AdjustmentWriteResult> {
+  const { data, error } = await supabase.rpc('admin_add_adjustment', {
+    p_creator_id: input.creator_id,
+    p_amount: input.amount,
+    p_reason: input.reason,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as AdjustmentWriteResult
   if (!result?.ok) throw adminRpcError(result?.error)
   return result
 }

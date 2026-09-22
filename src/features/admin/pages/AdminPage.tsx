@@ -8,6 +8,11 @@ import { WithdrawalsManagement } from '../withdrawals/components/WithdrawalsMana
 import { AdminSettingsPanel } from '../settings/components/AdminSettingsPanel'
 import { AdminForbiddenGate } from '../components/AdminForbiddenGate'
 import { ThemeLibraryPage } from '../themes/pages/ThemeLibraryPage'
+import { OrdersPage } from '../commerce/pages/OrdersPage'
+import { BookingsPage } from '../commerce/pages/BookingsPage'
+import { PaymentsPage } from '../commerce/pages/PaymentsPage'
+import { TransactionsPage } from '../finance/pages/TransactionsPage'
+import { BalancesPage } from '../finance/pages/BalancesPage'
 
 interface StubCopy {
   phase: number
@@ -15,26 +20,6 @@ interface StubCopy {
 }
 
 const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {
-  orders: {
-    phase: 8,
-    description: 'Full purchase ledger with refunds, commission and fee inspection.',
-  },
-  bookings: {
-    phase: 8,
-    description: 'Full booking ledger with cancellations, refunds and fee inspection.',
-  },
-  payments: {
-    phase: 9,
-    description: 'Live payment streams from Razorpay and their paired ledger entries.',
-  },
-  transactions: {
-    phase: 10,
-    description: 'Immutable double-entry ledger: entries, sources and creator balances.',
-  },
-  balances: {
-    phase: 10,
-    description: 'Creator platform balances and hold status.',
-  },
   reconciliation: {
     phase: 12,
     description: 'Razorpay + ledger + balance reconciliation runs and drift reports.',
@@ -92,6 +77,36 @@ export function AdminPage() {
       return (
         <AdminForbiddenGate>
           <ThemeLibraryPage />
+        </AdminForbiddenGate>
+      )
+    case 'orders':
+      return (
+        <AdminForbiddenGate>
+          <OrdersPage />
+        </AdminForbiddenGate>
+      )
+    case 'bookings':
+      return (
+        <AdminForbiddenGate>
+          <BookingsPage />
+        </AdminForbiddenGate>
+      )
+    case 'payments':
+      return (
+        <AdminForbiddenGate>
+          <PaymentsPage />
+        </AdminForbiddenGate>
+      )
+    case 'transactions':
+      return (
+        <AdminForbiddenGate>
+          <TransactionsPage />
+        </AdminForbiddenGate>
+      )
+    case 'balances':
+      return (
+        <AdminForbiddenGate>
+          <BalancesPage />
         </AdminForbiddenGate>
       )
     case 'settings':

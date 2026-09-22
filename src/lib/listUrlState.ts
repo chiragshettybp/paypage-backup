@@ -36,8 +36,8 @@ export function parseListUrl(
   options: ListUrlOptions,
 ): ListUrlState {
   const q = searchParams.get('q')?.trim()
-  const from = searchParams.get('from')
-  const to = searchParams.get('to')
+  let from: string | undefined = searchParams.get('from') ?? undefined
+  let to: string | undefined = searchParams.get('to') ?? undefined
   const filters: Record<string, string> = {}
 
   for (const spec of options.filters) {
@@ -47,10 +47,16 @@ export function parseListUrl(
     filters[spec.key] = value
   }
 
+  from = from && isValidDateString(from) ? from : undefined
+  to = to && isValidDateString(to) ? to : undefined
+  if (from && to && from > to) {
+    ;[from, to] = [to, from]
+  }
+
   return {
     q: q ? q : undefined,
-    from: from && isValidDateString(from) ? from : undefined,
-    to: to && isValidDateString(to) ? to : undefined,
+    from,
+    to,
     page: parsePage(searchParams.get('page')),
     filters,
   }

@@ -21,10 +21,49 @@ export const adminQueryKeys = {
   session: (id: string) => queryKeys.adminSession(id),
   themes: (search: string, status: string, page: number) => queryKeys.adminThemes(search, status, page),
   theme: (id: string) => queryKeys.adminTheme(id),
+  orders: (
+    search: string,
+    status: string,
+    paymentStatus: string | null,
+    from: string | null,
+    to: string | null,
+    creator: string | null,
+    page: number,
+  ) => queryKeys.adminOrders(search, status, paymentStatus, from, to, creator, page),
+  order: (id: string) => queryKeys.adminOrder(id),
+  orderCohorts: (search: string, from: string | null, to: string | null, creator: string | null) =>
+    queryKeys.adminOrderCohorts(search, from, to, creator),
+  bookings: (
+    search: string,
+    status: string,
+    scope: string,
+    from: string | null,
+    to: string | null,
+    creator: string | null,
+    slotFlag: string,
+    page: number,
+  ) => queryKeys.adminBookings(search, status, scope, from, to, creator, slotFlag, page),
+  booking: (id: string) => queryKeys.adminBooking(id),
+  payments: (
+    search: string,
+    status: string,
+    type: string,
+    from: string | null,
+    to: string | null,
+    page: number,
+  ) => queryKeys.adminPayments(search, status, type, from, to, page),
+  payment: (id: string) => queryKeys.adminPayment(id),
+  transactions: (type: string, from: string | null, to: string | null, search: string, page: number) =>
+    queryKeys.adminTransactions(type, from, to, search, page),
+  transactionsTotals: (type: string, from: string | null, to: string | null, search: string) =>
+    queryKeys.adminTransactionsTotals(type, from, to, search),
+  balances: (sort: string, search: string, page: number) => queryKeys.adminBalances(sort, search, page),
+  balancesTotals: queryKeys.adminBalancesTotals,
 } as const
 
 const invalidationExact: readonly (readonly string[])[] = [
   queryKeys.adminWithdrawalStats,
+  queryKeys.adminBalancesTotals,
   queryKeys.publishedThemes,
 ]
 
@@ -35,6 +74,12 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-products'],
   ['admin-sessions'],
   ['admin-themes'],
+  ['admin-orders'],
+  ['admin-bookings'],
+  ['admin-payments'],
+  ['admin-transactions'],
+  ['admin-transactions-totals'],
+  ['admin-balances'],
 ]
 
 export function invalidateAdmin(client: QueryClient): void {
@@ -62,6 +107,59 @@ export function invalidateCatalogue(client: QueryClient, entityId: string): void
 
 export function invalidateThemes(client: QueryClient): void {
   client.invalidateQueries({ queryKey: ['admin-themes'] })
+}
+
+/** After a booking lifecycle write: refresh admin commerce lists/details plus
+ *  the creator-side orders/bookings feeds and the overview stats (the cohorts
+ *  and dashboard counts derive from the same tables). */
+export function invalidateCommerce(client: QueryClient, bookingId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-orders'] })
+  client.invalidateQueries({ queryKey: ['admin-order-cohorts'] })
+  client.invalidateQueries({ queryKey: ['admin-bookings'] })
+  if (bookingId) client.invalidateQueries({ queryKey: ['admin-booking', bookingId] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['orders'] })
+  client.invalidateQueries({ queryKey: ['bookings'] })
+}
+
+/** After a payment capture/fail/refund write: refresh the payments surfaces,
+ *  the linked order/booking detail and lists, the creator-side feeds and the
+ *  overview stats (balances/earnings re-derive from the immutable ledger). */
+export function invalidatePayments(
+  client: QueryClient,
+  paymentId?: string,
+  reference?: { type: 'order' | 'booking'; id: string },
+): void {
+  client.invalidateQueries({ queryKey: ['admin-payments'] })
+  if (paymentId) client.invalidateQueries({ queryKey: ['admin-payment', paymentId] })
+  if (reference) {
+    client.invalidateQueries({ queryKey: reference.type === 'order' ? ['admin-orders'] : ['admin-bookings'] })
+    client.invalidateQueries({
+      queryKey: reference.type === 'order' ? ['admin-order', reference.id] : ['admin-booking', reference.id],
+    })
+  }
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['orders'] })
+  client.invalidateQueries({ queryKey: ['bookings'] })
+  client.invalidateQueries({ queryKey: ['balance'] })
+  client.invalidateQueries({ queryKey: ['earnings'] })
+}
+
+/** After an admin adjustment write: refresh the ledger feed, its totals, the
+ *  balance sheet + roll-up, the affected creator's balance/earnings and the
+ *  overview stats that derive from the immutable ledger. */
+export function invalidateFinance(client: QueryClient, creatorId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-transactions'] })
+  client.invalidateQueries({ queryKey: ['admin-transactions-totals'] })
+  client.invalidateQueries({ queryKey: ['admin-balances'] })
+  client.invalidateQueries({ queryKey: ['admin-balances-totals'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  if (creatorId) {
+    client.invalidateQueries({ queryKey: ['admin-creator', creatorId] })
+    client.invalidateQueries({ queryKey: ['balance'] })
+    client.invalidateQueries({ queryKey: ['earnings'] })
+    client.invalidateQueries({ queryKey: ['transactions'] })
+  }
 }
 
 /** After a creator applies a theme: the storefront they saved plus any public cache of it. */

@@ -1,11 +1,11 @@
-type ErrorLike = { message?: string; code?: string } | string | null | undefined
+type ErrorLike = { message?: string; code?: string; details?: string } | string | null | undefined
 
-function errorParts(error: ErrorLike): { code: string | null; message: string } {
-  if (typeof error === 'string') return { code: null, message: error }
+function errorParts(error: ErrorLike): { code: string | null; message: string; details: string } {
+  if (typeof error === 'string') return { code: null, message: error, details: '' }
   if (error && typeof error === 'object') {
-    return { code: error.code ?? null, message: error.message ?? '' }
+    return { code: error.code ?? null, message: error.message ?? '', details: error.details ?? '' }
   }
-  return { code: null, message: '' }
+  return { code: null, message: '', details: '' }
 }
 
 const WITHDRAWAL_ERROR_MESSAGES: Record<string, string> = {
@@ -46,6 +46,36 @@ const THEME_ERROR_MESSAGES: Record<string, string> = {
   not_authorized: 'You don’t have access to this information.',
 }
 
+const COMMERCE_ERROR_MESSAGES: Record<string, string> = {
+  order_not_found: 'That order no longer exists.',
+  booking_not_found: 'That booking no longer exists.',
+  invalid_state: 'This booking can’t be changed from its current state.',
+  reason_required: 'Please enter a reason for the cancellation.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
+const PAYMENT_ERROR_MESSAGES: Record<string, string> = {
+  payment_not_found: 'That payment no longer exists.',
+  invalid_state: 'That payment can’t be changed from its current state.',
+  reason_required: 'Please enter a reason — it is recorded with the audit trail.',
+  reason_too_short: 'The reason must be at least 10 characters.',
+  payment_not_capturable: 'This payment has no gateway payment id yet, so it can’t be captured here.',
+  payment_not_refundable: 'This payment has no gateway payment id, so it can’t be refunded here.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
+const FINANCE_ERROR_MESSAGES: Record<string, string> = {
+  reason_required: 'Please enter a reason — it is recorded with the audit trail.',
+  reason_too_short: 'The reason must be at least 10 characters.',
+  amount_zero: 'The adjustment amount can’t be zero.',
+  amount_out_of_range: 'That amount is outside the allowed range.',
+  creator_not_found: 'That creator no longer exists.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
 const NOT_AUTHORIZED = 'You don’t have access to this information.'
 const RATE_LIMITED = 'Too many requests. Please wait a moment and try again.'
 const DATE_RANGE = 'Please choose a valid date range up to 365 days.'
@@ -53,31 +83,64 @@ const GENERIC_RPC = 'We couldn’t load this right now. Please try again.'
 const MUTATION_FAILED = 'We couldn’t complete that request. Please try again.'
 
 export function adminRpcError(error: ErrorLike): Error {
-  const { code, message } = errorParts(error)
+  const isPlainString = typeof error === 'string'
+  const { code, message, details } = errorParts(error)
   const haystack = code ?? message
+  const text = message.trim()
 
-  if (WITHDRAWAL_ERROR_MESSAGES[haystack]) return new Error(WITHDRAWAL_ERROR_MESSAGES[haystack])
-  if (CREATOR_ERROR_MESSAGES[haystack]) return new Error(CREATOR_ERROR_MESSAGES[haystack])
-  if (CATALOGUE_ERROR_MESSAGES[haystack]) return new Error(CATALOGUE_ERROR_MESSAGES[haystack])
-  if (THEME_ERROR_MESSAGES[haystack]) return new Error(THEME_ERROR_MESSAGES[haystack])
-  if (haystack === 'Invalid status filter.' || haystack === 'Invalid role filter.') {
-    return new Error('Please choose a valid filter.')
-  }
-  if (haystack === 'Invalid price range.') {
-    return new Error('The minimum price can’t be higher than the maximum.')
+  function map(base: string): Error {
+    let detail = details.trim()
+    if (!detail && !isPlainString && !/PGRST/.test(code ?? '')) {
+      detail = text
+    }
+    return new Error(detail ? `${base} (${detail})` : base)
   }
 
-  if (code === '22023' || /Invalid date range/.test(haystack) || /365 days/.test(haystack)) {
-    return new Error(DATE_RANGE)
+  if (WITHDRAWAL_ERROR_MESSAGES[haystack]) return map(WITHDRAWAL_ERROR_MESSAGES[haystack])
+  if (CREATOR_ERROR_MESSAGES[haystack]) return map(CREATOR_ERROR_MESSAGES[haystack])
+  if (CATALOGUE_ERROR_MESSAGES[haystack]) return map(CATALOGUE_ERROR_MESSAGES[haystack])
+  if (THEME_ERROR_MESSAGES[haystack]) return map(THEME_ERROR_MESSAGES[haystack])
+  if (COMMERCE_ERROR_MESSAGES[haystack]) return map(COMMERCE_ERROR_MESSAGES[haystack])
+  if (PAYMENT_ERROR_MESSAGES[haystack]) return map(PAYMENT_ERROR_MESSAGES[haystack])
+  if (FINANCE_ERROR_MESSAGES[haystack]) return map(FINANCE_ERROR_MESSAGES[haystack])
+
+  const FILTER_MESSAGES = [
+    'Invalid status filter.',
+    'Invalid role filter.',
+    'Invalid payment status filter.',
+    'Invalid type filter.',
+    'Invalid scope filter.',
+    'Invalid slot flag filter.',
+    'Invalid sort.',
+  ]
+  if (FILTER_MESSAGES.includes(text) || FILTER_MESSAGES.includes(haystack)) {
+    return map('Please choose a valid filter.')
   }
-  if (code === '42501' || /not_authorized/.test(haystack) || /permission denied/.test(haystack) || /row-level security/.test(haystack)) {
-    return new Error(NOT_AUTHORIZED)
+  if (text === 'Invalid price range.' || haystack === 'Invalid price range.') {
+    return map('The minimum price can’t be higher than the maximum.')
+  }
+
+  if (
+    text.includes('Invalid date range') ||
+    text.includes('365 days') ||
+    haystack.toLowerCase().includes('date range') ||
+    code === '22023'
+  ) {
+    return map(DATE_RANGE)
+  }
+  if (
+    code === '42501' ||
+    /not_authorized/.test(haystack) ||
+    /permission denied/.test(haystack) ||
+    /row-level security/.test(haystack)
+  ) {
+    return map(NOT_AUTHORIZED)
   }
   if (/RATE_LIMIT/.test(haystack) || /rate limit/i.test(haystack)) {
-    return new Error(RATE_LIMITED)
+    return map(RATE_LIMITED)
   }
-  if (/PGRST\d{3}/.test(haystack)) {
-    return new Error(GENERIC_RPC)
+  if (/PGRST\d{3}/.test(haystack) || /PGRST\d{3}/.test(code ?? '')) {
+    return map(GENERIC_RPC)
   }
-  return new Error(MUTATION_FAILED)
+  return map(MUTATION_FAILED)
 }

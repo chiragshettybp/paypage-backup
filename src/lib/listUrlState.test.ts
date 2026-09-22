@@ -77,6 +77,12 @@ describe('parseListUrl', () => {
     expect(state.to).toBeUndefined()
   })
 
+  it('normalizes a reversed date range so from never exceeds to', () => {
+    const state = parseListUrl(params('from=2026-09-30&to=2026-09-10'), options)
+    expect(state.from).toBe('2026-09-10')
+    expect(state.to).toBe('2026-09-30')
+  })
+
   it('coerces page to a non-negative integer', () => {
     expect(parseListUrl(params('page=-1'), options).page).toBe(0)
     expect(parseListUrl(params('page=abc'), options).page).toBe(0)

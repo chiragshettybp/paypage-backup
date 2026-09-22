@@ -12,6 +12,9 @@ import { AdminForbiddenGate } from '../features/admin/components/AdminForbiddenG
 import { CreatorDetailPage } from '../features/admin/creators/pages/CreatorDetailPage'
 import { ProductDetailPage as AdminProductDetailPage } from '../features/admin/catalogue/pages/ProductDetailPage'
 import { SessionDetailPage as AdminSessionDetailPage } from '../features/admin/catalogue/pages/SessionDetailPage'
+import { OrderDetailPage as AdminOrderDetailPage } from '../features/admin/commerce/pages/OrderDetailPage'
+import { BookingDetailPage as AdminBookingDetailPage } from '../features/admin/commerce/pages/BookingDetailPage'
+import { PaymentDetailPage as AdminPaymentDetailPage } from '../features/admin/commerce/pages/PaymentDetailPage'
 import { ThemeWorkspacePage } from '../features/admin/themes/pages/ThemeWorkspacePage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
@@ -148,12 +151,26 @@ export function AppRoutes() {
           />
           <Route
             path="/admin/orders/:id"
-            element={<Placeholder phase={8} title="Order details" description="Line items, fees, payment pairing and refund actions." />}
+            element={
+              <AdminForbiddenGate>
+                <AdminOrderDetailPage />
+              </AdminForbiddenGate>
+            }
           />
           <Route
             path="/admin/bookings/:id"
             element={
-              <Placeholder phase={8} title="Booking details" description="Slot, fees, payment pairing, cancellations and refund actions." />
+              <AdminForbiddenGate>
+                <AdminBookingDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/payments/:id"
+            element={
+              <AdminForbiddenGate>
+                <AdminPaymentDetailPage />
+              </AdminForbiddenGate>
             }
           />
           <Route
