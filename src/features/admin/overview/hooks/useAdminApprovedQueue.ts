@@ -9,7 +9,12 @@ export const adminOverviewApprovedQueueKey = ['admin-overview', 'approved-queue'
 export function useAdminApprovedQueue(): UseQueryResult<Paged<AdminWithdrawal>, Error> {
   return useQuery({
     queryKey: adminOverviewApprovedQueueKey,
-    queryFn: () => fetchAdminWithdrawals('approved', 0, OVERVIEW_APPROVED_QUEUE_SIZE),
+    queryFn: () =>
+      fetchAdminWithdrawals({
+        status: 'approved',
+        page: 0,
+        pageSize: OVERVIEW_APPROVED_QUEUE_SIZE,
+      }),
     staleTime: 30_000,
     refetchInterval: 60_000,
   })

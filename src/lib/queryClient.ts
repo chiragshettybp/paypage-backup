@@ -41,7 +41,9 @@ export const queryKeys = {
   balance: (userId: string | null) => ['balance', userId] as const,
   transactions: (userId: string | null) => ['transactions', userId] as const,
   withdrawals: (userId: string | null) => ['withdrawals', userId] as const,
-  adminWithdrawals: (status: string, page: number) => ['admin-withdrawals', status, page] as const,
+  adminWithdrawals: (search: string, status: string, from: string | null, to: string | null, page: number) =>
+    ['admin-withdrawals', search, status, from ?? '', to ?? '', page] as const,
+  adminWithdrawal: (id: string) => ['admin-withdrawal', id] as const,
   adminWithdrawalStats: ['admin-withdrawal-stats'] as const,
   adminOverview: (from: string, to: string) => ['admin-overview', from, to] as const,
   adminPinStatus: ['admin-pin-status'] as const,

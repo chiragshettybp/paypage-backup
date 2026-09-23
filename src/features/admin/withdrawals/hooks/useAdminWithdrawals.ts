@@ -1,89 +1,146 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import { toast } from '@heroui/react'
 import {
-  completeWithdrawal,
+  adminCompleteWithdrawal,
+  adminReviewWithdrawal,
+  fetchAdminWithdrawal,
   fetchAdminWithdrawalStats,
   fetchAdminWithdrawals,
-  reviewWithdrawal,
 } from '../../lib/api'
-import { adminQueryKeys, invalidateAdmin } from '../../lib/invalidation'
+import { adminQueryKeys, invalidateWithdrawals } from '../../lib/invalidation'
+import { useAdminPin } from '../../pin/context/AdminPinProvider'
 import type {
   AdminWithdrawal,
+  AdminWithdrawalDetail,
+  AdminWithdrawalStatsJson,
   Paged,
   ReviewWithdrawalAction,
-  ReviewWithdrawalResult,
+  WithdrawalWriteResult,
 } from '../../lib/types'
 
-export type AdminWithdrawalFilter = 'all' | 'pending' | 'approved' | 'completed' | 'rejected'
+export interface WithdrawalsFetch {
+  search: string
+  status: string
+  from: string | null
+  to: string | null
+  page: number
+}
 
 export function useAdminWithdrawals(
-  status: AdminWithdrawalFilter,
+  search: string,
+  status: string,
+  from: string | null,
+  to: string | null,
   page: number,
 ): UseQueryResult<Paged<AdminWithdrawal>, Error> {
   return useQuery({
-    queryKey: adminQueryKeys.withdrawals(status, page),
-    queryFn: () => fetchAdminWithdrawals(status === 'all' ? null : status, page),
+    queryKey: adminQueryKeys.withdrawals(search, status, from, to, page),
+    queryFn: () =>
+      fetchAdminWithdrawals({
+        search,
+        status: status === 'all' ? null : status,
+        from,
+        to,
+        page,
+      }),
     placeholderData: keepPreviousData,
   })
 }
 
-export interface WithdrawalStats {
-  pendingCount: number
-  pendingAmount: number
-  approvedCount: number
-  approvedAmount: number
-}
-
-export function useAdminWithdrawalStats(): UseQueryResult<WithdrawalStats, Error> {
+/** Withdrawal detail is a money screen: poll every 15 s so a concurrent
+ *  review/complete by another admin appears within a short window. Returns
+ *  null when the withdrawal no longer exists (the page renders EmptyState). */
+export function useAdminWithdrawal(id: string): UseQueryResult<AdminWithdrawalDetail | null, Error> {
   return useQuery({
-    queryKey: adminQueryKeys.withdrawalStats,
-    queryFn: async (): Promise<WithdrawalStats> => {
-      const stats = await fetchAdminWithdrawalStats()
-      return {
-        pendingCount: stats.pending.count,
-        pendingAmount: stats.pending.amount,
-        approvedCount: stats.approved.count,
-        approvedAmount: stats.approved.amount,
-      }
-    },
+    queryKey: adminQueryKeys.withdrawal(id),
+    queryFn: () => fetchAdminWithdrawal(id),
+    enabled: Boolean(id),
+    refetchInterval: 15_000,
   })
 }
 
-export function useReviewWithdrawal() {
+export function useAdminWithdrawalStats(): UseQueryResult<AdminWithdrawalStatsJson, Error> {
+  return useQuery({
+    queryKey: adminQueryKeys.withdrawalStats,
+    queryFn: fetchAdminWithdrawalStats,
+  })
+}
+
+interface ReviewInput {
+  withdrawal_id: string
+  action: ReviewWithdrawalAction
+  reason?: string | null
+}
+
+function toastReviewResult(result: WithdrawalWriteResult, action: ReviewWithdrawalAction) {
+  if (result.unchanged) {
+    toast.warning('No change — this was already applied.')
+    return
+  }
+  if (action === 'approve') {
+    toast.success('Withdrawal approved. Send the money, then mark it completed.')
+  } else {
+    toast.success('Withdrawal rejected. The amount was restored to the creator’s balance.')
+  }
+}
+
+/** PIN-gated approve/reject. The typed-confirm happens in the UI first; this
+ *  only guarantees a fresh PIN token (opening the modal if needed). */
+export function useAdminReviewWithdrawal() {
   const client = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { withdrawal_id: string; action: ReviewWithdrawalAction; reason?: string }) =>
-      reviewWithdrawal(input),
-    onSuccess: (result: ReviewWithdrawalResult, input: { withdrawal_id: string; action: ReviewWithdrawalAction; reason?: string }) => {
-      if (result.unchanged) {
-        toast.warning('This request was already reviewed.')
-      } else if (input.action === 'approve') {
-        toast.success('Withdrawal approved. Send the money, then mark it completed.')
-      } else {
-        toast.success('Withdrawal rejected. The amount was restored to the creator’s balance.')
-      }
-      invalidateAdmin(client)
+  const pin = useAdminPin()
+  const mutation = useMutation({
+    mutationFn: (input: ReviewInput & { pin_token: string }) => adminReviewWithdrawal(input),
+    onSuccess: (result: WithdrawalWriteResult, input: ReviewInput & { pin_token: string }) => {
+      toastReviewResult(result, input.action)
+      invalidateWithdrawals(client, input.withdrawal_id)
     },
     onError: (error: Error) => {
       toast.danger(error.message)
     },
   })
+
+  return {
+    run: async (input: ReviewInput) => {
+      const token = await pin.waitForUnlock()
+      if (!token) return
+      mutation.mutate({ pin_token: token, ...input })
+    },
+    isPending: mutation.isPending,
+  }
 }
 
-export function useCompleteWithdrawal() {
+export function useAdminCompleteWithdrawal() {
   const client = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { withdrawal_id: string; reference_id: string }) => completeWithdrawal(input),
-    onSuccess: (result: ReviewWithdrawalResult) => {
+  const pin = useAdminPin()
+  const mutation = useMutation({
+    mutationFn: (input: { withdrawal_id: string; reference_id: string; pin_token: string }) =>
+      adminCompleteWithdrawal(input),
+    onSuccess: (result: WithdrawalWriteResult, input: { withdrawal_id: string; reference_id: string; pin_token: string }) => {
       if (result.unchanged) {
-        toast.warning('This withdrawal was already completed.')
+        toast.warning('No change — this was already applied.')
       } else {
         toast.success('Withdrawal marked as completed.')
       }
-      invalidateAdmin(client)
+      invalidateWithdrawals(client, input.withdrawal_id)
     },
     onError: (error: Error) => {
       toast.danger(error.message)
     },
   })
+
+  return {
+    run: async (input: { withdrawal_id: string; reference_id: string }) => {
+      const token = await pin.waitForUnlock()
+      if (!token) return
+      mutation.mutate({ pin_token: token, ...input })
+    },
+    isPending: mutation.isPending,
+  }
 }

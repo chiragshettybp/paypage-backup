@@ -22,6 +22,7 @@ import type {
   AdminTransactionRow,
   AdminTransactionsTotalsJson,
   AdminWithdrawal,
+  AdminWithdrawalDetail,
   AdminWithdrawalStatsJson,
   AdjustmentWriteResult,
   BookingWriteResult,
@@ -30,52 +31,72 @@ import type {
   Paged,
   PaymentWriteResult,
   ReviewWithdrawalAction,
-  ReviewWithdrawalResult,
+  WithdrawalWriteResult,
 } from './types'
 
-export async function reviewWithdrawal(input: {
-  withdrawal_id: string
-  action: ReviewWithdrawalAction
-  reason?: string
-}): Promise<ReviewWithdrawalResult> {
-  const { data, error } = await supabase.rpc('review_withdrawal', {
-    p_withdrawal_id: input.withdrawal_id,
-    p_action: input.action,
-    p_reason: input.reason ?? null,
-  })
-  if (error) throw adminRpcError(error)
-  const result = data as ReviewWithdrawalResult
-  if (!result?.ok) throw adminRpcError(result?.error)
-  return result
-}
-
-export async function completeWithdrawal(input: {
-  withdrawal_id: string
-  reference_id: string
-}): Promise<ReviewWithdrawalResult> {
-  const { data, error } = await supabase.rpc('complete_withdrawal', {
-    p_withdrawal_id: input.withdrawal_id,
-    p_reference_id: input.reference_id,
-  })
-  if (error) throw adminRpcError(error)
-  const result = data as ReviewWithdrawalResult
-  if (!result?.ok) throw adminRpcError(result?.error)
-  return result
-}
-
-export async function fetchAdminWithdrawals(
-  status: string | null = null,
-  page = 0,
-  pageSize = PAGE_SIZE,
-): Promise<Paged<AdminWithdrawal>> {
+export async function fetchAdminWithdrawals(input: {
+  status?: string | null
+  search?: string | null
+  from?: string | null
+  to?: string | null
+  creator?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminWithdrawal>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
   const { data, error } = await supabase.rpc('admin_withdrawals', {
-    p_status: status,
+    p_status: input.status || null,
     p_limit: pageSize,
     p_offset: page * pageSize,
+    p_search: input.search?.trim() || null,
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_creator: input.creator?.trim() || null,
   })
   if (error) throw adminRpcError(error)
   const rows = (data ?? []) as AdminWithdrawal[]
   return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+export async function fetchAdminWithdrawal(id: string): Promise<AdminWithdrawalDetail | null> {
+  const { data, error } = await supabase.rpc('admin_withdrawal', { p_id: id })
+  if (error) throw adminRpcError(error)
+  return (data as AdminWithdrawalDetail | null) ?? null
+}
+
+export async function adminReviewWithdrawal(input: {
+  withdrawal_id: string
+  action: ReviewWithdrawalAction
+  reason?: string | null
+  pin_token: string
+}): Promise<WithdrawalWriteResult> {
+  const { data, error } = await supabase.rpc('admin_review_withdrawal', {
+    p_withdrawal_id: input.withdrawal_id,
+    p_action: input.action,
+    p_reason: input.reason ?? null,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as WithdrawalWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function adminCompleteWithdrawal(input: {
+  withdrawal_id: string
+  reference_id: string
+  pin_token: string
+}): Promise<WithdrawalWriteResult> {
+  const { data, error } = await supabase.rpc('admin_complete_withdrawal', {
+    p_withdrawal_id: input.withdrawal_id,
+    p_reference_id: input.reference_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as WithdrawalWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
 }
 
 export async function fetchAdminWithdrawalStats(): Promise<AdminWithdrawalStatsJson> {

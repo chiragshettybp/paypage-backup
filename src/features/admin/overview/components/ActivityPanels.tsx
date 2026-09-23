@@ -51,7 +51,7 @@ function ViewAllLink({ to }: { to: string }) {
 }
 
 export function RecentWithdrawalsPanel() {
-  const query = useAdminWithdrawals('all', 0)
+  const query = useAdminWithdrawals('', 'all', null, null, 0)
   const rows = query.data?.rows.slice(0, 5) ?? []
 
   return (

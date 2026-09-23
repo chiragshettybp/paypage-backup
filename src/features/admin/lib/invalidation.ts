@@ -2,7 +2,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../lib/queryClient'
 
 export const adminQueryKeys = {
-  withdrawals: (status: string, page: number) => queryKeys.adminWithdrawals(status, page),
+  withdrawals: (search: string, status: string, from: string | null, to: string | null, page: number) =>
+    queryKeys.adminWithdrawals(search, status, from, to, page),
+  withdrawal: (id: string) => queryKeys.adminWithdrawal(id),
   withdrawalStats: queryKeys.adminWithdrawalStats,
   overview: (from: string, to: string) => queryKeys.adminOverview(from, to),
   creators: (search: string, status: string, role: string, page: number) =>
@@ -69,6 +71,7 @@ const invalidationExact: readonly (readonly string[])[] = [
 
 const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-withdrawals'],
+  ['admin-withdrawal'],
   ['admin-overview'],
   ['admin-creators'],
   ['admin-products'],
@@ -159,6 +162,26 @@ export function invalidateFinance(client: QueryClient, creatorId?: string): void
     client.invalidateQueries({ queryKey: ['balance'] })
     client.invalidateQueries({ queryKey: ['earnings'] })
     client.invalidateQueries({ queryKey: ['transactions'] })
+  }
+}
+
+/** After an admin withdrawal write (approve / reject / complete): refresh the
+ *  queue lists + the withdrawal detail, its stats and every surface that
+ *  derives from the immutable ledger (balances, transactions, earnings) plus
+ *  the affected creator's own surfaces (withdrawals/balance/transactions). */
+export function invalidateWithdrawals(client: QueryClient, withdrawalId?: string, creatorId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-withdrawals'] })
+  if (withdrawalId) client.invalidateQueries({ queryKey: ['admin-withdrawal', withdrawalId] })
+  client.invalidateQueries({ queryKey: adminQueryKeys.withdrawalStats })
+  client.invalidateQueries({ queryKey: ['admin-balances'] })
+  client.invalidateQueries({ queryKey: ['admin-transactions'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  if (creatorId) {
+    client.invalidateQueries({ queryKey: ['admin-creator', creatorId] })
+    client.invalidateQueries({ queryKey: ['balance'] })
+    client.invalidateQueries({ queryKey: ['withdrawals'] })
+    client.invalidateQueries({ queryKey: ['transactions'] })
+    client.invalidateQueries({ queryKey: ['earnings'] })
   }
 }
 

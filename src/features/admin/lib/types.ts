@@ -14,6 +14,7 @@ export type { Paged } from '../../../lib/types'
 
 export interface AdminWithdrawal extends Withdrawal {
   creator_username: string | null
+  creator_name: string | null
   creator_email: string | null
   total_count: number
 }
@@ -60,6 +61,67 @@ export interface ReviewWithdrawalResult {
   reversed?: boolean
   withdrawal_id?: string
   error?: string
+}
+
+/** Phase 11 queue-row + detail write results (admin_review/complete_withdrawal). */
+export type WithdrawalStatusFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'completed'
+
+export type WithdrawalWriteErrorCode =
+  | 'pin_required'
+  | 'withdrawal_not_found'
+  | 'invalid_reference'
+  | 'invalid_state'
+  | 'reference_mismatch'
+  | 'reason_required'
+  | 'not_authorized'
+
+export interface WithdrawalWriteResult extends ReviewWithdrawalResult {
+  error?: WithdrawalWriteErrorCode
+}
+
+/** One immutable audit event pinned to a withdrawal (admin.withdrawal.*). */
+export interface AdminWithdrawalAuditRow {
+  id: string
+  action: string
+  actor_id: string
+  actor_username: string | null
+  actor_name: string | null
+  details: AdminAuditDetails
+  created_at: string
+}
+
+export interface AdminWithdrawalDetail {
+  withdrawal: {
+    id: string
+    creator_id: string
+    amount: number
+    status: Exclude<WithdrawalStatusFilter, 'all'>
+    reference_id: string | null
+    failure_reason: string | null
+    account_holder_name: string | null
+    account_number: string | null
+    ifsc_code: string | null
+    reviewed_by: string | null
+    reviewed_at: string | null
+    created_at: string
+    updated_at: string
+    completed_at: string | null
+  }
+  creator: {
+    id: string
+    name: string | null
+    username: string | null
+    email: string | null
+    balance: number
+    pending_debits: number
+  }
+  ledger_entries: AdminTraceLedgerEntry[]
+  ledger_summary: {
+    debit: number
+    reversal: number
+    net: number
+  }
+  audit: AdminWithdrawalAuditRow[]
 }
 
 export type AdminPinErrorCode =

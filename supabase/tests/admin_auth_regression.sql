@@ -16,9 +16,13 @@
 
 begin;
 
+create table pg_temp.t_results (n text, ok boolean, detail text) on commit drop;
+grant select, insert on pg_temp.t_results to authenticated;
+
 create function pg_temp.ok(p_name text, p_ok boolean, p_detail text default '')
 returns void language plpgsql as $ok_fn$
 begin
+  insert into pg_temp.t_results values (p_name, coalesce(p_ok, false), coalesce(p_detail, ''));
   if p_ok then raise notice 'PASS: % %', p_name, p_detail;
   else raise notice 'FAIL: % %', p_name, p_detail; end if;
 end;
@@ -423,7 +427,7 @@ begin
   perform pg_temp.ok('complete_withdrawal still executable by authenticated',
     has_function_privilege('authenticated', 'public.complete_withdrawal(uuid,text)', 'execute'));
   perform pg_temp.ok('admin_withdrawals still executable by authenticated',
-    has_function_privilege('authenticated', 'public.admin_withdrawals(text,integer,integer)', 'execute'));
+    has_function_privilege('authenticated', 'public.admin_withdrawals(text,integer,integer,text,timestamptz,timestamptz,uuid)', 'execute'));
   perform pg_temp.ok('admin_audit still executable by authenticated',
     has_function_privilege('authenticated', 'public.admin_audit(text,text,uuid,jsonb)', 'execute'));
   perform pg_temp.ok('create_withdrawal_reservation still service-role only',
@@ -432,5 +436,7 @@ begin
 end $$;
 
 do $$ begin raise notice 'DONE: all Phase 1 assertions above.'; end $$;
+
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

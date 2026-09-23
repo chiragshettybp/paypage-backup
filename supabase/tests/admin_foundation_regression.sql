@@ -19,11 +19,15 @@
 begin;
 
 -- Test helpers live in pg_temp: session-scoped, and rolled back below.
+create table pg_temp.t_results (n text, ok boolean, detail text) on commit drop;
+grant select, insert on pg_temp.t_results to authenticated;
+
 create function pg_temp.ok(p_name text, p_ok boolean, p_detail text default '')
 returns void
 language plpgsql
 as $ok_fn$
 begin
+  insert into pg_temp.t_results values (p_name, coalesce(p_ok, false), coalesce(p_detail, ''));
   if p_ok then
     raise notice 'PASS: % %', p_name, p_detail;
   else
@@ -311,8 +315,8 @@ begin
     has_function_privilege('authenticated', 'public.review_withdrawal(uuid,text,text)', 'execute'));
   perform pg_temp.ok('complete_withdrawal still executable by authenticated',
     has_function_privilege('authenticated', 'public.complete_withdrawal(uuid,text)', 'execute'));
-  perform pg_temp.ok('admin_withdrawals still executable by authenticated',
-    has_function_privilege('authenticated', 'public.admin_withdrawals(text,integer,integer)', 'execute'));
+perform pg_temp.ok('admin_withdrawals still executable by authenticated',
+    has_function_privilege('authenticated', 'public.admin_withdrawals(text,integer,integer,text,timestamptz,timestamptz,uuid)', 'execute'));
   perform pg_temp.ok('admin_audit not executable by anon',
     not has_function_privilege('anon', 'public.admin_audit(text,text,uuid,jsonb)', 'execute'));
 end $$;
@@ -321,6 +325,8 @@ do $$
 begin
   raise notice 'DONE: all Phase 0 assertions above.';
 end $$;
+
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;
 

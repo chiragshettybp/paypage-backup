@@ -15,11 +15,11 @@ import { SessionDetailPage as AdminSessionDetailPage } from '../features/admin/c
 import { OrderDetailPage as AdminOrderDetailPage } from '../features/admin/commerce/pages/OrderDetailPage'
 import { BookingDetailPage as AdminBookingDetailPage } from '../features/admin/commerce/pages/BookingDetailPage'
 import { PaymentDetailPage as AdminPaymentDetailPage } from '../features/admin/commerce/pages/PaymentDetailPage'
+import { WithdrawalDetailPage } from '../features/admin/withdrawals/pages/WithdrawalDetailPage'
 import { ThemeWorkspacePage } from '../features/admin/themes/pages/ThemeWorkspacePage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
-import { Placeholder } from '../pages/Placeholder'
 import { SignupPage } from '../features/auth/pages/SignupPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
@@ -176,7 +176,9 @@ export function AppRoutes() {
           <Route
             path="/admin/withdrawals/:id"
             element={
-              <Placeholder phase={11} title="Withdrawal details" description="Payout record, creator balance impact and audit trail." />
+              <AdminForbiddenGate>
+                <WithdrawalDetailPage />
+              </AdminForbiddenGate>
             }
           />
         </Route>

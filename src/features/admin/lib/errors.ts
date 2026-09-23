@@ -13,8 +13,9 @@ const WITHDRAWAL_ERROR_MESSAGES: Record<string, string> = {
   invalid_action: 'Invalid review action.',
   invalid_state: 'Only pending withdrawals can be reviewed.',
   reason_required: 'Please enter a reason for rejection.',
-  invalid_reference: 'Enter a valid transaction / UTR reference (4–64 characters).',
+  invalid_reference: 'Enter a valid transaction / UTR reference (8–64 characters).',
   reference_mismatch: 'This withdrawal was already completed with a different reference.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
   not_authorized: 'You don’t have access to this information.',
 }
 
