@@ -729,3 +729,121 @@ export interface AdjustmentWriteResult {
   ledger_entry_id?: string
   error?: AdjustmentErrorCode
 }
+
+// ---------------------------------------------------------------------------
+// Reconciliation (Phase 12): findings, sweep & resolution
+// ---------------------------------------------------------------------------
+export type ReconciliationStatusFilter = 'all' | 'open' | 'resolved'
+
+export const RECONCILIATION_KINDS = [
+  'ledger_invariant',
+  'capture_coverage',
+  'order_symmetry',
+  'withdrawal_debits',
+  'fee_snapshot',
+  'dangling_identifier',
+  'revenue_crosscheck',
+  'orphan_payments',
+] as const
+export type ReconciliationKind = (typeof RECONCILIATION_KINDS)[number]
+
+export type ReconciliationSeverity = 'critical' | 'high' | 'medium' | 'low'
+
+export type ReconciliationEntityType =
+  | 'creator'
+  | 'product'
+  | 'session'
+  | 'order'
+  | 'booking'
+  | 'payment'
+  | 'withdrawal'
+  | 'platform'
+
+/** One immutable reconciliation finding row (server-shaped). */
+export interface ReconciliationFindingRow {
+  id: string
+  kind: ReconciliationKind
+  severity: ReconciliationSeverity
+  entity_type: ReconciliationEntityType
+  entity_id: string
+  entity_label: string | null
+  details: Record<string, unknown>
+  created_at: string
+  resolved_at: string | null
+  resolved_by: string | null
+  resolution: string | null
+  /** The read-path RPC echoes these on every row; sweep findings omit them. */
+  total_count?: number
+  summary?: ReconciliationSummary | null
+}
+
+export interface ReconciliationLastRun {
+  sweep_id: string
+  ran_at: string
+  duration_ms: number
+  findings_found: number
+}
+
+/** Operational health pane counts surfaced on the first page. */
+export interface ReconciliationHealth {
+  aged_payments: number
+  orphan_slot_unavailable: number
+  approved_stale_withdrawals: number
+  webhook_failures: number
+}
+
+export interface ReconciliationSummary {
+  open_total: number
+  resolved_total: number
+  open_by_kind: Record<string, number>
+  open_by_severity: Record<string, number>
+  last_run: ReconciliationLastRun | null
+  health: ReconciliationHealth
+}
+
+export interface ReconciliationFindingsList {
+  rows: ReconciliationFindingRow[]
+  total: number
+  summary: ReconciliationSummary | null
+}
+
+/** OP write result (admin_run_reconciliation). */
+export interface ReconciliationSweepResult {
+  ok: boolean
+  sweep: ReconciliationLastRun
+  from_since: string
+  found: number
+  open_total: number
+  resolved_total: number
+  summary: {
+    open_total: number
+    resolved_total: number
+    open_by_kind: Record<string, number>
+    open_by_severity: Record<string, number>
+  }
+  findings: ReconciliationFindingRow[]
+}
+
+export type ReconciliationAutoAction =
+  | 'manual'
+  | 'payment_refund'
+  | 'payment_fail'
+  | 'fee_snapshot_repair'
+
+export type ReconciliationResolveErrorCode =
+  | 'pin_required'
+  | 'reason_required'
+  | 'reason_too_short'
+  | 'finding_not_found'
+  | 'finding_already_resolved'
+  | 'auto_restore_failed'
+  | 'not_authorized'
+
+/** FIN write result (admin_resolve_finding). */
+export interface ReconciliationResolveResult {
+  ok: boolean
+  finding: ReconciliationFindingRow | null
+  auto_action: ReconciliationAutoAction
+  action_result: Record<string, unknown> | null
+  error?: ReconciliationResolveErrorCode
+}

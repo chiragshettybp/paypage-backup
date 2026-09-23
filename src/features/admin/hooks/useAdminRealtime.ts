@@ -37,6 +37,8 @@ export function useAdminRealtime(): void {
     listen('products', 'A product just updated.')
     listen('sessions', 'A session just updated.')
     listen('session_slots', 'A session slot just updated.')
+    listen('reconciliation_findings', 'A reconciliation finding just updated.')
+    listen('reconciliation_sweeps', 'A reconciliation sweep just ran.')
 
     channel.subscribe()
 

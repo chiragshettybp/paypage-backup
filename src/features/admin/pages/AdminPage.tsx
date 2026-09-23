@@ -13,6 +13,7 @@ import { BookingsPage } from '../commerce/pages/BookingsPage'
 import { PaymentsPage } from '../commerce/pages/PaymentsPage'
 import { TransactionsPage } from '../finance/pages/TransactionsPage'
 import { BalancesPage } from '../finance/pages/BalancesPage'
+import { ReconciliationPage } from '../reconciliation/pages/ReconciliationPage'
 
 interface StubCopy {
   phase: number
@@ -20,10 +21,6 @@ interface StubCopy {
 }
 
 const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {
-  reconciliation: {
-    phase: 12,
-    description: 'Razorpay + ledger + balance reconciliation runs and drift reports.',
-  },
   revenue: {
     phase: 14,
     description: 'Gross revenue breakdown across products, sessions, creators and storefronts.',
@@ -107,6 +104,12 @@ export function AdminPage() {
       return (
         <AdminForbiddenGate>
           <BalancesPage />
+        </AdminForbiddenGate>
+      )
+    case 'reconciliation':
+      return (
+        <AdminForbiddenGate>
+          <ReconciliationPage />
         </AdminForbiddenGate>
       )
     case 'settings':

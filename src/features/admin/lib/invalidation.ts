@@ -61,6 +61,8 @@ export const adminQueryKeys = {
     queryKeys.adminTransactionsTotals(type, from, to, search),
   balances: (sort: string, search: string, page: number) => queryKeys.adminBalances(sort, search, page),
   balancesTotals: queryKeys.adminBalancesTotals,
+  reconciliationFindings: (status: string, kind: string, page: number) =>
+    queryKeys.adminReconciliationFindings(status, kind, page),
 } as const
 
 const invalidationExact: readonly (readonly string[])[] = [
@@ -83,6 +85,7 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-transactions'],
   ['admin-transactions-totals'],
   ['admin-balances'],
+  ['admin-reconciliation-findings'],
 ]
 
 export function invalidateAdmin(client: QueryClient): void {
@@ -183,6 +186,22 @@ export function invalidateWithdrawals(client: QueryClient, withdrawalId?: string
     client.invalidateQueries({ queryKey: ['transactions'] })
     client.invalidateQueries({ queryKey: ['earnings'] })
   }
+}
+
+/** After a reconciliation sweep or a finding resolution: refresh every
+ *  findings list (the sweep upserts open rows and re-fires change the open
+ *  set) plus the surfaces a resolution can touch — payments, balances, the
+ *  ledger feed and the overview stats — since an auto-restore may have
+ *  refunded a payment or written an adjustment. */
+export function invalidateReconciliation(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-reconciliation-findings'] })
+  client.invalidateQueries({ queryKey: ['admin-payments'] })
+  client.invalidateQueries({ queryKey: ['admin-balances'] })
+  client.invalidateQueries({ queryKey: ['admin-transactions'] })
+  client.invalidateQueries({ queryKey: ['admin-transactions-totals'] })
+  client.invalidateQueries({ queryKey: ['admin-withdrawals'] })
+  client.invalidateQueries({ queryKey: adminQueryKeys.withdrawalStats })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
 }
 
 /** After a creator applies a theme: the storefront they saved plus any public cache of it. */

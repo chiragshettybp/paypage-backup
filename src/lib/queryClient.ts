@@ -139,6 +139,8 @@ export const queryKeys = {
   adminBalances: (sort: string, search: string, page: number) =>
     ['admin-balances', sort, search, page] as const,
   adminBalancesTotals: ['admin-balances-totals'] as const,
+  adminReconciliationFindings: (status: string, kind: string, page: number) =>
+    ['admin-reconciliation-findings', status, kind, page] as const,
   publishedThemes: ['published-themes'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,

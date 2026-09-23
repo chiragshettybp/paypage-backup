@@ -30,6 +30,10 @@ import type {
   CreatorWriteResult,
   Paged,
   PaymentWriteResult,
+  ReconciliationFindingsList,
+  ReconciliationFindingRow,
+  ReconciliationResolveResult,
+  ReconciliationSweepResult,
   ReviewWithdrawalAction,
   WithdrawalWriteResult,
 } from './types'
@@ -589,6 +593,54 @@ export async function adminAddAdjustment(input: {
   })
   if (error) throw adminRpcError(error)
   const result = data as AdjustmentWriteResult
+  if (!result?.ok) throw adminRpcError(result?.error)
+  return result
+}
+
+export async function fetchAdminReconciliationFindings(input: {
+  status?: string
+  kind?: string
+  page?: number
+  pageSize?: number
+}): Promise<ReconciliationFindingsList> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_reconciliation_findings', {
+    p_status: input.status || 'open',
+    p_kind: input.kind || 'all',
+    p_page: page,
+    p_limit: pageSize,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as ReconciliationFindingRow[]
+  return {
+    rows,
+    total: Number(rows[0]?.total_count ?? 0),
+    summary: rows[0]?.summary ?? null,
+  }
+}
+
+/** OP sweep: runs the full reconciliation check catalogue. */
+export async function adminRunReconciliation(since?: string | null): Promise<ReconciliationSweepResult> {
+  const { data, error } = await supabase.rpc('admin_run_reconciliation', { p_since: since ?? null })
+  if (error) throw adminRpcError(error)
+  const result = data as ReconciliationSweepResult
+  if (!result?.ok) throw adminRpcError('reconciliation_sweep_failed')
+  return result
+}
+
+export async function adminResolveReconciliationFinding(input: {
+  finding_id: string
+  resolution: string
+  pin_token: string
+}): Promise<ReconciliationResolveResult> {
+  const { data, error } = await supabase.rpc('admin_resolve_finding', {
+    p_finding_id: input.finding_id,
+    p_resolution: input.resolution,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = data as ReconciliationResolveResult
   if (!result?.ok) throw adminRpcError(result?.error)
   return result
 }

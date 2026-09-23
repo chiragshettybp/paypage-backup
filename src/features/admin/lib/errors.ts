@@ -77,6 +77,17 @@ const FINANCE_ERROR_MESSAGES: Record<string, string> = {
   not_authorized: 'You don’t have access to this information.',
 }
 
+const RECONCILIATION_ERROR_MESSAGES: Record<string, string> = {
+  finding_not_found: 'That finding no longer exists.',
+  finding_already_resolved: 'This finding has already been resolved.',
+  auto_restore_failed: 'The automatic fix couldn’t be applied.',
+  reconciliation_sweep_failed: 'The sweep couldn’t be completed — please check the server log and try again.',
+  reason_required: 'Please enter a resolution note — it becomes part of the audit trail.',
+  reason_too_short: 'The resolution note must be at least 10 characters.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
 const NOT_AUTHORIZED = 'You don’t have access to this information.'
 const RATE_LIMITED = 'Too many requests. Please wait a moment and try again.'
 const DATE_RANGE = 'Please choose a valid date range up to 365 days.'
@@ -104,6 +115,7 @@ export function adminRpcError(error: ErrorLike): Error {
   if (COMMERCE_ERROR_MESSAGES[haystack]) return map(COMMERCE_ERROR_MESSAGES[haystack])
   if (PAYMENT_ERROR_MESSAGES[haystack]) return map(PAYMENT_ERROR_MESSAGES[haystack])
   if (FINANCE_ERROR_MESSAGES[haystack]) return map(FINANCE_ERROR_MESSAGES[haystack])
+  if (RECONCILIATION_ERROR_MESSAGES[haystack]) return map(RECONCILIATION_ERROR_MESSAGES[haystack])
 
   const FILTER_MESSAGES = [
     'Invalid status filter.',
@@ -119,6 +131,14 @@ export function adminRpcError(error: ErrorLike): Error {
   }
   if (text === 'Invalid price range.' || haystack === 'Invalid price range.') {
     return map('The minimum price can’t be higher than the maximum.')
+  }
+
+  if (
+    /90 days/.test(text) ||
+    /90 days/.test(haystack) ||
+    /maximum 90 days/.test(text)
+  ) {
+    return map('A reconciliation sweep can only look back up to 90 days.')
   }
 
   if (
