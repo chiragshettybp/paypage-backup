@@ -5,11 +5,12 @@ import { Button, Label, TextField, toast } from '@heroui/react'
 import { createWithdrawal } from '../../../lib/api'
 import { queryKeys } from '../../../lib/queryClient'
 import { useAuth } from '../../../hooks/useAuth'
+import { usePlatformSettings } from '../../../hooks/usePlatformSettings'
 import { formatInr } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 
-const MIN_WITHDRAWAL_AMOUNT = 100
+const DEFAULT_MIN_WITHDRAWAL_AMOUNT = 100
 
 interface WithdrawalRequestFormProps {
   availableBalance: number
@@ -23,6 +24,15 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
   const [amount, setAmount] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+
+  // Minimum withdrawal is platform config (Phase 13). Server re-checks it at
+  // reservation time via create_withdrawal_reservation; this is the client
+  // mirror used for inline validation and the quick-amount shortcut.
+  const platformSettings = usePlatformSettings()
+  const minimumWithdrawal =
+    typeof platformSettings.data?.minimum_withdrawal_amount === 'number'
+      ? platformSettings.data.minimum_withdrawal_amount
+      : DEFAULT_MIN_WITHDRAWAL_AMOUNT
 
   const mutation = useMutation({
     mutationFn: async (input: { amount: number; idempotencyKey: string }) => {
@@ -62,8 +72,8 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
       setLocalError('Amount must be in whole rupees (no decimals).')
       return
     }
-    if (numAmount < MIN_WITHDRAWAL_AMOUNT) {
-      setLocalError(`Minimum withdrawal amount is ${formatInr(MIN_WITHDRAWAL_AMOUNT, 0)}.`)
+    if (numAmount < minimumWithdrawal) {
+      setLocalError(`Minimum withdrawal amount is ${formatInr(minimumWithdrawal, 0)}.`)
       return
     }
     if (numAmount > availableBalance) {
@@ -102,14 +112,14 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
     setLocalError(null)
   }
 
-  const isDisabled = mutation.isPending || !payoutReady || availableBalance < MIN_WITHDRAWAL_AMOUNT
+  const isDisabled = mutation.isPending || !payoutReady || availableBalance < minimumWithdrawal
 
   const exceedsBalance = amount !== '' && Number(amount) > availableBalance
   const remaining = Math.max(0, availableBalance - pendingAmount)
   const maxWhole = Math.floor(availableBalance)
 
   const quickAmounts: { label: string; value: number }[] = [
-    { label: 'Min ₹100', value: MIN_WITHDRAWAL_AMOUNT },
+    { label: `Min ${formatInr(minimumWithdrawal, 0)}`, value: minimumWithdrawal },
     { label: '₹500', value: 500 },
     { label: 'Max', value: maxWhole },
   ]
@@ -177,7 +187,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
                 variant="secondary"
                 size="md"
                 className="min-h-11"
-                isDisabled={mutation.isPending || chip.value < MIN_WITHDRAWAL_AMOUNT || chip.value > availableBalance}
+                isDisabled={mutation.isPending || chip.value < minimumWithdrawal || chip.value > availableBalance}
                 onPress={() => {
                   setAmount(String(chip.value))
                   setLocalError(null)
@@ -221,7 +231,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
           <div className="flex items-start gap-2 text-xs leading-4 text-muted">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <p>
-              Min {formatInr(MIN_WITHDRAWAL_AMOUNT, 0)} · whole rupees only · NET earnings only.
+              Min {formatInr(minimumWithdrawal, 0)} · whole rupees only · NET earnings only.
               Requests are reviewed before payout; rejected amounts are restored automatically.
             </p>
           </div>

@@ -14,26 +14,21 @@ import { PaymentsPage } from '../commerce/pages/PaymentsPage'
 import { TransactionsPage } from '../finance/pages/TransactionsPage'
 import { BalancesPage } from '../finance/pages/BalancesPage'
 import { ReconciliationPage } from '../reconciliation/pages/ReconciliationPage'
+import { RevenuePage } from '../revenue/pages/RevenuePage'
+import { ProfitPage } from '../profit/pages/ProfitPage'
+import { AuditLogPage } from '../audit/pages/AuditLogPage'
 
 interface StubCopy {
   phase: number
   description: string
 }
 
-const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {
-  revenue: {
-    phase: 14,
-    description: 'Gross revenue breakdown across products, sessions, creators and storefronts.',
-  },
-  profit: {
-    phase: 14,
-    description: 'Net profit and platform take after commissions, fees and refunds.',
-  },
-  audit: {
-    phase: 15,
-    description: 'Read-only audit log of admin actions and platform events.',
-  },
+const FALLBACK_PLACEHOLDER: StubCopy = {
+  phase: 99,
+  description: 'This admin surface is still being built.',
 }
+
+const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {}
 
 export function AdminPage() {
   const [searchParams] = useSearchParams()
@@ -112,14 +107,32 @@ export function AdminPage() {
           <ReconciliationPage />
         </AdminForbiddenGate>
       )
+    case 'revenue':
+      return (
+        <AdminForbiddenGate>
+          <RevenuePage />
+        </AdminForbiddenGate>
+      )
+    case 'profit':
+      return (
+        <AdminForbiddenGate>
+          <ProfitPage />
+        </AdminForbiddenGate>
+      )
     case 'settings':
       return (
         <AdminForbiddenGate>
           <AdminSettingsPanel />
         </AdminForbiddenGate>
       )
+    case 'audit':
+      return (
+        <AdminForbiddenGate>
+          <AuditLogPage />
+        </AdminForbiddenGate>
+      )
     default: {
-      const copy = ADMIN_PLACEHOLDERS[view] ?? ADMIN_PLACEHOLDERS.overview
+      const copy = ADMIN_PLACEHOLDERS[view] ?? FALLBACK_PLACEHOLDER
       return (
         <AdminForbiddenGate>
           <Placeholder phase={copy.phase} title={viewTitle(view)} description={copy.description} />

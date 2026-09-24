@@ -42,6 +42,14 @@ export interface PlatformSettings {
   id: number
   commission_rate: number
   transaction_fee_rate: number
+  minimum_withdrawal_amount: number
+  version: number
+  admin_pin_expiry_minutes: number
+  audit_retention_days: number | null
+  operational_captured_age_hours: number
+  operational_approved_age_days: number
+  profit_margin_rate: number
+  razorpay_fee_rate: number
   currency: string
   updated_by: string | null
   updated_at: string

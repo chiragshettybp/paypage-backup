@@ -10,7 +10,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, json } from '../_shared/http.ts'
-import { razorpayRequest, verifyHmacSha256, type RazorpayPayment } from '../_shared/razorpay.ts'
+import { razorpayRequest, gatewayFeeInr, verifyHmacSha256, type RazorpayPayment } from '../_shared/razorpay.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -133,6 +133,18 @@ Deno.serve(async (req) => {
   if (rpcError) {
     console.error('confirm_payment_capture failed:', rpcError.message)
     return json({ ok: false, error: 'Could not confirm the payment yet. Please retry.' }, 500)
+  }
+
+  // Record the ACTUAL Razorpay gateway fee (fee + tax, paise) returned by the
+  // payment fetch/capture above. Set-if-null RPC keeps verify vs webhook racy
+  // captures idempotent — the first recorded value wins.
+  const feeInr = gatewayFeeInr(gateway.fee ?? null, gateway.tax ?? null)
+  if (feeInr > 0) {
+    const { error: feeError } = await service.rpc('record_payment_gateway_fee', {
+      p_payment_id: paymentId,
+      p_fee_inr: feeInr,
+    })
+    if (feeError) console.error('verify: record_payment_gateway_fee failed:', feeError.message)
   }
 
   const { data: final } = await service.from('payments').select('*').eq('id', paymentId).maybeSingle<PaymentRow>()

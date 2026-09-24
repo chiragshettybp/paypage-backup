@@ -39,6 +39,7 @@ const CATALOGUE_ERROR_MESSAGES: Record<string, string> = {
 const THEME_ERROR_MESSAGES: Record<string, string> = {
   theme_not_found: 'That theme no longer exists.',
   theme_not_published: 'That theme isn’t published yet.',
+  storefront_not_found: 'We couldn’t find your storefront to apply this theme.',
   invalid_theme_config: 'The theme config has issues — click Validate to see them.',
   invalid_name: 'Theme name must be at least 2 characters.',
   invalid_thumbnail: 'Thumbnail must be a valid https URL.',
@@ -81,9 +82,27 @@ const RECONCILIATION_ERROR_MESSAGES: Record<string, string> = {
   finding_not_found: 'That finding no longer exists.',
   finding_already_resolved: 'This finding has already been resolved.',
   auto_restore_failed: 'The automatic fix couldn’t be applied.',
+  adjustment_failed: 'The ledged adjustment behind this fix couldn’t be written.',
+  entity_not_found: 'The order or booking for this finding no longer exists.',
   reconciliation_sweep_failed: 'The sweep couldn’t be completed — please check the server log and try again.',
   reason_required: 'Please enter a resolution note — it becomes part of the audit trail.',
   reason_too_short: 'The resolution note must be at least 10 characters.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
+const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
+  version_conflict: 'Another admin changed these settings while you were editing. Review the latest values and save again.',
+  commission_out_of_range: 'Commission must be between 0 and 100%.',
+  transaction_fee_out_of_range: 'Transaction fee must be between 0 and 50%.',
+  fee_sum_invalid: 'Commission + transaction fee must stay below 100% so creators keep a positive net.',
+  minimum_withdrawal_out_of_range: 'Minimum withdrawal must be 0 or higher.',
+  pin_expiry_out_of_range: 'PIN expiry must be between 1 and 1440 minutes.',
+  audit_retention_out_of_range: 'Audit retention must be at least 1 day, or blank to keep everything.',
+  operational_captured_age_out_of_range: 'Captured-payment age threshold must be at least 1 hour.',
+  operational_approved_age_out_of_range: 'Approved-withdrawal age threshold must be at least 1 day.',
+  profit_margin_out_of_range: 'Profit margin must be between 0 and 100%.',
+  settings_not_found: 'Platform settings are missing — please contact support.',
   pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
   not_authorized: 'You don’t have access to this information.',
 }
@@ -116,6 +135,7 @@ export function adminRpcError(error: ErrorLike): Error {
   if (PAYMENT_ERROR_MESSAGES[haystack]) return map(PAYMENT_ERROR_MESSAGES[haystack])
   if (FINANCE_ERROR_MESSAGES[haystack]) return map(FINANCE_ERROR_MESSAGES[haystack])
   if (RECONCILIATION_ERROR_MESSAGES[haystack]) return map(RECONCILIATION_ERROR_MESSAGES[haystack])
+  if (SETTINGS_ERROR_MESSAGES[haystack]) return map(SETTINGS_ERROR_MESSAGES[haystack])
 
   const FILTER_MESSAGES = [
     'Invalid status filter.',
@@ -124,6 +144,7 @@ export function adminRpcError(error: ErrorLike): Error {
     'Invalid type filter.',
     'Invalid scope filter.',
     'Invalid slot flag filter.',
+    'Invalid kind filter.',
     'Invalid sort.',
   ]
   if (FILTER_MESSAGES.includes(text) || FILTER_MESSAGES.includes(haystack)) {
@@ -157,7 +178,13 @@ export function adminRpcError(error: ErrorLike): Error {
   ) {
     return map(NOT_AUTHORIZED)
   }
-  if (/RATE_LIMIT/.test(haystack) || /rate limit/i.test(haystack)) {
+  if (haystack === 'token_secret_missing') {
+    return map('The Admin PIN security key isn’t configured. Please contact support.')
+  }
+  if (haystack === 'invalid_base64url') {
+    return map('Your PIN session is invalid — enter your PIN to continue.')
+  }
+  if (/RATE_LIMIT/.test(haystack) || /rate[ _-]?limit/i.test(haystack)) {
     return map(RATE_LIMITED)
   }
   if (/PGRST\d{3}/.test(haystack) || /PGRST\d{3}/.test(code ?? '')) {

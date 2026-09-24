@@ -647,22 +647,27 @@ snapshot on new order differ, old order unchanged); (4) dry-run preview matches 
 | Contract block | Scope |
 |---|---|
 | Foundation | Routes `/admin?view=revenue`, `/admin?view=profit`. |
-| Database | New migration `..._admin_reporting.sql`:
-  - `admin_revenue_summary(p_from, p_to, p_bucket text default 'day', p_creator uuid, p_product uuid, p_session uuid)` → bucket rows (gross, commission, txn fee, net-to-creator) + creator shares + product/session top-N (LIMIT 100 server-side) + fee-version breakdown. **Source**: order/booking snapshot columns joined to payments for captured-side only (same definition as `admin_platform_stats` take — single authoritative definition).
-  - `admin_profit(p_from, p_to, p_bucket)` → revenue buckets + net after `profit_margin_rate` (settings) — operator-modeled estimate, labeled DERIVED. |
-| Backend | SQL only; derived-by-construction labels; no new money movements. |
-| Security | Read RPCs `is_admin()`; CSV export (client rows) requires PIN; no buyer PII in any export (email excluded). |
-| UI | Revenue page: period/bucket/creator/product filters, trend chart (daily/weekly/month from buckets), top-N tables, fee-version breakdown, export CSV (current view). Profit page: net-vs-gross chart + assumptions panel (margin rate, fee splits, "estimate" label), optional what-if margin slider (display-only). |
-| Business logic | Buckets server-side only; fee-version slice makes changes explainable; profit is *estimate* — never wired to payout/reconciliation. |
-| Validation | range/bucket enum validation; export requires non-empty filtered view. |
+| Database | New migration `20260928000000_admin_reporting.sql`:
+  - `payments.razorpay_fee_amount` — the ACTUAL Razorpay gateway fee + tax in INR (recorded from payment data; NULL until captured).
+  - `platform_settings.razorpay_fee_rate` — default/fallback gateway fee rate (%), 2.4 default, versioned + validated.
+  - `record_payment_gateway_fee(p_payment_id, p_fee_inr)` — idempotent set-if-null writer (service_role only); webhook + verify-capture + backfill write actuals, replays never overwrite.
+  - `admin_revenue_summary(p_from, p_to, p_bucket text default 'day', p_creator uuid, p_product uuid, p_session uuid)` → totals + bucket rows (gross, commission, txn fee, platform take, net-to-creator) + creator shares + product/session top-N (LIMIT 100 server-side) + fee-version breakdown. **Source**: order/booking snapshot columns joined to payments for captured-side only (same definition as `admin_platform_stats` take — single authoritative definition).
+  - `admin_profit(p_from, p_to, p_bucket)` → collected + gateway-fee buckets where **profit = platform collected (commission + transaction fee) − gateway cost**, using the ACTUAL Razorpay fee when recorded and `razorpay_fee_rate` otherwise. Payments are separate merchant money — never wired to payout/reconciliation. |
+| Backend | Edge functions capture actual fees: `payment.captured` webhook, the `/verify-payment` path, and a `backfill-razorpay-fees` function (header-secret gated, paginated, idempotent). |
+| Security | Read RPCs `is_admin()`; fee writer service_role-only; CSV export (client rows) requires PIN; no buyer PII in any export (email excluded). |
+| UI | Revenue page: period/bucket/creator/product/session filters, trend chart (daily/weekly/month from buckets), top-N tables, fee-version breakdown, export CSV (current view). Profit page: collected-vs-profit chart + assumptions banner (recorded fee rows, fallback rate, actual/estimated split), profit/take stat cards, export CSV (current view). |
+| Business logic | Buckets server-side only; fee-version slice makes changes explainable; profit is *derived estimate* for the unaudited (estimated) portion — actual rows use recorded fees; never wired to payouts. |
+| Validation | range/bucket enum validation (≤365 days, day/week/month); export requires non-empty filtered view. |
 | Loading/empty/error | `StatCardSkeleton` chart skeleton; empty-period state; partial error tolerance per card. |
-| Testing | Integration: seeded 2 fee-versions → buckets + top-N + fee-version slice exact; profit = revenue × (1 − margin) shown labeled; export file columns match (no PII). |
-| Regression | Revenue page uses `admin_platform_stats` consistency assertion (its take == revenue summary take for same range). |
+| Testing | Integration: seeded 2 fee-versions → buckets + top-N + fee-version slice exact; fee capture idempotency (replay keeps first); profit with actual vs estimated rows equals collected − (actual + gross×rate); export file columns match (no PII). |
+| Regression | Revenue page uses `admin_platform_stats` consistency assertion (its take == revenue summary take for same range); revenue platform_take == profit collected (same captured-side definition). |
 | DoD | Revenue + Profit pages live; labels correct; exports PIN'd; contract with Phase 4/13 numbers consistent. |
 
 **Acceptance criteria**: (1) for a fixed seeded range, `admin_platform_stats` platform-take equals
-`admin_revenue_summary` total — proven by test; (2) daily buckets sum exactly to the range total; (3) profit
-estimate updates with margin and is always labeled estimate; (4) CSV export contains no buyer email/name.
+`admin_revenue_summary` total — proven by test; (2) daily buckets sum exactly to the range total; (3) profit is
+derived as collected − gateway fee, using recorded actuals where present and the fallback rate otherwise, and is
+always labeled estimate/derived; (4) fee capture is idempotent (first recorded actual wins); (5) CSV export
+contains no buyer email/name.
 
 ## 18. Phase 15 — Security & audit hardening
 

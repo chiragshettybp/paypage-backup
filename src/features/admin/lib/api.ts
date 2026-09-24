@@ -2,6 +2,8 @@ import { PAGE_SIZE } from '../../../lib/api'
 import { supabase } from '../../../lib/supabase'
 import { adminRpcError } from './errors'
 import type {
+  AdminAuditExportRow,
+  AdminAuditRow,
   AdminBalanceRow,
   AdminBalancesTotalsJson,
   AdminBookingDetail,
@@ -17,8 +19,11 @@ import type {
   AdminPlatformStats,
   AdminProduct,
   AdminProductDetail,
+  AdminProfitJson,
+  AdminRevenueSummaryJson,
   AdminSession,
   AdminSessionDetail,
+  AdminSettingsDraft,
   AdminTransactionRow,
   AdminTransactionsTotalsJson,
   AdminWithdrawal,
@@ -35,6 +40,7 @@ import type {
   ReconciliationResolveResult,
   ReconciliationSweepResult,
   ReviewWithdrawalAction,
+  SettingsWriteResult,
   WithdrawalWriteResult,
 } from './types'
 
@@ -643,4 +649,117 @@ export async function adminResolveReconciliationFinding(input: {
   const result = data as ReconciliationResolveResult
   if (!result?.ok) throw adminRpcError(result?.error)
   return result
+}
+
+/** FIN-class settings write. A version_conflict is NOT thrown — the result is
+ *  returned with the live row attached so the caller can offer an explicit
+ *  refresh instead of silently clobbering (optimistic-lock contract). */
+export async function adminUpdateSettings(input: {
+  draft: AdminSettingsDraft
+  version: number
+  pin_token: string
+}): Promise<SettingsWriteResult> {
+  const { data, error } = await supabase.rpc('update_platform_settings', {
+    p_commission_rate: input.draft.commission_rate,
+    p_transaction_fee_rate: input.draft.transaction_fee_rate,
+    p_minimum_withdrawal_amount: input.draft.minimum_withdrawal_amount,
+    p_admin_pin_expiry_minutes: input.draft.admin_pin_expiry_minutes,
+    p_audit_retention_days: input.draft.audit_retention_days,
+    p_operational_captured_age_hours: input.draft.operational_captured_age_hours,
+    p_operational_approved_age_days: input.draft.operational_approved_age_days,
+    p_profit_margin_rate: input.draft.profit_margin_rate,
+    p_razorpay_fee_rate: input.draft.razorpay_fee_rate,
+    p_version: input.version,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const result = (data ?? { ok: false, error: 'settings_not_found' }) as SettingsWriteResult
+  if (!result?.ok && result?.error !== 'version_conflict') throw adminRpcError(result?.error)
+  return result
+}
+
+// --- Phase 14: Revenue & Profit reporting (admin_revenue_summary / admin_profit) ---
+
+export interface AdminReportingRange {
+  from: string
+  to: string
+}
+
+export interface AdminReportingOptions extends AdminReportingRange {
+  bucket?: 'day' | 'week' | 'month'
+  creator?: string | null
+  product?: string | null
+  session?: string | null
+}
+
+export async function fetchAdminRevenueSummary(
+  input: AdminReportingOptions,
+): Promise<AdminRevenueSummaryJson> {
+  const { data, error } = await supabase.rpc('admin_revenue_summary', {
+    p_from: input.from,
+    p_to: input.to,
+    p_bucket: input.bucket ?? 'day',
+    p_creator: input.creator ?? null,
+    p_product: input.product ?? null,
+    p_session: input.session ?? null,
+  })
+  if (error) throw adminRpcError(error)
+  return data as AdminRevenueSummaryJson
+}
+
+export async function fetchAdminProfit(input: AdminReportingRange & { bucket?: 'day' | 'week' | 'month' }): Promise<AdminProfitJson> {
+  const { data, error } = await supabase.rpc('admin_profit', {
+    p_from: input.from,
+    p_to: input.to,
+    p_bucket: input.bucket ?? 'day',
+  })
+  if (error) throw adminRpcError(error)
+  return data as AdminProfitJson
+}
+
+/* ---------------------------------------------------------------------------
+ * Phase 15 — Global Audit Log (admin_audit viewer + admin_audit_export)
+ * ------------------------------------------------------------------------- */
+
+export async function fetchAdminAudit(input: {
+  action?: string | null
+  actor?: string | null
+  entityType?: string | null
+  from?: string | null
+  to?: string | null
+  search?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminAuditRow>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_audit', {
+    p_action: input.action ?? null,
+    p_actor: input.actor?.trim() || null,
+    p_entity_type: input.entityType ?? null,
+    p_entity_id: null,
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+    p_page: page,
+    p_limit: pageSize,
+    p_search: input.search?.trim() || null,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminAuditRow[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+/** SEC WRITE: PIN-gated, server-bounded CSV-safe audit export. */
+export async function fetchAdminAuditExport(
+  from: string,
+  to: string,
+  pinToken: string,
+): Promise<AdminAuditExportRow[]> {
+  const { data, error } = await supabase.rpc('admin_audit_export', {
+    p_from: from,
+    p_to: to,
+    p_pin_token: pinToken,
+  })
+  if (error) throw adminRpcError(error)
+  return (data ?? []) as AdminAuditExportRow[]
 }

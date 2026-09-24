@@ -241,7 +241,7 @@ Mobile: Overview, Creators, Orders, Withdrawals pinned to bottom nav; everything
 | C-WDR | Adjudicate withdrawals end-to-end | Withdrawals | Withdrawals, Withdrawal detail |
 | C-REC | Automated invariant/coverage reconciliation + fixing toolkit | Reconciliation | Reconciliation |
 | C-REV | Platform revenue summary + trend + export | Revenue | Revenue |
-| C-PRF | Platform profit/net after recorded margins | Profit | Profit |
+| C-PRF | Platform profit/net after actual & estimated gateway fees | Profit | Profit |
 | C-FEE | Configure commission / transaction-fee / minimum-withdrawal | Settings | Settings |
 | C-OPS | Operational alerts & health signals | Overview, Reconciliation | Overview, Reconciliation |
 
@@ -1140,9 +1140,12 @@ Architecture rules
 Architecture rules
 - Platform revenue = commission + transaction fees per order/booking snapshots (authoritative). All period
   aggregations are **derived** (computed on request) and labelled so.
-- Profit = Net platform take after recorded margins defined in Settings (see §18.11,
-  "profit margin / cost-of-business rate"). No live per-cost ledger exists in the financial engine, so Profit
-  is an **operator-modeled estimate** — a derived, labelled figure, never presented as bank-account truth.
+- Profit = platform collected (commission + transaction fees) **minus the Razorpay gateway fee**. The gateway cost
+  is the **actual recorded fee** (`payments.razorpay_fee_amount`, captured from payment data) when present, and the
+  configured default rate (`platform_settings.razorpay_fee_rate`, default 2.4%) otherwise. Estimates are labelled;
+  payments are separate merchant money, so Profit is never wired to payout/reconciliation.
+- Actual fees are written once by `record_payment_gateway_fee` (set-if-null idempotent, service-role only) from
+  the `payment.captured` webhook, the verify-capture path, and the `backfill-razorpay-fees` edge function.
 - Snapshots and `fee_config_version` let Revenue/Profit slice by fee version (history of settings changes),
   which makes the numbers explainable to operators.
 
@@ -1150,19 +1153,20 @@ Architecture rules
 - **Route** `/admin?view=revenue`
 - **Purpose** Platform revenue summary + trend: where money comes from (orders vs bookings), by creator, by fee
   version, over time; CSV export.
-- **Data** totals (gross, commission, fees, net-to-creators) for the period; breakdown by creator (page);
-  daily/weekly buckets for trend chart; top products/sessions by GTV; fee-version breakdown.
+- **Data** totals (gross, commission, fees, platform take, net-to-creators) for the period; breakdown by creator
+  (page); day/week/month buckets for trend chart; top products/sessions by GTV; fee-version breakdown.
 - **Sources** `admin_revenue_summary(p_from, p_to, p_bucket: day|week|month, p_creator, p_product, p_session)`
-  returns rows of buckets + aggregated creator/product views (server-side aggregation, capped 100 rows).
-- **Reuse** `StatCard`, `Amount`, `DataTable`, `Pagination`, `ChartCard`/chart primitives (existing), `PageHeader`.
-- **New code** trend chart component (daily/weekly buckets), creator-share table, `useAdminRevenue(range)`.
-- **Actions** Period/bucket/creator filters; export CSV (current view, PIN).
+  returns rows of buckets + aggregated creator/product/session views (server-side aggregation, capped 100 rows).
+- **Reuse** `StatCard`, `Amount`, `DataTable`, `PageHeader`, shared `Chart` primitive (`src/components/ui/Chart`).
+- **New code** reporting period/filter/primitives (`reporting/`), top-N tables, `useAdminRevenueSummary`.
+- **Actions** Period 7d/30d/90d/12m presets + From/To; bucket; creator/product/session filters; export CSV
+  (current view, PIN).
 - **Permissions** READ: RPC; export: SEC + PIN.
-- **Filters/Search/Sort** range; bucket; creator; product/session; sort created GTV desc.
-- **Pagination** creator/product breakouts capped 100 server-side (label "top N"), export for full.
-- **URL state** `view=revenue&from&to&bucket&page`.
+- **Filters/Search/Sort** range; bucket; creator/product/session; sort GTV desc.
+- **Pagination** creator/product/session breakouts capped 100 server-side (label "top N"), export for full.
+- **URL state** `view=revenue&from&to&bucket&creator&product&session`.
 - **Realtime** invalidate on new orders/bookings (registry) — not a live cash counter.
-- **States** `StatCardSkeleton`/`ListSkeleton`, `EmptyState` for empty period, `ErrorState`.
+- **States** `StatCardSkeleton`, `ChartSkeleton`, `EmptyState` for empty period, `ErrorState`.
 - **Confirmations** export requires PIN.
 - **Security** derived aggregates only; no buyer PII.
 - **Financial impact** read-only; used for operator reporting & board figures.
@@ -1170,23 +1174,25 @@ Architecture rules
 
 #### Page: Profit
 - **Route** `/admin?view=profit`
-- **Purpose** Modeled net-platform figure: revenue minus recorded margins, per period, with assumptions visible.
-- **Data** revenue by bucket; then subtract configured cost-of-business rate (Settings, e.g. 25%) and show Net;
-  breakdown of assumptions (margin %, fee splits) in an assumptions panel; trend.
-- **Sources** `admin_profit(p_from, p_to, p_bucket)` reusing `admin_revenue_summary` + settings margin.
-- **Reuse** stat cards, trend chart, `Amount`, `PageHeader`.
-- **New code** assumptions panel, net-vs-gross chart, `useAdminProfit(range)`.
-- **Actions** Period; margin may be overridden in the panel for what-if (display-only, not persisted without
-  Settings save).
-- **Permissions** READ: RPC.
+- **Purpose** Net platform figure after the actual/estimated Razorpay gateway fee, per period, with the estimate
+  split visible.
+- **Data** collected (commission + transaction fees) by bucket; gateway fee split into actual (recorded) and
+  estimated (gross × fallback rate); profit per bucket (= collected − gateway cost); assumptions banner showing
+  the fallback rate and actual/estimated row counts; trend.
+- **Sources** `admin_profit(p_from, p_to, p_bucket)` — same captured-side source as `admin_revenue_summary`, plus
+  `payments.razorpay_fee_amount` and the settings fallback rate.
+- **Reuse** stat cards, trend chart, `Amount`, `PageHeader`, shared `Chart` primitive.
+- **New code** assumptions banner, collected-vs-profit chart, `useAdminProfit`.
+- **Actions** Period presets + From/To; bucket; export CSV (PIN).
+- **Permissions** READ: RPC; export: SEC + PIN.
 - **Filters/Search/Sort** range; bucket.
 - **Pagination** n/a.
 - **URL state** `view=profit&from&to&bucket`.
 - **Realtime** invalidate on orders/bookings + settings.
 - **States** standard.
-- **Confirmations** none.
-- **Security** derived/modeled — label "estimate".
-- **Financial impact** labeled estimate; never used for payout math (payouts use ledger truth).
+- **Confirmations** export requires PIN.
+- **Security** derived/modeled — label "estimate" for the estimated portion.
+- **Financial impact** labeled derived estimate; never used for payout math (payouts use ledger truth).
 - **Dependencies** Phase 14.
 
 ---

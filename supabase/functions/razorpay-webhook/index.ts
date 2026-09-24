@@ -21,7 +21,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/http.ts'
-import { verifyHmacSha256 } from '../_shared/razorpay.ts'
+import { gatewayFeeInr, verifyHmacSha256 } from '../_shared/razorpay.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -201,6 +201,21 @@ async function handlePaymentCaptured(
     p_razorpay_order_id: razorpayOrderId || null,
   })
   if (error) throw new Error(error.message)
+
+  // Record the ACTUAL Razorpay gateway fee (fee + tax, paise) from the capture
+  // event so profit reports can subtract real numbers. Set-if-null RPC: a
+  // replay here never overwrites a fee recorded by the verify flow.
+  const feeInr = gatewayFeeInr(
+    typeof entity.fee === 'number' ? entity.fee : null,
+    typeof entity.tax === 'number' ? entity.tax : null,
+  )
+  if (feeInr > 0) {
+    const { error: feeError } = await service.rpc('record_payment_gateway_fee', {
+      p_payment_id: payment.id,
+      p_fee_inr: feeInr,
+    })
+    if (feeError) console.error('webhook capture: record_payment_gateway_fee failed:', feeError.message)
+  }
 }
 
 async function handlePaymentFailed(

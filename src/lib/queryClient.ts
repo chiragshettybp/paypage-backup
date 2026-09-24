@@ -141,6 +141,44 @@ export const queryKeys = {
   adminBalancesTotals: ['admin-balances-totals'] as const,
   adminReconciliationFindings: (status: string, kind: string, page: number) =>
     ['admin-reconciliation-findings', status, kind, page] as const,
+  adminRevenueSummary: (
+    from: string,
+    to: string,
+    bucket: string,
+    creator: string | null,
+    product: string | null,
+    session: string | null,
+  ) =>
+    [
+      'admin-revenue-summary',
+      from,
+      to,
+      bucket,
+      creator ?? '',
+      product ?? '',
+      session ?? '',
+    ] as const,
+  adminProfit: (from: string, to: string, bucket: string) =>
+    ['admin-profit', from, to, bucket] as const,
+  adminAudit: (
+    search: string,
+    action: string,
+    actor: string,
+    entityType: string,
+    from: string | null,
+    to: string | null,
+    page: number,
+  ) =>
+    [
+      'admin-audit',
+      search,
+      action,
+      actor,
+      entityType,
+      from ?? '',
+      to ?? '',
+      page,
+    ] as const,
   publishedThemes: ['published-themes'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,

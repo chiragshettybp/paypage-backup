@@ -63,6 +63,24 @@ export const adminQueryKeys = {
   balancesTotals: queryKeys.adminBalancesTotals,
   reconciliationFindings: (status: string, kind: string, page: number) =>
     queryKeys.adminReconciliationFindings(status, kind, page),
+  revenueSummary: (
+    from: string,
+    to: string,
+    bucket: string,
+    creator: string | null,
+    product: string | null,
+    session: string | null,
+  ) => queryKeys.adminRevenueSummary(from, to, bucket, creator, product, session),
+  profit: (from: string, to: string, bucket: string) => queryKeys.adminProfit(from, to, bucket),
+  audit: (
+    search: string,
+    action: string,
+    actor: string,
+    entityType: string,
+    from: string | null,
+    to: string | null,
+    page: number,
+  ) => queryKeys.adminAudit(search, action, actor, entityType, from, to, page),
 } as const
 
 const invalidationExact: readonly (readonly string[])[] = [
@@ -86,6 +104,9 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-transactions-totals'],
   ['admin-balances'],
   ['admin-reconciliation-findings'],
+  ['admin-revenue-summary'],
+  ['admin-profit'],
+  ['admin-audit'],
 ]
 
 export function invalidateAdmin(client: QueryClient): void {
@@ -145,6 +166,8 @@ export function invalidatePayments(
     })
   }
   client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['admin-revenue-summary'] })
+  client.invalidateQueries({ queryKey: ['admin-profit'] })
   client.invalidateQueries({ queryKey: ['orders'] })
   client.invalidateQueries({ queryKey: ['bookings'] })
   client.invalidateQueries({ queryKey: ['balance'] })
@@ -202,6 +225,14 @@ export function invalidateReconciliation(client: QueryClient): void {
   client.invalidateQueries({ queryKey: ['admin-withdrawals'] })
   client.invalidateQueries({ queryKey: adminQueryKeys.withdrawalStats })
   client.invalidateQueries({ queryKey: ['admin-overview'] })
+}
+
+/** After the platform settings row changes (fee rates, minimum withdrawal,
+ *  pin expiry, retention, operational thresholds): refresh the settings query
+ *  key the pricing surfaces and the admin Settings page both read. */
+export function invalidateSettings(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['settings'] })
+  client.invalidateQueries({ queryKey: ['admin-profit'] })
 }
 
 /** After a creator applies a theme: the storefront they saved plus any public cache of it. */

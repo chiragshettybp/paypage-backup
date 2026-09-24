@@ -488,28 +488,37 @@ the storefront; nothing beyond catalogue moderation is required.
 
 ## 10. Profit & paypage revenue
 
-### 10.1 Platform revenue summary — `Financial` · ⛔ MISSING
+### 10.1 Platform revenue summary — `Financial` · ✅ BUILT
 - **Purpose:** Total PayPage revenue = Σ commission + Σ transaction fee on
-  `paid` orders and `confirmed`/`completed` bookings (snapshotted columns —
-  reliable by construction), excluding refunded rows.
-- **Entities:** `orders` (`status='paid'`, `commission_amount`,
-  `transaction_fee_amount`), `bookings` (same), minus `refunded`/cancelled.
-- **Financial impact:** Derived. **Security:** High.
-- **Build:** New admin RPC `admin_revenue_summary` + dashboard card.
+  captured payments with snapshotted fees.
+- **Entities:** `orders` / `bookings` via `payments` captured-side join
+  (`admin_revenue_summary`, same authoritative definition as
+  `admin_platform_stats` platform take).
+- **Financial impact:** Derived. **Security:** High (authz + PIN'd export).
+- **Built:** RPC `admin_revenue_summary(p_from, p_to, p_bucket,
+  p_creator, p_product, p_session)` + `/admin?view=revenue` page (trend chart,
+  top-N creator/product/session, fee-version breakdown, code CSV export).
 
-### 10.2 Profit / net after costs — `Financial` · ⛔ MISSING
-- **Purpose:** Net profit attributable to PayPage.
-- **Reality:** There is **no cost side** in the DB — no record of Razorpay
-  gateway fees or manual payout transfer costs. Gross commission ≠ profit.
-- **Build:** Two options — (a) accept **gross commission/fee revenue** as the
-  headline number, or (b) add a minimal `payout_costs`/`gateway_fees` capture on
-  withdrawals (per-request fee field recorded at `complete_withdrawal`) enabling a
-  true net line. Recommend (a) first, (b) later.
+### 10.2 Profit / net after costs — `Financial` · ✅ BUILT
+- **Purpose:** Net profit attributable to PayPage = platform collected
+  (commission + transaction fee) **− Razorpay gateway fee**.
+- **Reality (cost side):** actual gateway fees are now captured from Razorpay
+  payment data via `record_payment_gateway_fee` (set-if-null, service-role only)
+  from the capture webhook, the verify-capture path, and the
+  `backfill-razorpay-fees` edge function. Where no actual is recorded yet, the
+  report estimates the cost at `platform_settings.razorpay_fee_rate` (default
+  2.4% of gross) and labels the estimate.
+- **Built:** RPC `admin_profit(p_from, p_to, p_bucket)` +
+  `/admin?view=profit` page (collected-vs-profit chart, assumptions banner,
+  actual/estimated split, PIN'd export). Profit is DERIVED/estimate-labeled and
+  never wired to payouts (payments are separate merchant money).
 
-### 10.3 Revenue trend / export — `Ops` · ⛔ MISSING
+### 10.3 Revenue trend / export — `Ops` · ✅ BUILT
 - **Purpose:** Period bucketing (day/week/month) and CSV export for finance
   review.
-- **Build:** Derived from snapshots; Optional but cheap once 10.1 exists.
+- **Built:** Server-side buckets in both report RPCs (≤365-day window),
+  period presets (7d/30d/90d/12m) + From/To, and PIN-gated CSV export of the
+  current view (no buyer PII).
 
 ---
 
@@ -563,7 +572,7 @@ the storefront; nothing beyond catalogue moderation is required.
 | Payment health (captured vs failed vs in-flight) | Ops | ⛔ | `payments` |
 | Transaction volumes | Ops | ⛔ | orders/bookings |
 | Withdrawal queue (already live, see 8.1) | Financial | ✅ | `admin_withdrawals` |
-| Revenue / profit (see 10.x) | Financial | ⛔ | snapshotted fee columns |
+| Revenue / profit (see 10.x) | Financial | ✅ | snapshotted fee columns + actual Razorpay fees |
 | Financial-health (invariant sweep, see 11.1) | Financial | ⛔ | ledger |
 | Per-creator detail dashboards | Core | 🟡 | `creator_balance_summary` + `creator_transactions` |
 
@@ -706,7 +715,8 @@ payments/payouts, reconciliation failures) to concrete safeguards:
 
 **Deliberately NOT in scope:** payout automation (8.7), multi-currency (9.6),
 CMS/enterprise content management, effective-dated fee scheduling (9.5 —
-Optional), true net-profit unless payout-cost capture is added (10.2).
+Optional), a live per-cost ledger beyond the Razorpay gateway-fee capture (10.2 —
+profit uses recorded actuals with a rate-based estimate for the rest).
 
 ---
 
@@ -787,8 +797,8 @@ Legend: DL = data layer, EF = edge function, RPC = DB function, UI = page/compon
 | Ledger | Append-only view/audit | `ledger_entries_admin_all` + CHECKs | RPC-only writes | **missing** | High | Direct (writes gated) | 🟡 |
 | Withdrawals | Review queue (live) | `admin_withdrawals` + `withdrawals_admin_all` | `review_withdrawal`, `complete_withdrawal` | **LIVE page** | High | Direct | ✅ |
 | Payouts | Manual completion tracking | `reference_id` (UTR), bank snapshot | manual lifecycle; `payout.*` acked | live inside queue | High | Direct | ✅ |
-| Revenue | Platform revenue summary | snapshotted fee columns (paid orders / confirmed bookings) | **no `admin_revenue_summary`** | **missing** | High | Derived | ⛔ |
-| Profit | Net after costs | **no cost side in DB** | — | **missing** | High | Derived | ⛔ |
+| Revenue | Platform revenue summary | `admin_revenue_summary` (captured-side snapshots, same def as platform stats) | SECURITY DEFINER + authz | **live page** | High | Derived | ✅ |
+| Profit | Net after actual/estimated gateway fees | `payments.razorpay_fee_amount` + `admin_profit` + settings fallback rate | `record_payment_gateway_fee` (webhook/verify/backfill) | **live page** | High | Derived (estimate-labeled) | ✅ |
 | Reconciliation | Invariant sweep / dedupe / trace | CHECKs + unique indexes + `invariant_ok` | **no platform RPC** | **missing** | High | Derived | ⛔ |
 | Platform settings | Fee/min-withdrawal/currency edits | `platform_settings_admin_write`; `version`/`updated_by` | `updatePlatformSettings` (typed commission/fee only) | **missing** | High | Direct | 🟡 |
 | Security | Re-auth gate, audit log, alert feed | **no `admin_audit_log`**, **no PIN RPC** | — | **missing** | High | Direct (guards money) | ⛔ |
@@ -816,7 +826,7 @@ admin can read it.
 | Transactions / ledger / balances / earnings | ✅ RPCs authorize admin | ⛔ UI missing | 🟡 Partial |
 | Commission / fees / minimum withdrawal / currency | ✅ settings row + snapshot model | ⛔ settings UI missing | 🟡 Partial |
 | Withdrawals / payouts | ✅ | ✅ full queue (live) | ✅ Covered |
-| Revenue / profit | ⛔ no RPC | ⛔ | ⛔ Missing |
+| Revenue / profit | ✅ report RPCs + fee capture | ✅ PIN'd exports | ✅ Covered |
 | Reconciliation | ⛔ platform sweep missing | ⛔ | ⛔ Missing |
 | Platform settings | ✅ read (anon=true) | ⛔ write via SQL only | 🟡 Partial |
 | Security & audit | ⛔ no audit log, no PIN | ⛔ | ⛔ Missing |

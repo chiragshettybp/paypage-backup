@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { supabase } from '../../../lib/supabase'
-import { invalidateAdmin } from '../lib/invalidation'
+import { invalidateAdmin, invalidateSettings } from '../lib/invalidation'
 import { emitRealtimeNotice } from '../../finance/realtime'
 
 /**
@@ -28,6 +28,12 @@ export function useAdminRealtime(): void {
         emitRealtimeNotice(message)
       })
     }
+
+    // Settings changes refresh the shared settings query key (pricing surfaces
+    // + the Settings page) — no toast, it's a quiet config write.
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => {
+      invalidateSettings(client)
+    })
 
     listen('withdrawals', 'A withdrawal request just updated.')
     listen('ledger_entries', 'Ledger activity just updated.')

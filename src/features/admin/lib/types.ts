@@ -847,3 +847,189 @@ export interface ReconciliationResolveResult {
   action_result: Record<string, unknown> | null
   error?: ReconciliationResolveErrorCode
 }
+
+/** The editable platform settings snapshot the Settings page submits (Phase 13). */
+export interface AdminSettingsDraft {
+  commission_rate: number
+  transaction_fee_rate: number
+  minimum_withdrawal_amount: number
+  admin_pin_expiry_minutes: number
+  audit_retention_days: number | null
+  operational_captured_age_hours: number
+  operational_approved_age_days: number
+  profit_margin_rate: number
+  razorpay_fee_rate: number
+}
+
+// ---------------------------------------------------------------------------
+// Phase 14 — Reporting wire types (server-shaped, snake_case).
+// ---------------------------------------------------------------------------
+
+export type RevenueBucket = 'day' | 'week' | 'month'
+
+export interface AdminRevenueRange {
+  from: string
+  to: string
+}
+
+export interface AdminRevenueTotals {
+  gross: number
+  commission: number
+  transaction_fee: number
+  platform_take: number
+  creator_net: number
+  count: number
+}
+
+export interface AdminRevenueBucketRow extends AdminRevenueTotals {
+  bucket_start: string
+}
+
+export interface AdminRevenueTopRow {
+  gross: number
+  platform_take: number
+  count: number
+}
+
+export interface AdminRevenueCreatorRow extends AdminRevenueTopRow {
+  creator_username: string
+  creator_name: string | null
+}
+
+export interface AdminRevenueProductRow extends AdminRevenueTopRow {
+  product_title: string
+}
+
+export interface AdminRevenueSessionRow extends AdminRevenueTopRow {
+  session_title: string
+}
+
+export interface AdminRevenueFeeVersionRow {
+  config_version: number | null
+  gross: number
+  commission: number
+  transaction_fee: number
+  platform_take: number
+  count: number
+}
+
+/** admin_revenue_summary contract. */
+export interface AdminRevenueSummaryJson {
+  generated_at: string
+  range: AdminRevenueRange
+  bucket: RevenueBucket
+  totals: AdminRevenueTotals
+  buckets: AdminRevenueBucketRow[]
+  by_creator: AdminRevenueCreatorRow[]
+  by_product: AdminRevenueProductRow[]
+  by_session: AdminRevenueSessionRow[]
+  fee_versions: AdminRevenueFeeVersionRow[]
+}
+
+export interface AdminProfitEstimates {
+  razorpay_fee_rate: number
+  actual_rows: number
+  estimated_rows: number
+}
+
+export interface AdminProfitTotals {
+  gross: number
+  commission: number
+  transaction_fee: number
+  collected: number
+  gateway_fee_actual: number
+  gateway_fee_estimated: number
+  gateway_fee_total: number
+  profit: number
+  count: number
+}
+
+export interface AdminProfitBucketRow extends AdminProfitTotals {
+  bucket_start: string
+  actual_rows: number
+  estimated_rows: number
+}
+
+/** admin_profit contract. */
+export interface AdminProfitJson {
+  generated_at: string
+  range: AdminRevenueRange
+  bucket: RevenueBucket
+  estimates: AdminProfitEstimates
+  totals: AdminProfitTotals
+  buckets: AdminProfitBucketRow[]
+}
+
+/** FIN write result (update_platform_settings). `settings` rides along on a
+ *  version_conflict so the page can offer an explicit refresh from the live row. */
+export type SettingsWriteErrorCode =
+  | 'pin_required'
+  | 'not_authorized'
+  | 'version_conflict'
+  | 'commission_out_of_range'
+  | 'transaction_fee_out_of_range'
+  | 'fee_sum_invalid'
+  | 'minimum_withdrawal_out_of_range'
+  | 'pin_expiry_out_of_range'
+  | 'audit_retention_out_of_range'
+  | 'operational_captured_age_out_of_range'
+  | 'operational_approved_age_out_of_range'
+  | 'profit_margin_out_of_range'
+  | 'razorpay_fee_out_of_range'
+  | 'settings_not_found'
+
+export interface SettingsWriteResult {
+  ok: boolean
+  error?: SettingsWriteErrorCode
+  settings?: import('../../../lib/types').PlatformSettings
+}
+
+/* ============================================================================
+ * Phase 15 — Global Audit Log (admin_audit viewer + admin_audit_export)
+ * ========================================================================== */
+
+/** Client filter surface: action groups drawn from live `admin.*` action emit
+ *  sites (creators/themes/catalogue/commerce/payments/withdrawals/finance/
+ *  settings/reconciliation/auth). Empty-string is a current-phase no-op. */
+export type AuditActionGroup = 'money' | 'governance' | 'catalogue' | 'themes' | 'security'
+
+export type AuditEntityType =
+  | 'profile'
+  | 'creator'
+  | 'product'
+  | 'session'
+  | 'theme'
+  | 'booking'
+  | 'payment'
+  | 'withdrawal'
+  | 'platform_settings'
+  | 'reconciliation_finding'
+  | 'all'
+
+/** One row from the global admin_audit(...) viewer (Phase 15). `details` is
+ *  raw jsonb — normalize via the audit module's helpers before rendering. */
+export interface AdminAuditRow {
+  id: string
+  action: string
+  entity_type: string
+  entity_id: string | null
+  actor_id: string | null
+  actor_username: string
+  actor_name: string
+  details: unknown
+  created_at: string
+  total_count: number
+}
+
+/** One CSV row from admin_audit_export(...) (SEC WRITE, PIN-gated). `details`
+ *  arrives flattened to a CSV-safe string server-side. */
+export interface AdminAuditExportRow {
+  created_at: string
+  actor_id: string | null
+  actor_username: string
+  actor_name: string
+  action: string
+  entity_type: string
+  entity_id: string | null
+  details: string
+}

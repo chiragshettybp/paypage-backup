@@ -747,12 +747,6 @@ export async function fetchPlatformSettings(): Promise<PlatformSettings> {
   return data
 }
 
-export async function updatePlatformSettings(patch: Pick<PlatformSettings, 'commission_rate' | 'transaction_fee_rate'>): Promise<PlatformSettings> {
-  const { data, error } = await supabase.from('platform_settings').update(patch).eq('id', 1).select('*').single()
-  if (error) throw error
-  return data
-}
-
 // ---------------------------------------------------------------------------
 // Storage
 // ---------------------------------------------------------------------------

@@ -56,6 +56,20 @@ export interface RazorpayPayment {
   captured: boolean
   email?: string | null
   contact?: string | null
+  // Gateway fee + service tax in paise, present on captured payments.
+  fee?: number | null
+  tax?: number | null
+}
+
+export interface RazorpayFee {
+  fee?: number | null
+  tax?: number | null
+}
+
+export function gatewayFeeInr(fee: number | null | undefined, tax: number | null | undefined): number {
+  const feePaise = Number.isFinite(fee) ? (fee as number) : 0
+  const taxPaise = Number.isFinite(tax) ? (tax as number) : 0
+  return (feePaise + taxPaise) / 100
 }
 
 export async function razorpayRequest<T>(
