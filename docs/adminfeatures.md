@@ -72,9 +72,12 @@ Verified end-to-end (this audit):
   (paginated RPC, `PAGE_SIZE = 20`), `review_withdrawal`, `complete_withdrawal`,
   all `SECURITY DEFINER` and guarded by `public.is_admin()` internally, granted to
   `authenticated` (the role checks happen inside the function).
-- **Realtime**: publication on `orders`, `bookings`, `payments`, `ledger_entries`,
-  `withdrawals` (migration 0001); `useAdminRealtime` subscribes to channel
-  `admin-finance` on exactly these five tables and invalidates admin queries.
+- **Realtime**: publication covers **all 11 watched admin tables** — `orders`, `bookings`, `payments`,
+  `ledger_entries`, `withdrawals` (migration 0001) + `products`, `sessions`, `session_slots`,
+  `reconciliation_findings`, `reconciliation_sweeps`, `platform_settings` (migration
+  `20260930000000_admin_performance.sql`); `useAdminRealtime` subscribes to channel `admin-finance`
+  (registry-driven over 11 tables) and invalidates the exact affected admin query keys via a 750 ms dedupe
+  batcher.
 - **Known limitation (verified)**: `useAdminWithdrawalStats` computes
   pending/approved counts by fetching up to **500 rows per status** — beyond 500
   the stats and totals are approximate/truncated. Fix by adding a COUNT RPC.

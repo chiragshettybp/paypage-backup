@@ -247,3 +247,129 @@ export function invalidateThemeApply(
     client.invalidateQueries({ queryKey: ['storefront-header', username] })
   }
 }
+
+// ============================================================================
+// Phase 16: realtime table registry (acceptance: registry == publication).
+// Every table the admin listener subscribes to is listed here with its exact
+// invalidation and optional toast. This single source of truth drives the
+// channel wiring, the dev smoke tool readout and the unit tests, and is
+// mirrored by the DB publication member set asserted in
+// supabase/tests/admin_performance_regression.sql.
+//
+// Rule: order the invalidation so a full-table event refreshes exactly the
+// surfaces that derive from that table's rows — no blanket invalidateAdmin —
+// so a change on one watched table never triggers redundant refetches on
+// unrelated surfaces (acceptance: no redundant refetches per burst).
+// ============================================================================
+
+/** Trailing dedupe window: a burst of events on a table coalesces into one
+ *  flush, so each distinct watched table refetches at most once per burst. */
+export const REALTIME_INVALIDATE_DEDUPE_MS = 750
+
+export const ADMIN_REALTIME_WATCHED_TABLES = [
+  'withdrawals',
+  'ledger_entries',
+  'payments',
+  'orders',
+  'bookings',
+  'products',
+  'sessions',
+  'session_slots',
+  'reconciliation_findings',
+  'reconciliation_sweeps',
+  'platform_settings',
+] as const
+
+export type AdminRealtimeTable = (typeof ADMIN_REALTIME_WATCHED_TABLES)[number]
+
+export interface RealtimeRegistration {
+  invalidate: (client: QueryClient) => void
+  notice: string | null
+}
+
+/** A withdrawal write touches every queue/detail/stats surface plus the
+ *  creator-side money surfaces we cannot narrow without a creator id on a
+ *  full-table event. */
+export function invalidateWithdrawalsRealtime(client: QueryClient): void {
+  invalidateWithdrawals(client)
+  client.invalidateQueries({ queryKey: ['admin-withdrawal'] })
+  client.invalidateQueries({ queryKey: ['withdrawals'] })
+  client.invalidateQueries({ queryKey: ['balance'] })
+  client.invalidateQueries({ queryKey: ['transactions'] })
+  client.invalidateQueries({ queryKey: ['earnings'] })
+}
+
+/** A ledger write is the financial source of truth: refresh the ledger feed,
+ *  totals, balance sheet + rollup, creator detail balances and every
+ *  creator-side money surface. */
+export function invalidateLedgerRealtime(client: QueryClient): void {
+  invalidateFinance(client)
+  client.invalidateQueries({ queryKey: ['balance'] })
+  client.invalidateQueries({ queryKey: ['transactions'] })
+  client.invalidateQueries({ queryKey: ['earnings'] })
+}
+
+/** A payment write refreshes the payments surfaces, the linked order/booking
+ *  lists + details, creator feeds and the overview/revenue/profit aggregates. */
+export function invalidatePaymentRealtime(client: QueryClient): void {
+  invalidatePayments(client)
+  client.invalidateQueries({ queryKey: ['admin-payment'] })
+}
+
+/** An order write refreshes the order lists/cohorts/detail, overview stats,
+ *  creator list/detail aggregates (GTV, order counts) and the revenue/profit
+ *  aggregates that derive from orders. */
+export function invalidateOrderRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-orders'] })
+  client.invalidateQueries({ queryKey: ['admin-order'] })
+  client.invalidateQueries({ queryKey: ['admin-order-cohorts'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['admin-creators'] })
+  client.invalidateQueries({ queryKey: ['admin-creator'] })
+  client.invalidateQueries({ queryKey: ['admin-revenue-summary'] })
+  client.invalidateQueries({ queryKey: ['admin-profit'] })
+  client.invalidateQueries({ queryKey: ['orders'] })
+}
+
+/** A booking write refreshes the booking lists/detail, overview stats, creator
+ *  list/detail aggregates and the revenue/profit aggregates. */
+export function invalidateBookingRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-bookings'] })
+  client.invalidateQueries({ queryKey: ['admin-booking'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['admin-creators'] })
+  client.invalidateQueries({ queryKey: ['admin-creator'] })
+  client.invalidateQueries({ queryKey: ['admin-revenue-summary'] })
+  client.invalidateQueries({ queryKey: ['admin-profit'] })
+  client.invalidateQueries({ queryKey: ['bookings'] })
+}
+
+/** A catalogue write (product/session/slot) refreshes the catalogue lists +
+ *  details, the overview stats and every public storefront surface. */
+export function invalidateCatalogueRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-products'] })
+  client.invalidateQueries({ queryKey: ['admin-product'] })
+  client.invalidateQueries({ queryKey: ['admin-sessions'] })
+  client.invalidateQueries({ queryKey: ['admin-session'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+  client.invalidateQueries({ queryKey: ['products'] })
+  client.invalidateQueries({ queryKey: ['sessions'] })
+  client.invalidateQueries({ queryKey: ['storefront'] })
+  client.invalidateQueries({ queryKey: ['storefront-header'] })
+}
+
+/** Watched table -> exact invalidation + optional notice. Keys must equal the
+ *  supabase_realtime publication member set (SQL regression asserts equality). */
+export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistration> = {
+  withdrawals: { invalidate: invalidateWithdrawalsRealtime, notice: 'A withdrawal request just updated.' },
+  ledger_entries: { invalidate: invalidateLedgerRealtime, notice: 'Ledger activity just updated.' },
+  payments: { invalidate: invalidatePaymentRealtime, notice: 'A payment just updated.' },
+  orders: { invalidate: invalidateOrderRealtime, notice: 'An order just updated.' },
+  bookings: { invalidate: invalidateBookingRealtime, notice: 'A booking just updated.' },
+  products: { invalidate: invalidateCatalogueRealtime, notice: 'A product just updated.' },
+  sessions: { invalidate: invalidateCatalogueRealtime, notice: 'A session just updated.' },
+  session_slots: { invalidate: invalidateCatalogueRealtime, notice: 'A session slot just updated.' },
+  reconciliation_findings: { invalidate: invalidateReconciliation, notice: 'A reconciliation finding just updated.' },
+  reconciliation_sweeps: { invalidate: invalidateReconciliation, notice: 'A reconciliation sweep just ran.' },
+  platform_settings: { invalidate: invalidateSettings, notice: null },
+}

@@ -69,10 +69,10 @@ mirroring the creator dashboards. Every screen answers an operator question:
 | `src/app/AppRoutes.tsx` | `/admin` (query-param `view` switch) + **live** `/admin/creators/:id` (P5), `/admin/products/:id` + `/admin/sessions/:id` (P6), all wrapped in `AdminForbiddenGate`; placeholder details `/admin/orders/:id` (P8), `/admin/bookings/:id` (P8), `/admin/withdrawals/:id` (P11). `RequireAdmin` wraps the group. |
 | `src/app/guards.tsx` | `GuestOnly`, `RequireAuth`, `RequireCreator`, `RequireCompleteProfile`, `RequireAdmin` (→ `/403`). |
 | `src/components/layout/AdminLayout.tsx` | `AppShell` chrome + `useAdminRealtime` mount. |
-| `src/features/admin/pages/AdminPage.tsx` | `view` switch over all 16 §6.1 views; `overview` (P4), `creators` (P5), `products` + `sessions` (P6), `withdrawals` + `settings` are live; every other view renders `Placeholder` via `ADMIN_PLACEHOLDERS` (per-view phase/description), unknown `view` → overview. |
+| `src/features/admin/pages/AdminPage.tsx` | `view` switch over all 16 §6.1 views; `overview` (P4), `creators` (P5), `products` + `sessions` (P6), `withdrawals` + `settings` are live; dev-only `benchmark` + `smoke` views (P16 harnesses, gated by `import.meta.env.DEV`); every other view renders `Placeholder` via `ADMIN_PLACEHOLDERS` (per-view phase/description), unknown `view` → overview. |
 | `src/lib/nav.ts` | Final admin groups (Platform/Commerce/Finance/Configuration/Security), `adminMobileNav` (pinned Overview/Creators/Orders/Withdrawals), `adminMoreNav` (12 remaining items), `isNavItemActive` (unchanged). |
 | `src/features/admin/withdrawals/...` | `WithdrawalsManagement.tsx`, `useAdminWithdrawals.ts` (paged `admin_withdrawals` RPC, `PAGE_SIZE` 20, stats via `admin_withdrawal_stats()` passthrough). |
-| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; listens to `withdrawals, ledger_entries, payments, orders, bookings, products, sessions, session_slots` (all events) → invalidates `['admin-withdrawals','admin-withdrawal-stats','admin-overview','admin-products','admin-sessions']` + `emitRealtimeNotice`. |
+| `src/features/admin/hooks/useAdminRealtime.ts` | Channel `admin-finance`; **registry-driven** (P16) over `ADMIN_REALTIME_WATCHED_TABLES` (11 tables: withdrawals, ledger_entries, payments, orders, bookings, products, sessions, session_slots, reconciliation_findings, reconciliation_sweeps, platform_settings) — each event runs that table's **exact** invalidator in `invalidation.ts` via a 750 ms dedupe batcher (`realtimeInvalidate.ts`) + `emitRealtimeNotice` (platform_settings stays quiet). |
 | `src/lib/queryClient.ts` | `queryClient` (stale 30s, gc 5m, no refetch-on-focus, retry 401/403/404/PGRST116 = 0) + `queryKeys` (`adminWithdrawals(status,page)`, `adminWithdrawalStats`, `adminOverview(from,to)`, `adminCreators(search,status,role,page)`, `adminCreator(id)`, `adminCreatorAudit(userId,page)`, `adminProducts(search,status,priceMin,priceMax,page)`, `adminProduct(id)`, `adminSessions(search,status,page)`, `adminSession(id)`, …). |
 | `src/components/admin/*` (Phase 2) | Shared pool: `DataTable` + `sort.ts` (`sortRows`/`toggleSortDirection`), `FilterBar`, `SearchInput` (debounced 300 ms), `PageMetaBar`, `TabPanel`, `AuditStampChip`. |
 | `src/features/admin/hooks/useAdminPagedQuery.ts` (Phase 2) | List factory returning `{rows,totalCount,isLoading,error,isFetching,refetch}`; no override of the queryClient defaults; `keepPreviousData`. |
@@ -154,8 +154,11 @@ mirroring the creator dashboards. Every screen answers an operator question:
   `review_withdrawal`/`complete_withdrawal` enforce admin via `is_admin()`.
 - `slot_unavailable` booking failure leaves `payment.status = captured` + failed booking + **no ledger credit**,
   only a jsonb flag on the payment — surfaced only by reconciliation scanning (risks R6/R7).
-- Realtime publication exists over `orders, bookings, payments, ledger_entries, withdrawals` (migration 00001);
-  `expire_stale_checkout` runs via pg_cron (migration 00015).
+- Realtime publication covers **all 11 watched admin tables** — the Phase 0 five `orders, bookings, payments,
+  ledger_entries, withdrawals` (migration 00001) plus Phase 16 additions `products, sessions, session_slots,
+  reconciliation_findings, reconciliation_sweeps, platform_settings` (migration
+  `20260930000000_admin_performance.sql`, idempotent conditional `alter publication`, full `*` payload, no replica
+  identity change); `expire_stale_checkout` runs via pg_cron (migration 00015).
 - Edge functions: `create-checkout-intent`, `verify-payment`, `razorpay-webhook` (**payout.* events are ACKed with
   no effect** — legacy), `create-withdrawal` (payout-details validation + bank snapshot), `get-delivery`
   (signed URLs), `save-storefront` (single enforced config write path); shared `_shared/http.ts`, `_shared/razorpay.ts`.
@@ -454,9 +457,12 @@ created_at timestamptz not null default now()
 
 ## 15. Realtime architecture (per surface)
 
-- **Channel already exists** (`admin-finance`, events on `withdrawals, ledger_entries, payments, orders,
-  bookings`) → invalidates withdrawal + stats keys. Extend the same channel with additional topic keys by
-  expanding the invalidation registry (§10.4) rather than opening new channels.
+- **Channel already exists** (`admin-finance`) and is **registry-driven** (Phase 16): one subscription loop over
+  `ADMIN_REALTIME_WATCHED_TABLES` (11 tables) — `withdrawals, ledger_entries, payments, orders, bookings,
+  products, sessions, session_slots, reconciliation_findings, reconciliation_sweeps, platform_settings`. Each
+  event runs that table's exact invalidator from `invalidation.ts` (§10.4) through a trailing **750 ms dedupe
+  batcher** (`realtimeInvalidate.ts`, `REALTIME_INVALIDATE_DEDUPE_MS`) → a single refetch per burst; no new
+  channels. `platform_settings` events invalidate quietly (no toast).
 - Per-surface policy:
   - **Withdrawals queue**: persistent realtime (as today) — the queue is the flagship live surface.
   - **Payments / Orders / Bookings lists**: realtime invalidate lists (cheap, useful); **Payment detail** uses
@@ -465,8 +471,8 @@ created_at timestamptz not null default now()
     "updated" timestamp.
   - **Balances / Ledger / Reconciliation reports / Revenue / Profit / Audit / Themes / Settings**: render-on-
     request with explicit Refresh; realtime invalidates settings/balances too but no push rendering.
-- All notifications flow through `emitRealtimeNotice`/`RealtimeNotice` (dedupe window 1.5 s) — never raw toasts
-  per row.
+- All notifications flow through `emitRealtimeNotice`/`RealtimeNotice` (registry supplies per-table notice copy; a
+  750 ms event batcher dedupes bursts on top of the existing 1.5 s notice dedupe) — never raw toasts per row.
 
 ## 16. Performance architecture
 
@@ -477,6 +483,14 @@ created_at timestamptz not null default now()
   `bookings(created_at desc, status)`, `payments(created_at desc, status)`, `withdrawals(created_at desc, status)`,
   `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)` (all added Phase 0);
   `creator_storefront(is_published)` already exists; `storefront_themes(created_at desc)` is added with the table itself in Phase 7.
+- **Phase 16 index final pass** (migration `20260930000000_admin_performance.sql`): 8 covering indexes for the
+  canonical list paths — `orders(product_id,status)`, `bookings(session_id,status)`,
+  `ledger_entries(reference_type,reference_id)`, `payments(reference_type,reference_id,created_at desc)`,
+  `payments(status,created_at desc)`, `withdrawals(status,updated_at desc)`, `profiles(role,created_at desc)`,
+  `payment_events(created_at desc)`.
+- **Perf envelope enforcement**: every admin list RPC measured page-0 at seed scale (≥ 100 creators / 10k orders /
+  5k payments) against a < 2000 ms budget — self-seeding SQL regression `supabase/tests/admin_performance_regression.sql`
+  (in-transaction, ROLLBACK) plus the dev-only `?view=benchmark` harness (`BenchmarkPage`) in the UI.
 - Search: LIKE/ILIKE on bounded columns (`id`, `username`, `email`, `title`, `buyer_email`, Manual `reference_id`)
   via the RPC `p_search`; no full-text engine required at Admin scale; cite R10-safe fallback: after product
   deletion the title JOIN returns null → display `(deleted product)`.

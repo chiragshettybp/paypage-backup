@@ -17,6 +17,8 @@ import { ReconciliationPage } from '../reconciliation/pages/ReconciliationPage'
 import { RevenuePage } from '../revenue/pages/RevenuePage'
 import { ProfitPage } from '../profit/pages/ProfitPage'
 import { AuditLogPage } from '../audit/pages/AuditLogPage'
+import { BenchmarkPage } from '../benchmark/pages/BenchmarkPage'
+import { RealtimeSmokePage } from '../smoke/pages/RealtimeSmokePage'
 
 interface StubCopy {
   phase: number
@@ -131,14 +133,34 @@ export function AdminPage() {
           <AuditLogPage />
         </AdminForbiddenGate>
       )
-    default: {
-      const copy = ADMIN_PLACEHOLDERS[view] ?? FALLBACK_PLACEHOLDER
-      return (
-        <AdminForbiddenGate>
-          <Placeholder phase={copy.phase} title={viewTitle(view)} description={copy.description} />
-        </AdminForbiddenGate>
-      )
-    }
+    default:
+      // Dev-only Phase 16 harnesses: unreachable unless the build is a dev
+      // build (import.meta.env.DEV is compiled away in production).
+      if (import.meta.env.DEV) {
+        if (view === 'benchmark') {
+          return (
+            <AdminForbiddenGate>
+              <BenchmarkPage />
+            </AdminForbiddenGate>
+          )
+        }
+        if (view === 'smoke') {
+          return (
+            <AdminForbiddenGate>
+              <RealtimeSmokePage />
+            </AdminForbiddenGate>
+          )
+        }
+      }
+
+      {
+        const copy = ADMIN_PLACEHOLDERS[view] ?? FALLBACK_PLACEHOLDER
+        return (
+          <AdminForbiddenGate>
+            <Placeholder phase={copy.phase} title={viewTitle(view)} description={copy.description} />
+          </AdminForbiddenGate>
+        )
+      }
   }
 }
 
@@ -158,6 +180,8 @@ function viewTitle(view: string): string {
     revenue: 'Revenue',
     profit: 'Profit & take',
     audit: 'Audit log',
+    benchmark: 'Performance harness',
+    smoke: 'Realtime smoke tool',
   }
   return titles[view] ?? 'Admin'
 }

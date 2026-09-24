@@ -698,7 +698,7 @@ valid PIN still blocked.
 ## 19. Phase 16 — Performance & realtime hardening
 
 **Objective**: prove the performance envelope and polish realtime correctness (architecture §15/§16,
-acceptance #10/#11).
+acceptance #10/#11). **STATUS: ✅ IMPLEMENTED** (see record below).
 
 | Contract block | Scope |
 |---|---|
@@ -717,6 +717,29 @@ acceptance #10/#11).
 **Acceptance criteria**: (1) all list RPCs meet the latency budget at seed scale; (2) watched-table events
 invalidate exactly the right keys without redundant refetches; (3) no unbounded scan remains in any admin path;
 (4) dashboard polling and realtime coexist without double-fetching.
+
+**Implementation record**: migration `supabase/migrations/20260930000000_admin_performance.sql` —
+(a) **publication completeness**: `products, sessions, session_slots, reconciliation_findings,
+reconciliation_sweeps, platform_settings` added to `supabase_realtime` (idempotent conditional
+`alter publication`, full `*` payload, no replica identity change) so the registry set (11 tables) == publish set;
+(b) **index final pass**: 8 covering indexes (`orders_product_status_idx`, `bookings_session_status_idx`,
+`ledger_entries_reference_idx`, `payments_reference_created_idx`, `payments_status_created_idx`,
+`withdrawals_status_updated_idx`, `profiles_role_created_idx`, `payment_events_created_idx`); (c) **dev smoke
+probes** `admin__smoke_probe(p_table, p_label)` / `admin__smoke_probe_remove(p_table, p_id)` — SECURITY DEFINER,
+`is_admin()`-gated, executable by `authenticated` only, probe-safe on `reconciliation_findings` / `products` /
+`sessions` (money tables excluded), auto-purge > 1 day. Client — `src/features/admin/lib/invalidation.ts`: the
+blanket realtime invalidator was replaced with a watched-table **registry** (`ADMIN_REALTIME_WATCHED_TABLES`,
+11 tables) + **exact per-table invalidators** (no cross-surface redundant refetch); `lib/realtimeInvalidate.ts`:
+`createRealtimeInvalidateBatcher` (trailing 750 ms window, `REALTIME_INVALIDATE_DEDUPE_MS`); `useAdminRealtime.ts`:
+registry-driven on the same `admin-finance` channel (dedupe + `emitRealtimeNotice`; `platform_settings` stays
+quiet). Dev harnesses gated by `import.meta.env.DEV` in `AdminPage`:`?view=benchmark` (`BenchmarkPage` — 15 list-RPC
+page-0 timings, ≤ 2000 ms budget, stale-refetch round-trip) and `?view=smoke` (`RealtimeSmokePage` — fires probe
+inserts and measures realtime→cache refresh ≤ 3000 ms, renders the registry). Tests: `invalidation.test.ts`
+(registry completeness + exact per-table key sets incl. cross-surface absence) + `realtimeInvalidate.test.ts`
+(single flush per distinct table per burst) green; SQL suite `supabase/tests/admin_performance_regression.sql`
+(publication membership, index existence/non-null keys, self-seeds ≥ 100 creators / 10k orders / 5k payments
+in-transaction then asserts page-0 < 2000 ms + row-cap ≤ 100 per RPC, smoke-probe security posture).
+Verification: `npm run typecheck` / `lint` (0 errors) / `test` (291 green) / `build` green.
 
 ## 20. Phase 17 — Complete regression & production readiness
 
