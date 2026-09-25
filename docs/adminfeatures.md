@@ -674,15 +674,15 @@ payments/payouts, reconciliation failures) to concrete safeguards:
 | # | Risk | Safeguard (existing) | Gap to close |
 |---|---|---|---|
 | R1 | Double-credit a sale | unique `sale` per reference; payment id uniqueness; `payment_events`; advisory locks | none — keep all new write paths going through `confirm_payment_capture` |
-| R2 | Negative creator net / broken fee math | `platform_fee_split` single source; snapshot per transaction | settings screen must validate that `commission+transaction_fee` stays below 100% (a fee ≥100% makes net ≤0); also warn on big swings |
+| R2 | Negative creator net / broken fee math | `platform_fee_split` single source; snapshot per transaction | ✅ **CLOSED (Phase 13)**: settings validation rejects `commission+transaction_fee ≥ 100%`; fee-snapshot immutability proven in regression (P13/P14 financial checklist) |
 | R3 | Withdraw withdrawn twice | reservation debits immediately; unique key; RPC-only inserts; reject reverses once | keep; never allow `complete_withdrawal` without a prior `approved` state |
-| R4 | Undocumented fee/status changes | `version` bump + `updated_by/at` | add `admin_audit_log` (4.4) and set `updated_by` |
-| R5 | Refund duplicating / not reversing the right amount | `refund_payment` idempotent, reverses only the exact `sale` net amount, frees slot | give admin a gated path (7.6) that does not bypass `refund_payment` |
-| R6 | Balance vs ledger divergence | append-only + CHECKs + per-creator `invariant_ok` | platform-wide invariant sweep UI (11.1) |
-| R7 | Orphan/in-flight money (no webhook, no verify) | 30-min `expire_stale_checkout` sweeper (pg_cron) | surveillance report (11.4); consider persistent `requires_admin_action` marker |
+| R4 | Undocumented fee/status changes | `version` bump + `updated_by/at` | ✅ **CLOSED**: `admin_audit_log` writer (Phase 0) + `admin.settings.update` audit + `updated_by` (Phase 13) |
+| R5 | Refund duplicating / not reversing the right amount | `refund_payment` idempotent, reverses only the exact `sale` net amount, frees slot | ✅ **CLOSED (Phase 9)**: PIN + audit-admin `admin_refund_payment` wraps `refund_payment` (idempotent replay proven; acceptance C6) |
+| R6 | Balance vs ledger divergence | append-only + CHECKs + per-creator `invariant_ok` | ✅ **CLOSED (Phase 12)**: reconciliation engine scans `slot_unavailable`/orphan/fee-snapshot/aged drift and re-checks invariants after resolve |
+| R7 | Orphan/in-flight money (no webhook, no verify) | 30-min `expire_stale_checkout` sweeper (pg_cron) | ✅ **CLOSED (Phase 12)**: orphan-payment findings + aged alerts; `requires_admin_action` surfaced on Overview/Reconciliation |
 | R8 | Stale fee constants in client | `computeFees` is display-only; server is authority | keep client mirror display-only; source `MIN_WITHDRAWAL` from settings when the UI lands (9.3) |
 | R9 | Withdrawal request minted without bank snapshot (direct-RPC bypass) | reservations validate amount/minimum/balance server-side | ✅ **CLOSED (Phase 0)**: `authenticated` execute revoked; edge function (service_role) is sole path; RPC authz widened to accept the service-role caller |
-| R10 | Historical item titles lost on product/session delete | `orders.product_id` / `bookings.session_id` are `on delete set null`; `EnrichedOrder.product_title` / `item_title` are **live joins, not snapshots** | prefer **archive** over delete; add an `item_title` snapshot column to orders/bookings for durable audit history (see 17.4) |
+| R10 | Historical item titles lost on product/session delete | detail pages render `(deleted item)` with intact fee snapshot + money (Phase 8); ledger stays balanced | ✅ mitigated (Phase 17 re-audit) — durable `item_title` snapshot column + archive-over-delete policy remain a **named follow-up** (see 17.4) |
 
 ---
 
@@ -874,12 +874,16 @@ audit log, re-auth gate, alert store, order `item_title` snapshot).
   withdrawal/refund (R3/R5); **R9 (direct-RPC withdrawal bypass minting unpayable
   requests without bank snapshot) is CLOSED (Phase 0)**; ledger/balance divergence
   (R6); orphaned in-flight money (R7); revenue counting must exclude refunded rows (10.1).
+  **Phase 17 status:** R2 (settings validation, P13), R5 (admin refund, P9), R6/R7
+  (reconciliation + orphan surveillance, P12) all **resolved** — see §15 register.
 - **Critical security gaps:** no audit trail on admin writes post-launch (4.4; the
   Phase 0 substrate exists, wiring into every admin write RPC is later-phase);
   no alert feed (4.5); `updated_by` not stamped
   on settings writes (9.4); admin storage access to private files (14.2) resolved at
   the substrate level in Phase 0; buyer PII discoverable only through admin RLS (safe
   today, must not relax). (Admin re-auth/PIN gate 4.3 is now **closed** — Phase 1.)
+  **Phase 17 status:** audit wiring on every admin write, alert feed, `updated_by`,
+  and the PIN gate are all **resolved** (see §15 register).
 - **Theme system requirements:** a `storefront_themes` datastore shaped exactly like
   `StorefrontConfig`; the admin workspace **must reuse the real Storefront Builder**
   (`StorefrontBuilderView` + `EditorCanvas`/`InspectorPanel`/`StructurePanel`) — no
@@ -890,3 +894,15 @@ audit log, re-auth gate, alert store, order `item_title` snapshot).
   every other surface needs UI (and a handful need new RPCs/themes table). The
   database + backend already provide read access to the whole platform, so full
   coverage is an execution sequence — Sprint A–E in §16 — not a redesign.
+
+**Phase 17 close-out (2026-09)** — every infra line above now shipped and live: admin
+refund path (7.6), platform list/reconciliation RPCs with `total_count` (17.1/17.3),
+`storefront_themes` table + RPCs (13.1), revenue + profit RPCs (10.1/10.3), aged-payment
+/approved-withdrawal alerts feed (4.5), audit wiring on every admin write (4.4),
+`updated_by` on settings writes (9.4), and the admin PIN gate (4.3). Live posture
+re-verified: grant/RLS sweep clean (incl. `storefront_themes` SELECT-only for
+`authenticated`, migration `20260930000000_admin_grant_polish.sql`), 14 regression
+suites **727 asserts / 0 fails**, acceptance suite 58 asserts, security + finance
+audits green, 8-screen Playwright smoke green. The single named follow-up remains
+R10's durable `item_title` snapshot + archive-over-delete policy (17.4). Evidence:
+`docs/adminphase.md` §20 and `docs/release.md`.

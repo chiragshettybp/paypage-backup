@@ -24,6 +24,12 @@ pnpm-debug.log*
 *.dmg
 *.pkg
 
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # Editor / OS
 .vscode/*
 !.vscode/extensions.json
@@ -46,3 +52,6 @@ supabase/.temp/
 supabase/.branches/
 # Stitch reference artwork (design source, not shipped) - rule: no stray production files
 storefront page from stitch.html
+
+# Accidentally-downloaded embedded repo (removed from tracking in ae79d81) - exclude working tree copy
+InstaAutoDM/

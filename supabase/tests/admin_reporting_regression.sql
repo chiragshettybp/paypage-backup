@@ -1,12 +1,12 @@
 -- ============================================================================
--- PayPage — Admin Phase 14 regression/integration suite (Reporting: Revenue &
+-- PayPage â€” Admin Phase 14 regression/integration suite (Reporting: Revenue &
 -- Profit screens, actual Razorpay fee capture)
 --
 -- HOW TO RUN: paste into the Supabase Dashboard SQL editor (runs as postgres)
 -- and execute. Everything runs inside ONE transaction and ends with ROLLBACK,
 -- so no test data ever persists. Read the RAISE NOTICE output for PASS/FAIL.
 --
--- Verifies the Phase 14 acceptance criteria (docs/adminphase.md §17) and the
+-- Verifies the Phase 14 acceptance criteria (docs/adminphase.md Â§17) and the
 -- risk items it closes (docs/adminfeatures.md):
 --  (1) schema posture: `payments.razorpay_fee_amount` (nullable, the ACTUAL
 --      gateway fee) and `platform_settings.razorpay_fee_rate` (default 2.4)
@@ -81,7 +81,7 @@ begin
   if v_admin is null then
     select id into v_admin from public.profiles order by created_at limit 1;
     if v_admin is null then
-      raise notice 'SKIP: no profiles exist — Phase 14 assertions skipped.';
+      raise notice 'SKIP: no profiles exist â€” Phase 14 assertions skipped.';
       return;
     end if;
     update public.profiles set role = 'admin' where id = v_admin;
@@ -171,7 +171,7 @@ begin
   select admin_uuid into v_admin from pg_temp.test_ids;
   if v_admin is null then return; end if;
 
-  -- payments.razorpay_fee_amount: nullable, no forced default → records ONLY
+  -- payments.razorpay_fee_amount: nullable, no forced default â†’ records ONLY
   -- the actual gateway fee captured from Razorpay.
   perform pg_temp.ok('payments.razorpay_fee_amount column exists (nullable)',
     (select count(*) = 1 and max(is_nullable) = 'YES'
@@ -225,7 +225,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T2: fee capture — idempotent, set-if-null, bound-checked
+-- T2: fee capture â€” idempotent, set-if-null, bound-checked
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -353,7 +353,7 @@ begin
     v_r::text);
 
   -- Buckets roll up exactly to the totals (a single 'today' bucket in the
-  -- common case; the sum is what matters — the RPC is a pure two-level SUM).
+  -- common case; the sum is what matters â€” the RPC is a pure two-level SUM).
   perform pg_temp.ok('revenue buckets roll up to totals',
     jsonb_array_length(v_r -> 'buckets') >= 1
       and (select sum((b ->> 'gross')::numeric) from jsonb_array_elements(v_r -> 'buckets') b)
@@ -423,7 +423,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T5: Profit math — collected, actual vs estimated gateway fee, profit, parity
+-- T5: Profit math â€” collected, actual vs estimated gateway fee, profit, parity
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -488,5 +488,6 @@ begin
       ((public.admin_revenue_summary(v_from, v_to, 'day')) -> 'totals' ->> 'platform_take')::numeric,
     (v_r -> 'totals')::text);
 end $$;
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

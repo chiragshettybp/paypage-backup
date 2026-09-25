@@ -1,11 +1,11 @@
 -- ============================================================================
--- PayPage — Admin Phase 12 regression/integration suite (Reconciliation)
+-- PayPage â€” Admin Phase 12 regression/integration suite (Reconciliation)
 --
 -- HOW TO RUN: paste into the Supabase Dashboard SQL editor (runs as postgres)
 -- and execute. Everything runs inside ONE transaction and ends with ROLLBACK,
 -- so no test data ever persists. Read the RAISE NOTICE output for PASS/FAIL.
 --
--- Verifies the Phase 12 acceptance criteria (docs/adminphase.md §15):
+-- Verifies the Phase 12 acceptance criteria (docs/adminphase.md Â§15):
 --  (1) schema/grant posture: the three RPCs exist with the exact signatures
 --      from the contract, owned helpers are NOT callable by authenticated,
 --      tables exist with RLS enabled and admin-only select policies;
@@ -104,7 +104,7 @@ begin
   if v_admin is null then
     select id into v_admin from public.profiles order by created_at limit 1;
     if v_admin is null then
-      raise notice 'SKIP: no profiles exist — Phase 12 assertions skipped.';
+      raise notice 'SKIP: no profiles exist â€” Phase 12 assertions skipped.';
       insert into pg_temp.st values (null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
       return;
     end if;
@@ -248,7 +248,7 @@ begin
   v_token := v_r ->> 'token';
   update pg_temp.st set token = v_token;
 
-  -- ── Defect 1: slot_unavailable orphan ---------------------------------- --
+  -- â”€â”€ Defect 1: slot_unavailable orphan ---------------------------------- --
   -- b1: healthy confirmed booking on slot1 (with a sale credit).
   insert into public.bookings
     (session_id, slot_id, seller_creator_id, buyer_creator_id, buyer_name, buyer_email,
@@ -281,7 +281,7 @@ begin
   values ('booking', v_b2, v_seller, 100.00, 'captured', 'pay_ph12_p2', now())
   returning id into v_p2;
 
-  -- ── Defect 2: aged approved withdrawal ---------------------------------- --
+  -- â”€â”€ Defect 2: aged approved withdrawal ---------------------------------- --
   perform pg_temp.impersonate(v_seller);
   v_r := public.create_withdrawal_reservation(v_seller, 100.00, 'phase12-aged');
   v_w1 := (v_r ->> 'withdrawal_id')::uuid;
@@ -295,7 +295,7 @@ begin
    where id = v_w1;
   alter table public.withdrawals enable trigger withdrawals_set_updated_at;
 
-  -- ── Defect 3: fee-snapshot mismatch ------------------------------------ --
+  -- â”€â”€ Defect 3: fee-snapshot mismatch ------------------------------------ --
   insert into public.orders
     (product_id, seller_creator_id, buyer_creator_id, buyer_name, buyer_email,
      gross_amount, commission_rate, commission_amount, transaction_fee_rate,
@@ -315,7 +315,7 @@ begin
   -- Corrupt the snapshot: zeroed commission while the net is left intact.
   update public.orders set commission_rate = 0, commission_amount = 0 where id = v_o1;
 
-  -- ── Defect 4: orphan payment (stuck created) ---------------------------- --
+  -- â”€â”€ Defect 4: orphan payment (stuck created) ---------------------------- --
   insert into public.bookings
     (session_id, slot_id, seller_creator_id, buyer_creator_id, buyer_name, buyer_email,
      gross_amount, status)
@@ -399,7 +399,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T4: read path — filters, pagination envelope, invalid input, denials
+-- T4: read path â€” filters, pagination envelope, invalid input, denials
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -477,7 +477,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T5: resolve — gates (admin/PIN/reason/not-found/already-resolved)
+-- T5: resolve â€” gates (admin/PIN/reason/not-found/already-resolved)
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -507,7 +507,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T6: resolve the ELIGIBLE kinds — auto-restore through existing engines
+-- T6: resolve the ELIGIBLE kinds â€” auto-restore through existing engines
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -603,7 +603,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T8: re-sweep — the auto-fixed defects are CLEAN, only the aged withdrawal
+-- T8: re-sweep â€” the auto-fixed defects are CLEAN, only the aged withdrawal
 --     still fires (it was deliberately left unresolved).
 -- ---------------------------------------------------------------------------
 do $$
@@ -657,5 +657,6 @@ begin
     raise notice 'PHASE 12 HAD % FAILED ASSERTION(s).', (select count(*) from pg_temp.t_results where ok = false);
   end if;
 end $$;
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

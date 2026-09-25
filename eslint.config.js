@@ -8,7 +8,7 @@ const reactHooksRecommended =
   reactHooks.configs?.flat?.['recommended-latest'] ?? reactHooks.configs?.flat?.recommended
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'supabase/**', 'storefront page from stitch.html'] },
+  { ignores: ['dist/**', 'node_modules/**', 'supabase/**', 'InstaAutoDM/**', 'storefront page from stitch.html'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -28,7 +28,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['vite.config.ts', 'eslint.config.js'],
+    files: ['vite.config.ts', 'playwright.config.ts', 'eslint.config.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    files: ['e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
 )

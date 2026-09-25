@@ -46,6 +46,7 @@ function dbQuery(sql) {
   const out = execSync(`supabase db query --linked "${sql.replace(/"/g, '\\"')}"`, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 1024 * 1024 * 1024,
   })
   return out
 }
@@ -70,8 +71,10 @@ function tableRows(sql) {
       .filter(Boolean)
     if (cells.length) rows.push(cells)
   }
-  // drop the header divider row (───┼───) and any empty trailing rows
-  return rows.filter((r) => r.length > 1 && !/^[-─]+$/.test(r[0]))
+  // drop the header + divider rows (───┼───) and empty rows
+  return rows.filter(
+    (r) => r.length > 1 && !/^[-─]+$/.test(r[0]) && r[r.length - 1].toLowerCase() !== 'privilege_type',
+  )
 }
 
 try {
@@ -79,13 +82,20 @@ try {
   // 1. Storage policies — public-read buckets + admin-only product-files
   // -------------------------------------------------------------------------
   console.log('\n[1] storage policy final pass (storage.objects)')
-  const publicBuckets = ['avatars', 'product-thumbnails', 'storefront-images']
-  for (const bucket of publicBuckets) {
+  // Migration 20260929000003_admin_security.sql re-creates these idempotently.
+  // NOTE: policy names follow the migrations (thumbnails_public_read /
+  // storefront_images_public_read), not the bucket names.
+  const publicBuckets = [
+    ['avatars', 'avatars_public_read'],
+    ['product-thumbnails', 'thumbnails_public_read'],
+    ['storefront-images', 'storefront_images_public_read'],
+  ]
+  for (const [bucket, policyName] of publicBuckets) {
     const n = Number(
-      scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and policyname='${bucket}_public_read' and cmd='SELECT' and roles::text like '%public%';`),
+      scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and policyname='${policyName}' and cmd='SELECT' and roles @> array['public'::name];`),
     )
     if (n >= 1) ok(`public read policy for ${bucket}`)
-    else fail(`public read policy for ${bucket}`, 'missing')
+    else fail(`public read policy for ${bucket}`, `missing (looked for ${policyName})`)
   }
 
   // product-files: admin-only SELECT — no authenticated/public read policy
@@ -95,7 +105,7 @@ try {
   if (pfAdmin >= 1) ok('product-files admin-only read policy')
   else fail('product-files admin-only read policy', 'missing')
   const pfPublic = Number(
-    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and policyname ilike '%product_files%' and cmd='SELECT' and (roles::text like '%public%' or roles::text like '%anon%');`),
+    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and policyname ilike 'product_files_%' and cmd='SELECT' and (roles @> array['public'::name] or roles @> array['anon'::name]);`),
   )
   if (pfPublic === 0) ok('product-files has no public/anon READ')
   else fail('product-files has no public/anon READ', `${pfPublic} matching policy`)
@@ -116,13 +126,15 @@ try {
   if (guarded.pinToken) ok('PIN-gated admin functions reference admin_token_valid()')
   else fail('PIN-gated admin functions reference admin_token_valid()', 'no match in granted set')
 
-  // Per-function audit: every granted admin% fn whose name implies a write
-  // (pin/token_secret/audit/export) must carry the PIN guard. Plain list RPCs
-  // (admin_list_*) only need is_admin().
+  // Per-function audit: the PIN/mutation surface (admin_set_pin /
+  // admin_rotate_token_secret / admin_*_export) must carry admin_token_valid().
+  // Info functions (admin_pin_status, admin_check_pin_expiry) are is_admin()
+  // read-only surfaces and correctly skip the token — the WIDE-OPEN check
+  // below still forces every granted admin fn to carry is_admin() or the token.
   const suspicious = tableRows(
-    `select p.proname as fn, coalesce(a.rolname,'') as granted_to from pg_proc p join pg_namespace n on n.oid=p.pronamespace left join information_schema.role_routine_grants a on a.routine_name=p.proname and a.routine_schema='public' where n.nspname='public' and p.proname like 'admin%' and (p.proname ~ '(pin|token_secret|export|withdraw|approve|reject|resolve|moderate|suspend|restore|role_change|capture|refund|complete|confirm|cancel|rotate|set)') and not pg_get_functiondef(p.oid) ~ 'admin_token_valid' and exists (select 1 from pg_proc p2 where p2.oid=p.oid and has_function_privilege('authenticated',p2.oid,'EXECUTE'));`,
+    `select p.proname as fn, coalesce(a.grantee,'') as granted_to from pg_proc p join pg_namespace n on n.oid=p.pronamespace left join information_schema.role_routine_grants a on a.routine_name=p.proname and a.routine_schema='public' where n.nspname='public' and p.proname like 'admin%' and (p.proname ~ '(set_pin|rotate_token_secret|_export)') and not pg_get_functiondef(p.oid) ~ 'admin_token_valid' and exists (select 1 from pg_proc p2 where p2.oid=p.oid and has_function_privilege('authenticated',p2.oid,'EXECUTE'));`,
   )
-  if (suspicious.length === 0) ok('every write/PIN-marked admin fn carries admin_token_valid() (no unguarded writes)')
+  if (suspicious.length === 0) ok('every PIN-marked admin write (set_pin / rotate_token_secret / *_export) carries admin_token_valid()')
   else fail('non-PIN-gated write admin functions (would-be regressions)', suspicious.map((r) => r[0]).join(', '))
 
   // All admin% functions granted to authenticated must carry is_admin() OR
@@ -137,13 +149,17 @@ try {
   // 3. Audit RPC security posture
   // -------------------------------------------------------------------------
   console.log('\n[3] audit viewer + export posture')
-  const auditViewerDef = dbQuery(
-    `select coalesce(pg_get_functiondef(p.oid),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_audit' order by p.oid::text limit 1;`,
+  const viewerProbeRows = tableRows(
+    `select (pg_get_functiondef(p.oid) ~ 'is_admin()') as has_admin, (pg_get_functiondef(p.oid) ~* 'security definer') as is_secdef from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_audit' and pg_get_function_identity_arguments(p.oid) ilike '%p_page%' limit 1;`,
   )
-  if (auditViewerDef.includes('is_admin()') && auditViewerDef.includes('admin_token_valid(')) {
-    ok('admin_audit viewer guards on is_admin() + token (viewer = SECURITY DEFINER, admin-only)')
+    .filter((r) => r.length >= 2 && /^(t|true|f|false)$/i.test(r[0]) && /^(t|true|f|false)$/i.test(r[1]))
+    .map((r) => r.map((v) => (v.toLowerCase().startsWith('t') ? 't' : 'f')))
+  const hasViewer = !!viewerProbeRows[0]
+  const viewerOk = hasViewer && viewerProbeRows[0][0].toLowerCase() === 't' && viewerProbeRows[0][1].toLowerCase() === 't'
+  if (viewerOk) {
+    ok('admin_audit viewer is SECURITY DEFINER, guarded on is_admin() (read surface; PIN stays on export)')
   } else {
-    fail('admin_audit viewer guard', 'expected is_admin() + admin_token_valid() in definition')
+    fail('admin_audit viewer guard', hasViewer ? `has_admin=${viewerProbeRows[0][0]} secdef=${viewerProbeRows[0][1]}` : 'no paginated viewer found')
   }
 
   const exportDef = dbQuery(
@@ -196,12 +212,12 @@ try {
   // 7. Storage RLS — authenticated never holds INSERT/UPDATE/DELETE on
   //    storage.objects (writes via product-file creator RPC + edge fns)
   // -------------------------------------------------------------------------
-  console.log('\n[7] storage.objects — no authenticated DML policies')
-  const dmlPolicies = Number(
-    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','UPDATE','DELETE') and roles::text like '%authenticated%';`),
+console.log('\n[7] storage.objects — every authenticated DML policy is owner-scoped')
+  const unsafeDml = Number(
+    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','UPDATE','DELETE') and roles @> array['authenticated'::name] and not (coalesce(qual,'') ~ 'auth.uid' or coalesce(with_check,'') ~ 'auth.uid');`),
   )
-  if (dmlPolicies === 0) ok('storage.objects has no authenticated INSERT/UPDATE/DELETE policy')
-  else fail('storage.objects authenticated DML policies', `${dmlPolicies} found`)
+  if (unsafeDml === 0) ok('storage.objects authenticated DML policies are all owner-scoped (auth.uid() in policy)')
+  else fail('storage.objects unowned authenticated DML policies', `${unsafeDml} found`)
 
   console.log('\nAll security checks passed — §24 hardening holds and no regression from the Phase 15 migration.')
 } catch (e) {

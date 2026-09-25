@@ -1,13 +1,13 @@
 -- ============================================================================
--- PayPage — Admin Phase 13 regression/integration suite (Settings & platform
+-- PayPage â€” Admin Phase 13 regression/integration suite (Settings & platform
 -- configuration)
 --
 -- HOW TO RUN: paste into the Supabase Dashboard SQL editor (runs as postgres)
 -- and execute. Everything runs inside ONE transaction and ends with ROLLBACK,
 -- so no test data ever persists. Read the RAISE NOTICE output for PASS/FAIL.
 --
--- Verifies the Phase 13 acceptance criteria (docs/adminphase.md §16) and the
--- risk items it closes (docs/adminfeatures.md §9.4 / R2 / R4 / R8):
+-- Verifies the Phase 13 acceptance criteria (docs/adminphase.md Â§16) and the
+-- risk items it closes (docs/adminfeatures.md Â§9.4 / R2 / R4 / R8):
 --  (1) schema/grant posture: the four new columns exist with the contract
 --      defaults + check constraints, `update_platform_settings` is the ONLY
 --      sanctioned writer (SECURITY DEFINER, executable by authenticated only),
@@ -24,7 +24,7 @@
 --      atomically (row-level lock, one shot);
 --  (5) a successful write: bumps `version`, stamps `updated_by = auth.uid()`
 --      (the missing-stamp R4 gap), appends EXACTLY ONE `admin_audit_log` row
---      with before/after, and is future-only — existing orders keep their
+--      with before/after, and is future-only â€” existing orders keep their
 --      original fee snapshot while `platform_fee_split()` immediately reflects
 --      the new config version (R8 mirror).
 -- ============================================================================
@@ -67,7 +67,7 @@ begin
   if v_admin is null then
     select id into v_admin from public.profiles order by created_at limit 1;
     if v_admin is null then
-      raise notice 'SKIP: no profiles exist — Phase 13 assertions skipped.';
+      raise notice 'SKIP: no profiles exist â€” Phase 13 assertions skipped.';
       return;
     end if;
     update public.profiles set role = 'admin' where id = v_admin;
@@ -215,7 +215,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T3: bounds — every out-of-range input returns its exact error code
+-- T3: bounds â€” every out-of-range input returns its exact error code
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -230,7 +230,7 @@ begin
 
   -- A cross-call helper is messy under SECURITY DEFINER tests, so each case
   -- is explicit. p_version = 0 guarantees any prior row (version >= 1) does
-  -- not accidentally reach the write stage — bounds short-circuit first.
+  -- not accidentally reach the write stage â€” bounds short-circuit first.
   v_r := public.update_platform_settings(-1, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
   perform pg_temp.ok('commission < 0 -> commission_out_of_range',
     (v_r ->> 'error') = 'commission_out_of_range', v_r::text);
@@ -287,7 +287,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T4: authz — non-admin gets 42501, no PIN gets pin_required
+-- T4: authz â€” non-admin gets 42501, no PIN gets pin_required
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -321,7 +321,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- T5: optimistic lock — stale version returns the LIVE row, current wins once
+-- T5: optimistic lock â€” stale version returns the LIVE row, current wins once
 -- ---------------------------------------------------------------------------
 do $$
 declare
@@ -428,5 +428,6 @@ begin
        from public.admin_audit_log where action = 'admin.settings.update'),
     'rows=' || (select count(*) from public.admin_audit_log where action = 'admin.settings.update'));
 end $$;
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

@@ -949,10 +949,10 @@ begin
     'rollup=' || (v_tot ->> 'total_balance')::text || ' sum=' || v_sum::text);
 end $$;
 
-select n as test, ok, detail from pg_temp.t_results order by n;
-
 select count(*) filter (where ok) as passed,
        count(*) filter (where not ok) as failed
   from pg_temp.t_results;
+
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

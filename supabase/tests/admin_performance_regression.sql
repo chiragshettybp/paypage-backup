@@ -236,6 +236,18 @@ begin
     limit 4000 - v_pe;
   end if;
 
+  -- creator profiles -> at least 100 (creator-list scale). Profile synthesis
+  -- requires a matching auth.users row; the on_auth_user_created trigger then
+  -- auto-creates the profile with role 'creator'. Rolled back with the whole run.
+  select count(*) into v_c from public.profiles where role = 'creator';
+  if v_c < 100 then
+    insert into auth.users (id, email, is_sso_user, is_anonymous)
+    select gen_random_uuid(),
+           'perf-creator-' || gen_random_uuid()::text || '@test.local',
+           false, false
+    from generate_series(1, 100 - v_c);
+  end if;
+
   select count(*) into v_c from public.profiles;
   select count(*) into v_o from public.orders;
   select count(*) into v_p from public.payments;
@@ -429,9 +441,10 @@ begin
 end;
 $$;
 
-select n as test, ok, detail from pg_temp.t_results order by n;
 select count(*) filter (where ok) as passed,
        count(*) filter (where not ok) as failed
   from pg_temp.t_results;
+
+select n as test, ok, detail from pg_temp.t_results order by n;
 
 rollback;

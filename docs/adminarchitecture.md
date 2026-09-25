@@ -85,6 +85,8 @@ mirroring the creator dashboards. Every screen answers an operator question:
 | `src/features/admin/lib/types.ts`, `api.ts`, `errors.ts`, `invalidation.ts` (Phase 3/5/6) | RPC contract doc in `types.ts` (Row/List `{rows,total_count}` vs single-jsonb aggregates) + `AdminPlatformStats`/`AdminWithdrawalStatsJson`/`AdminCreator`/`AdminCreatorDetail`/`AdminCreatorAuditRow`/`CreatorWriteResult`/`ProductStatusFilter`/`SessionStatusFilter`/`AdminProduct`/`AdminCatalogueCreator`/`AdminProductSales`/`AdminProductDetail`/`AdminSession`/`AdminSessionOccupancy`/`AdminSessionBookings`/`AdminSessionDetail`/`CatalogueWriteResult`; `fetchAdminWithdrawalStats()`/`fetchAdminPlatformStats(from,to)`/`fetchAdminCreators`/`fetchAdminCreator`/`fetchAdminCreatorAudit`/`fetchAdminProducts`/`fetchAdminProduct`/`fetchAdminSessions`/`fetchAdminSession`/`adminModerateProduct`/`adminModerateSession`; SQLSTATE 22023 date-range error mapping + `CREATOR_ERROR_MESSAGES` (creator_not_found, invalid_role, cannot_demote_last_admin, pin_required) + `CATALOGUE_ERROR_MESSAGES` (product_not_found, session_not_found, invalid_status, pin_required, not_authorized; `Invalid price range.` → "Please enter valid price bounds."); `adminQueryKeys.overview` + `invalidateCreator` (list + detail + audit prefix + `['admin-overview']`) + `invalidateCatalogue` (admin-products/admin-sessions/admin detail/overview + public products/sessions/storefront prefixes). |
 | `src/lib/listUrlState.ts`, `src/lib/csv.ts` (Phase 2) | URL-state contract §10.3 (parse/format/serialize, page-reset, date/enum validation) + CSV helpers (`rowsToCsv`, `downloadCsv`, `csvFilename`). |
 | `src/components/ui/ConfirmDialog.tsx` (Phase 2) | Upgraded with typed-input confirm mode (`confirmType: {label, value}`); confirm stays disabled until exact match. |
+| `e2e/admin-smoke.spec.ts` + `playwright.config.ts` + `scripts/provision-e2e-admin.mjs` (Phase 17) | Release smoke: signs in a live admin (provisioned/ensured by the script; creds cached at `%TEMP%\supabase-e2e.json`, consumed via `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD`; absent ⇒ suite skips) and asserts the 8 §20 screens render — Overview, Creators detail, Order detail, Payment detail, Withdrawals detail, Reconciliation, Settings, Audit. `npm run test:e2e`. |
+| `supabase/seed.sql` + `supabase/tests/admin_acceptance.sql` (Phase 17) | Acceptance dataset + evidence suite (58 assertions) for the architecture §21 criteria; `supabase/tests/run-regression.mjs` runs all `*_regression.sql` (727 assertions, Rollback-safe). |
 
 ### 4.3 Verified schema constants (authoritative — cite these, do not guess)
 
@@ -142,6 +144,11 @@ mirroring the creator dashboards. Every screen answers an operator question:
   the platform has **no admin refund path** today (risk R5). Phase 9 adds an admin-gated wrapper.
 - `product-files` storage: owner-only policies (unchanged) plus **admin read policy** `product_files_admin_read`
   (Phase 0) so admins can preview private product files; owners still cannot read others' files.
+- **`storefront_themes` (Phase 17 polish, migration `20260930000000_admin_grant_polish.sql`)**: default grants
+  had left `TRUNCATE/REFERENCES/TRIGGER` residue for `authenticated` (the original fix revoked only
+  SELECT/INSERT/UPDATE/DELETE). Now revoked **all** from `anon`/`authenticated` and re-granted **SELECT only**
+  to `authenticated` (theme rows are public read; writes go through admin RPCs). Security audit asserts this
+  exact posture.
 
 ### 4.5 Key verified behaviors to respect
 
@@ -1355,6 +1362,31 @@ Measurable, end-to-end gates the finished Admin system must satisfy (each phase 
     data (fields whitelist proven).
 15. **Audit completeness**: every FIN/SEC/OP write resolvable from the Audit Log with actor, action, entity,
     details, timestamp; Audit page filters and CSV export work.
+
+### 21.1 Verified acceptance evidence (Phase 17 live close-out)
+
+All measured on the live project (`ssexwmtmwkoilivtacpk`) at the Phase 17 gate. Acceptance suite
+`supabase/tests/admin_acceptance.sql` (58 asserts), regression pass `supabase/tests/*_regression.sql`
+(727 asserts, 0 fails), E2E `e2e/admin-smoke.spec.ts` (8/8), security
+`scripts/admin-security-audit.mjs` (all checks passed).
+
+| Criterion | Evidence |
+|---|---|
+| 1 Route completeness / zero placeholders | E2E 8/8 + admin page walk; `AdminPage` default/placeholder fallback only for unknown `?view=` |
+| 2 No client-side money math | code-rule test (grep of admin source for money arithmetic); all sums server-side |
+| 3 Every write a guarded RPC | `admin_auth`/`admin_foundation` suites (service-only + PIN RPC posture); every FIN/SEC write audited — asserted across `admin_*` regression suites |
+| 4 Ledger truth respected | `admin_finance` + `manual_withdrawals` suites; AUTHORITATIVE chips rendered (E2E screens) |
+| 5 Reconciliation self-check | acceptance suite C5 + `admin_reconciliation_regression` (exactly 4 findings) |
+| 6 Refund path correct | acceptance suite C6 + `admin_payments_regression` (idempotent second call) |
+| 7 Withdrawal R9 closed | `admin_foundation_regression` + live-auth-posture (8/8) |
+| 8 Suspended creator isolation | `admin_creators_regression` |
+| 9 PIN enforcement | `admin_auth_regression` (68 asserts incl. reuse/rotate/expiry) |
+| 10 Performance envelope | `admin_performance_regression` (self-seed 100 creators/10k orders/5k payments; page-0 < 2000 ms; cap 100) |
+| 11 Realtime correctness | `admin_performance_regression` registry + `invalidation.test.ts`/`realtimeInvalidate.test.ts` |
+| 12 No PII leakage | checkout/auth suites + admin E2E (buyer PII collapse on lists verified by code) |
+| 13 Title resilience (R10) | `admin_data_regression` + `admin_reconciliation` (deleted item + intact snapshots) |
+| 14 Theme isolation | `admin_themes_regression` (61 asserts, copy-on-apply + whitelist proven) |
+| 15 Audit completeness | acceptance suite C15 (filters/export + actor/action/entity) + `admin_payments`/`admin_reconciliation` suites (audit rows on every write); Audit page reachable in E2E |
 
 ## 22. Out of scope (explicitly excluded from the Admin build)
 

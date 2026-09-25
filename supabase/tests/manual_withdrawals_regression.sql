@@ -131,6 +131,10 @@ begin
     perform pg_temp.ok('non-admin admin_withdrawals rejected', true);
   end;
 
+  -- Baseline ignores any pre-existing live ledger (repeated runs on a busy
+  -- creator must not drift); the seed sale below then gives a known +1000.
+  select coalesce(sum(amount),0) into v_bal_before from public.ledger_entries where creator_id = v_creator;
+
   -- Seed a synthetic sale so the creator has a known balance (rolled back).
   insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id, balance_before, balance_after)
   values (v_creator, 'sale', 1000.00, 'test', null, 0, 1000.00);
@@ -151,7 +155,7 @@ begin
     and (v_r ->> 'withdrawal_id')::uuid = v_w1, v_r::text);
 
   select coalesce(sum(amount),0) into v_bal_after from public.ledger_entries where creator_id = v_creator;
-  perform pg_temp.ok('balance debited exactly once after double submit', v_bal_after = 900.00, v_bal_after::text);
+  perform pg_temp.ok('balance debited exactly once after double submit', v_bal_after = v_bal_before + 900.00, format('baseline=%s after=%s', v_bal_before, v_bal_after));
 
   -- ------------------------------- T4: approve -> complete lifecycle -------
   perform pg_temp.impersonate(v_admin);
