@@ -1,16 +1,29 @@
 import { useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Drawer } from '@heroui/react'
-import { Menu, MoreHorizontal, X } from 'lucide-react'
+import { ArrowUpRight, Menu, MoreHorizontal, X } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { ProfileMenu } from './ProfileMenu'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
-import { isNavItemActive, type NavItem, type NavSection } from '../../lib/nav'
+import { isExternalNavItem, isNavItemActive, type NavItem, type NavLinkItem, type NavSection } from '../../lib/nav'
 import { cn } from '../../lib/utils'
 
 function useIsActive() {
   const location = useLocation()
   return (item: NavItem) => isNavItemActive(item, location.pathname, location.search)
+}
+
+/* External items (e.g. AutoDM) leave the app, so they render a real anchor
+   instead of a router Link: new tab, no opener, no referrer. The trailing
+   arrow mirrors the "View PayPage" affordance and the screen-reader hint
+   removes the surprise of a new tab. */
+function ExternalNavGlyph({ className }: { className?: string }) {
+  return (
+    <>
+      <ArrowUpRight className={className} strokeWidth={2} aria-hidden="true" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </>
+  )
 }
 
 function SidebarNav({
@@ -36,8 +49,27 @@ function SidebarNav({
             </p>
           ) : null}
           {section.items.map((item) => {
-            const active = isActive(item)
             const Icon = item.icon
+            if (isExternalNavItem(item)) {
+              return (
+                <a
+                  key={item.key}
+                  href={item.external}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onNavigate}
+                  className={cn(
+                    'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
+                    'font-medium text-muted hover:bg-surface-secondary hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                  <ExternalNavGlyph className="ml-auto size-3.5 shrink-0 opacity-70" />
+                </a>
+              )
+            }
+            const active = isActive(item)
             return (
               <Link
                 key={item.key}
@@ -67,7 +99,7 @@ function BottomNav({
   onMore,
   moreActive,
 }: {
-  items: NavItem[]
+  items: NavLinkItem[]
   onMore: () => void
   moreActive: boolean
 }) {
@@ -136,8 +168,27 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
   return (
     <nav aria-label="More" className="space-y-0.5">
       {items.map((item) => {
-        const active = isActive(item)
         const Icon = item.icon
+        if (isExternalNavItem(item)) {
+          return (
+            <a
+              key={item.key}
+              href={item.external}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onNavigate}
+              className={cn(
+                'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[0.99] motion-reduce:transition-none',
+                'font-medium text-foreground hover:bg-surface-secondary',
+              )}
+            >
+              <Icon className="size-4.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+              {item.label}
+              <ExternalNavGlyph className="ml-auto size-3.5 shrink-0 text-muted opacity-70" />
+            </a>
+          )
+        }
+        const active = isActive(item)
         return (
           <Link
             key={item.key}
@@ -169,7 +220,7 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
 
 interface AppShellProps {
   sections: NavSection[]
-  mobileItems: NavItem[]
+  mobileItems: NavLinkItem[]
   moreItems: NavItem[]
   brandTo: string
   headerActions?: ReactNode

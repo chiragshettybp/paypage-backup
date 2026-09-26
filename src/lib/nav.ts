@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CreditCard,
   LayoutDashboard,
+  MessageCircle,
   Package,
   Palette,
   Percent,
@@ -18,13 +19,31 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export interface NavItem {
+/* AutoDM is a separate product hosted outside PayPage. It is linked, never
+   embedded or re-implemented, so it gets an `external` nav item instead of
+   a route. */
+export const AUTODM_URL = 'https://autodm-psi.vercel.app'
+
+interface NavItemBase {
   key: string
   label: string
-  to: string
   icon: LucideIcon
   view?: string
 }
+
+/** Internal item. Always has a `to`, so the router owns the destination. */
+export interface NavLinkItem extends NavItemBase {
+  to: string
+  external?: undefined
+}
+
+/** External item. Renders a real anchor that opens a new tab; never routed. */
+export interface NavExternalItem extends NavItemBase {
+  external: string
+  to?: undefined
+}
+
+export type NavItem = NavLinkItem | NavExternalItem
 
 export interface NavSection {
   label: string
@@ -43,6 +62,10 @@ export const creatorNavSections: NavSection[] = [
       { key: 'sessions', label: 'Sessions', to: '/dashboard?view=sessions', icon: CalendarClock, view: 'sessions' },
       { key: 'storefront', label: 'Storefront', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
     ],
+  },
+  {
+    label: 'Engage',
+    items: [{ key: 'autodm', label: 'AutoDM', external: AUTODM_URL, icon: MessageCircle }],
   },
   {
     label: 'Activity',
@@ -107,7 +130,7 @@ export const adminNavSections: NavSection[] = [
   },
 ]
 
-export const creatorMobileNav: NavItem[] = [
+export const creatorMobileNav: NavLinkItem[] = [
   { key: 'home', label: 'Home', to: '/dashboard', icon: LayoutDashboard },
   { key: 'products', label: 'Products', to: '/dashboard?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/dashboard?view=sessions', icon: CalendarClock, view: 'sessions' },
@@ -116,20 +139,21 @@ export const creatorMobileNav: NavItem[] = [
 
 export const creatorMoreNav: NavItem[] = [
   { key: 'storefront', label: 'Storefront', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
+  { key: 'autodm', label: 'AutoDM', external: AUTODM_URL, icon: MessageCircle },
   { key: 'orders', label: 'Orders', to: '/dashboard?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'bookings', label: 'Bookings', to: '/dashboard?view=bookings', icon: CalendarCheck, view: 'bookings' },
   { key: 'withdrawals', label: 'Withdrawals', to: '/dashboard?view=withdrawals', icon: Banknote, view: 'withdrawals' },
   { key: 'settings', label: 'Settings', to: '/dashboard?view=settings', icon: Settings, view: 'settings' },
 ]
 
-export const adminMobileNav: NavItem[] = [
+export const adminMobileNav: NavLinkItem[] = [
   { key: 'overview', label: 'Overview', to: '/admin', icon: LayoutDashboard },
   { key: 'creators', label: 'Creators', to: '/admin?view=creators', icon: Users, view: 'creators' },
   { key: 'orders', label: 'Orders', to: '/admin?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'withdrawals', label: 'Withdrawals', to: '/admin?view=withdrawals', icon: Banknote, view: 'withdrawals' },
 ]
 
-export const adminMoreNav: NavItem[] = [
+export const adminMoreNav: NavLinkItem[] = [
   { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
   { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
@@ -144,7 +168,12 @@ export const adminMoreNav: NavItem[] = [
   { key: 'audit', label: 'Audit Log', to: '/admin?view=audit', icon: ScrollText, view: 'audit' },
 ]
 
+export function isExternalNavItem(item: NavItem): item is NavExternalItem {
+  return typeof item.external === 'string'
+}
+
 export function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {
+  if (!item.to) return false
   const basePath = item.to.split('?')[0]
   const isDashboard = basePath === '/dashboard' || basePath === '/admin'
 
