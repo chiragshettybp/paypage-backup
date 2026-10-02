@@ -55,3 +55,6 @@ storefront page from stitch.html
 
 # Accidentally-downloaded embedded repo (removed from tracking in ae79d81) - exclude working tree copy
 InstaAutoDM/
+
+.vercel
+.env*
