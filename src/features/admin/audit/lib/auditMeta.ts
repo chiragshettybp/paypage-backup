@@ -49,6 +49,8 @@ const ACTION_META: Record<string, { group: AuditActionGroup; tone: StatusTone; l
   'admin.adjustment.add': { group: 'money', tone: 'amber', label: 'Balance adjustment' },
   'admin.settings.update': { group: 'money', tone: 'amber', label: 'Platform settings updated' },
   'admin.reconciliation.resolve': { group: 'money', tone: 'blue', label: 'Finding resolved' },
+  'admin.autodm.approve': { group: 'governance', tone: 'green', label: 'AutoDM access approved' },
+  'admin.autodm.reject': { group: 'governance', tone: 'red', label: 'AutoDM request rejected' },
 }
 
 const GROUP_ORDER: Record<AuditActionGroup, number> = {
@@ -95,12 +97,14 @@ export const AUDIT_ENTITY_OPTIONS: readonly { value: string; label: string }[] =
   { value: 'withdrawal', label: 'Withdrawals' },
   { value: 'platform_settings', label: 'Settings' },
   { value: 'reconciliation_finding', label: 'Reconciliation' },
+  { value: 'autodm_request', label: 'AutoDM requests' },
 ]
 
 export function auditEntityMeta(entityType: string): { tone: StatusTone; label: string } {
   switch (entityType) {
     case 'profile':
     case 'creator':
+    case 'autodm_request':
       return { tone: 'blue', label: entityType }
     case 'payment':
     case 'reconciliation_finding':

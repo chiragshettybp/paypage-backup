@@ -16,6 +16,9 @@ import { OrderDetailPage as AdminOrderDetailPage } from '../features/admin/comme
 import { BookingDetailPage as AdminBookingDetailPage } from '../features/admin/commerce/pages/BookingDetailPage'
 import { PaymentDetailPage as AdminPaymentDetailPage } from '../features/admin/commerce/pages/PaymentDetailPage'
 import { WithdrawalDetailPage } from '../features/admin/withdrawals/pages/WithdrawalDetailPage'
+import { AutoDMRequestsPage } from '../features/admin/autodm/pages/AutoDMRequestsPage'
+import { AutoDMRequestDetailPage } from '../features/admin/autodm/pages/AutoDMRequestDetailPage'
+import { AutoDMPage } from '../features/autodm/pages/AutoDMPage'
 import { ThemeWorkspacePage } from '../features/admin/themes/pages/ThemeWorkspacePage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
@@ -105,10 +108,27 @@ export function AppRoutes() {
         </Route>
       </Route>
 
+      {/* AutoDM access gateway. Deliberately outside RequireCompleteProfile:
+          AutoDM does not depend on a creator having finished onboarding. */}
+      <Route element={<RequireCreator />}>
+        <Route element={<CreatorLayout />}>
+          <Route path="/autodm" element={<AutoDMPage />} />
+        </Route>
+      </Route>
+
       {/* Admin */}
       <Route element={<RequireAdmin />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/autodm" element={<AutoDMRequestsPage />} />
+          <Route
+            path="/admin/autodm/:id"
+            element={
+              <AdminForbiddenGate>
+                <AutoDMRequestDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
           <Route
             path="/admin/creators/:id"
             element={

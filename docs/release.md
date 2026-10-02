@@ -70,10 +70,10 @@ detail, Payment detail, Withdrawals detail, Reconciliation, Settings, Audit.
 
 ## 6. Migration and pre-flight checklist before prod promotion
 
-- [ ] Full `supabase db reset` on a **fresh staging** env from `00000 →` current (35 migrations incl.
-      `20260930000000_admin_performance.sql` and `20260930000000_admin_grant_polish.sql`; note the shared
-      prefix — order is by full file name, lexically grant-polish first, which is safe as the two touch
-      disjoint objects).
+- [ ] Full `supabase db reset` on a **fresh staging** env from `00000 →` current (37 migrations incl.
+      `20260930000001_admin_performance.sql`, `20260930000002_autodm_requests.sql` and
+      `20260930000000_admin_grant_polish.sql`; migration versions are unique again after the duplicate
+      `20260930000000` collision was fixed, so the applied history no longer drifts).
 - [ ] Re-run the 14 regression suites (`run-regression.mjs`) and the acceptance suite against staging; then
       `scripts/admin-security-audit.mjs` + `finance-audit.mjs`.
 - [ ] E2E smoke against staging (`E2E_BASE_URL` points at the staging web app).

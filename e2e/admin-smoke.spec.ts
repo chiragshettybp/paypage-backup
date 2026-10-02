@@ -19,6 +19,7 @@ const DETAIL_SPECS: Record<string, DetailSpec> = {
   orders: { path: '/admin/orders/', empty: 'No orders yet', error: "We couldn't load this order" },
   payments: { path: '/admin/payments/', empty: 'No payments yet', error: "We couldn't load this payment" },
   withdrawals: { path: '/admin/withdrawals/', empty: 'No withdrawal requests yet', error: "We couldn't load this withdrawal" },
+  autodm: { path: '/admin/autodm/', empty: 'No AutoDM requests yet', error: "We couldn’t load AutoDM requests" },
 }
 
 async function signInAdmin(page: Page) {
@@ -77,6 +78,11 @@ test('payment detail renders', async ({ page }) => {
 test('withdrawal detail renders', async ({ page }) => {
   await signInAdmin(page)
   await openFirstDetail(page, 'withdrawals')
+})
+
+test('autodm detail renders', async ({ page }) => {
+  await signInAdmin(page)
+  await openFirstDetail(page, 'autodm')
 })
 
 test('reconciliation view renders', async ({ page }) => {

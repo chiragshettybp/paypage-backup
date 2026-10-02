@@ -81,11 +81,17 @@ export const adminQueryKeys = {
     to: string | null,
     page: number,
   ) => queryKeys.adminAudit(search, action, actor, entityType, from, to, page),
+  autoDMRequests: (search: string, status: string, from: string | null, to: string | null, page: number) =>
+    queryKeys.adminAutoDMRequests(search, status, from, to, page),
+  autoDMStats: queryKeys.adminAutoDMStats,
+  autoDMRequest: (id: string) => ['admin-autodm-request', id] as const,
+  autoDMRequestAudit: (id: string) => queryKeys.adminAutoDMRequestAudit(id),
 } as const
 
 const invalidationExact: readonly (readonly string[])[] = [
   queryKeys.adminWithdrawalStats,
   queryKeys.adminBalancesTotals,
+  queryKeys.adminAutoDMStats,
   queryKeys.publishedThemes,
 ]
 
@@ -107,6 +113,9 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-revenue-summary'],
   ['admin-profit'],
   ['admin-audit'],
+  ['admin-autodm-requests'],
+  ['admin-autodm-request'],
+  ['admin-autodm-request-audit'],
 ]
 
 export function invalidateAdmin(client: QueryClient): void {
@@ -227,6 +236,24 @@ export function invalidateReconciliation(client: QueryClient): void {
   client.invalidateQueries({ queryKey: ['admin-overview'] })
 }
 
+/** After an AutoDM access review (approve / reject): refresh the queue, its
+ *  counters, the reviewed row's audit trail, and the affected creator's own
+ *  access snapshot + history (the creator may be sitting on /autodm right now,
+ *  and their realtime listener handles the push; this covers the same client). */
+export function invalidateAutoDM(client: QueryClient, requestId?: string, creatorId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-autodm-requests'] })
+  client.invalidateQueries({ queryKey: queryKeys.adminAutoDMStats })
+  if (requestId) {
+    client.invalidateQueries({ queryKey: ['admin-autodm-request', requestId] })
+    client.invalidateQueries({ queryKey: ['admin-autodm-request-audit', requestId] })
+  }
+  if (creatorId) {
+    client.invalidateQueries({ queryKey: ['autodm-access', creatorId] })
+    client.invalidateQueries({ queryKey: ['autodm-history', creatorId] })
+    client.invalidateQueries({ queryKey: ['admin-creator', creatorId] })
+  }
+}
+
 /** After the platform settings row changes (fee rates, minimum withdrawal,
  *  pin expiry, retention, operational thresholds): refresh the settings query
  *  key the pricing surfaces and the admin Settings page both read. */
@@ -278,6 +305,7 @@ export const ADMIN_REALTIME_WATCHED_TABLES = [
   'reconciliation_findings',
   'reconciliation_sweeps',
   'platform_settings',
+  'autodm_requests',
 ] as const
 
 export type AdminRealtimeTable = (typeof ADMIN_REALTIME_WATCHED_TABLES)[number]
@@ -358,6 +386,17 @@ export function invalidateCatalogueRealtime(client: QueryClient): void {
   client.invalidateQueries({ queryKey: ['storefront-header'] })
 }
 
+/** An AutoDM request write refreshes the queue, its counters and each request's
+ *  audit trail. The creator-side keys are keyed by user id, which a full-table
+ *  event does not carry, so they are covered by the creator's own realtime
+ *  listener rather than a blanket creator invalidation here. */
+export function invalidateAutoDMRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-autodm-requests'] })
+  client.invalidateQueries({ queryKey: ['admin-autodm-request'] })
+  client.invalidateQueries({ queryKey: ['admin-autodm-request-audit'] })
+  client.invalidateQueries({ queryKey: queryKeys.adminAutoDMStats })
+}
+
 /** Watched table -> exact invalidation + optional notice. Keys must equal the
  *  supabase_realtime publication member set (SQL regression asserts equality). */
 export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistration> = {
@@ -372,4 +411,5 @@ export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistrat
   reconciliation_findings: { invalidate: invalidateReconciliation, notice: 'A reconciliation finding just updated.' },
   reconciliation_sweeps: { invalidate: invalidateReconciliation, notice: 'A reconciliation sweep just ran.' },
   platform_settings: { invalidate: invalidateSettings, notice: null },
+  autodm_requests: { invalidate: invalidateAutoDMRealtime, notice: 'An AutoDM request just updated.' },
 }

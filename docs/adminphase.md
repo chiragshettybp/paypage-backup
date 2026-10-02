@@ -718,7 +718,7 @@ acceptance #10/#11). **STATUS: ✅ IMPLEMENTED** (see record below).
 invalidate exactly the right keys without redundant refetches; (3) no unbounded scan remains in any admin path;
 (4) dashboard polling and realtime coexist without double-fetching.
 
-**Implementation record**: migration `supabase/migrations/20260930000000_admin_performance.sql` —
+**Implementation record**: migration `supabase/migrations/20260930000001_admin_performance.sql` —
 (a) **publication completeness**: `products, sessions, session_slots, reconciliation_findings,
 reconciliation_sweeps, platform_settings` added to `supabase_realtime` (idempotent conditional
 `alter publication`, full `*` payload, no replica identity change) so the registry set (11 tables) == publish set;

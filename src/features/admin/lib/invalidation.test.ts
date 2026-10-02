@@ -47,7 +47,7 @@ describe('admin realtime registry', () => {
       expect(ADMIN_REALTIME_WATCHED_TABLES).toContain(table)
     }
     // Ordering mirrors the DB migration comment — keep the list explicit.
-    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(11)
+    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(12)
   })
 
   it('platform_settings is registered as a quiet config write (no notice)', () => {

@@ -4,6 +4,10 @@ import { adminRpcError } from './errors'
 import type {
   AdminAuditExportRow,
   AdminAuditRow,
+AdminAutoDMAuditRow,
+  AdminAutoDMRequest,
+  AdminAutoDMRequestDetail,
+  AdminAutoDMStatsJson,
   AdminBalanceRow,
   AdminBalancesTotalsJson,
   AdminBookingDetail,
@@ -30,6 +34,8 @@ import type {
   AdminWithdrawalDetail,
   AdminWithdrawalStatsJson,
   AdjustmentWriteResult,
+  AutoDMReviewAction,
+  AutoDMWriteResult,
   BookingWriteResult,
   CatalogueWriteResult,
   CreatorWriteResult,
@@ -762,4 +768,76 @@ export async function fetchAdminAuditExport(
   })
   if (error) throw adminRpcError(error)
   return (data ?? []) as AdminAuditExportRow[]
+}
+
+// ---------------------------------------------------------------------------
+// AutoDM access requests
+// ---------------------------------------------------------------------------
+
+/** Admin review queue: searchable, status/date filterable, paged. */
+export async function fetchAdminAutoDMRequests(input: {
+  search?: string | null
+  status?: string | null
+  from?: string | null
+  to?: string | null
+  page?: number
+  pageSize?: number
+}): Promise<Paged<AdminAutoDMRequest>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const { data, error } = await supabase.rpc('admin_autodm_requests', {
+    p_status: input.status || 'all',
+    p_limit: pageSize,
+    p_offset: page * pageSize,
+    p_search: input.search?.trim() || null,
+    p_from: input.from ?? null,
+    p_to: input.to ?? null,
+  })
+  if (error) throw adminRpcError(error)
+  const rows = (data ?? []) as AdminAutoDMRequest[]
+  return { rows, total: Number(rows[0]?.total_count ?? 0) }
+}
+
+/** Queue counters for the header. */
+export async function fetchAdminAutoDMStats(): Promise<AdminAutoDMStatsJson> {
+  const { data, error } = await supabase.rpc('admin_autodm_stats')
+  if (error) throw adminRpcError(error)
+  const stats = data as AdminAutoDMStatsJson | null
+  return {
+    pending: Number(stats?.pending ?? 0),
+    approved: Number(stats?.approved ?? 0),
+    rejected: Number(stats?.rejected ?? 0),
+    total: Number(stats?.total ?? 0),
+    oldest_pending_at: stats?.oldest_pending_at ?? null,
+  }
+}
+
+/** Approve or reject a pending request. Returns the envelope rather than
+ *  throwing on an expected refusal (e.g. someone else decided it first). */
+export async function adminReviewAutoDMRequest(input: {
+  request_id: string
+  action: AutoDMReviewAction
+  admin_note?: string | null
+}): Promise<AutoDMWriteResult> {
+  const { data, error } = await supabase.rpc('admin_review_autodm_request', {
+    p_request_id: input.request_id,
+    p_action: input.action,
+    p_admin_note: input.admin_note ?? null,
+  })
+  if (error) throw adminRpcError(error)
+  return (data as AutoDMWriteResult | null) ?? { ok: false }
+}
+
+/** Audit trail for a single request. */
+export async function fetchAdminAutoDMRequestAudit(id: string): Promise<AdminAutoDMAuditRow[]> {
+  const { data, error } = await supabase.rpc('admin_autodm_request_audit', { p_request_id: id })
+  if (error) throw adminRpcError(error)
+  return (data ?? []) as AdminAutoDMAuditRow[]
+}
+
+/** Single request with creator profile + every prior attempt. NULL when gone. */
+export async function fetchAdminAutoDMRequest(id: string): Promise<AdminAutoDMRequestDetail | null> {
+  const { data, error } = await supabase.rpc('admin_autodm_request', { p_request_id: id })
+  if (error) throw adminRpcError(error)
+  return (data as AdminAutoDMRequestDetail | null) ?? null
 }

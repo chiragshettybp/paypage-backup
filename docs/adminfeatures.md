@@ -75,7 +75,7 @@ Verified end-to-end (this audit):
 - **Realtime**: publication covers **all 11 watched admin tables** — `orders`, `bookings`, `payments`,
   `ledger_entries`, `withdrawals` (migration 0001) + `products`, `sessions`, `session_slots`,
   `reconciliation_findings`, `reconciliation_sweeps`, `platform_settings` (migration
-  `20260930000000_admin_performance.sql`); `useAdminRealtime` subscribes to channel `admin-finance`
+  `20260930000001_admin_performance.sql`); `useAdminRealtime` subscribes to channel `admin-finance`
   (registry-driven over 11 tables) and invalidates the exact affected admin query keys via a 750 ms dedupe
   batcher.
 - **Known limitation (verified)**: `useAdminWithdrawalStats` computes

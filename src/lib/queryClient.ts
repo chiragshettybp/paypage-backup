@@ -179,6 +179,12 @@ export const queryKeys = {
       to ?? '',
       page,
     ] as const,
+  autodmAccess: (userId: string | null) => ['autodm-access', userId] as const,
+  autodmHistory: (userId: string | null) => ['autodm-history', userId] as const,
+  adminAutoDMRequests: (search: string, status: string, from: string | null, to: string | null, page: number) =>
+    ['admin-autodm-requests', search, status, from ?? '', to ?? '', page] as const,
+  adminAutoDMStats: ['admin-autodm-stats'] as const,
+  adminAutoDMRequestAudit: (id: string) => ['admin-autodm-request-audit', id] as const,
   publishedThemes: ['published-themes'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,

@@ -7,6 +7,10 @@ export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunded'
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'failed'
 export type PaymentStatus = 'created' | 'pending' | 'authorized' | 'captured' | 'failed' | 'refunded'
 export type WithdrawalStatus = 'pending' | 'approved' | 'rejected' | 'completed'
+/** A creator's AutoDM access lifecycle. `none` is the derived state for a
+ *  creator who has never submitted; it has no stored row. */
+export type AutoDMStatus = 'none' | 'pending' | 'approved' | 'rejected'
+export type AutoDMRequestStatus = Exclude<AutoDMStatus, 'none'>
 export type LedgerType = 'sale' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'
 export type StoreJson = Record<string, string>
 

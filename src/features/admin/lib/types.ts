@@ -1,4 +1,4 @@
-import type { BalanceSummary, Role, StoreJson, Withdrawal } from '../../../lib/types'
+import type { AutoDMRequestStatus, BalanceSummary, Role, StoreJson, Withdrawal } from '../../../lib/types'
 
 export type { Paged } from '../../../lib/types'
 
@@ -1032,4 +1032,101 @@ export interface AdminAuditExportRow {
   entity_type: string
   entity_id: string | null
   details: string
+}
+
+// ---------------------------------------------------------------------------
+// AutoDM access requests
+// ---------------------------------------------------------------------------
+
+export type AutoDMRequestStatusFilter = 'all' | 'pending' | 'approved' | 'rejected'
+
+/** One row of the admin AutoDM review queue (admin_autodm_requests). */
+export interface AdminAutoDMRequest {
+  id: string
+  creator_id: string
+  creator_username: string | null
+  creator_name: string | null
+  creator_email: string | null
+  instagram_handle: string
+  note: string | null
+  status: AutoDMRequestStatus
+  admin_note: string | null
+  reviewer_username: string | null
+  reviewed_at: string | null
+  created_at: string
+  /** The creator's attempt number, newest = 1. Derived server-side. */
+  attempt_no: number
+  total_count: number
+}
+
+/** Aggregate counters for the queue header (admin_autodm_stats). */
+export interface AdminAutoDMStatsJson {
+  pending: number
+  approved: number
+  rejected: number
+  total: number
+  oldest_pending_at: string | null
+}
+
+export type AutoDMReviewAction = 'approve' | 'reject'
+
+export type AutoDMWriteErrorCode = 'invalid_action' | 'request_not_found' | 'note_required'
+
+/** admin_review_autodm_request envelope. `unchanged` means the row was already
+ *  decided — a replay, not a failure. */
+export interface AutoDMWriteResult {
+  ok: boolean
+  unchanged?: boolean
+  id?: string
+  status?: AutoDMRequestStatus
+  error?: AutoDMWriteErrorCode
+}
+
+/** Audit trail rows for a single request (admin_autodm_request_audit). */
+export interface AdminAutoDMAuditRow {
+  id: string
+  action: string
+  actor_username: string | null
+  details: Record<string, unknown> | null
+  created_at: string
+}
+
+/** admin_autodm_request detail payload. */
+export interface AdminAutoDMRequestDetail {
+  request: {
+    id: string
+    creator_id: string
+    instagram_handle: string
+    note: string | null
+    status: AutoDMRequestStatus
+    admin_note: string | null
+    reviewed_at: string | null
+    created_at: string
+    updated_at: string
+    reviewer_username: string | null
+    /** How many attempts this creator has made in total. */
+    attempts: number
+    /** Which attempt this row is, counting oldest-first (1 = first ever). */
+    attempt_no: number
+  }
+  creator: {
+    id: string
+    username: string | null
+    name: string
+    email: string
+    avatar_url: string | null
+    created_at: string
+    is_suspended: boolean
+  }
+  /** Every attempt by this creator, newest first (attempt_no 1 = newest). */
+  history: {
+    id: string
+    instagram_handle: string
+    note: string | null
+    status: AutoDMRequestStatus
+    admin_note: string | null
+    created_at: string
+    reviewed_at: string | null
+    attempt_no: number
+  }[]
 }

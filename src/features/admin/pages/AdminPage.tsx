@@ -17,6 +17,7 @@ import { ReconciliationPage } from '../reconciliation/pages/ReconciliationPage'
 import { RevenuePage } from '../revenue/pages/RevenuePage'
 import { ProfitPage } from '../profit/pages/ProfitPage'
 import { AuditLogPage } from '../audit/pages/AuditLogPage'
+import { AutoDMRequestsPage } from '../autodm/pages/AutoDMRequestsPage'
 import { BenchmarkPage } from '../benchmark/pages/BenchmarkPage'
 import { RealtimeSmokePage } from '../smoke/pages/RealtimeSmokePage'
 
@@ -133,6 +134,14 @@ export function AdminPage() {
           <AuditLogPage />
         </AdminForbiddenGate>
       )
+    // Same component as /admin/autodm — both entry points render one queue so
+    // filters and links behave identically.
+    case 'autodm':
+      return (
+        <AdminForbiddenGate>
+          <AutoDMRequestsPage />
+        </AdminForbiddenGate>
+      )
     default:
       // Dev-only Phase 16 harnesses: unreachable unless the build is a dev
       // build (import.meta.env.DEV is compiled away in production).
@@ -180,6 +189,7 @@ function viewTitle(view: string): string {
     revenue: 'Revenue',
     profit: 'Profit & take',
     audit: 'Audit log',
+    autodm: 'AutoDM access',
     benchmark: 'Performance harness',
     smoke: 'Realtime smoke tool',
   }

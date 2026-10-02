@@ -107,6 +107,13 @@ const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
   not_authorized: 'You don’t have access to this information.',
 }
 
+const AUTODM_ERROR_MESSAGES: Record<string, string> = {
+  request_not_found: 'That AutoDM request no longer exists.',
+  invalid_action: 'Invalid review action.',
+  note_required: 'Please write a reason so the creator knows what to fix.',
+  not_authorized: 'You don’t have access to this information.',
+}
+
 const NOT_AUTHORIZED = 'You don’t have access to this information.'
 const RATE_LIMITED = 'Too many requests. Please wait a moment and try again.'
 const DATE_RANGE = 'Please choose a valid date range up to 365 days.'
@@ -136,6 +143,7 @@ export function adminRpcError(error: ErrorLike): Error {
   if (FINANCE_ERROR_MESSAGES[haystack]) return map(FINANCE_ERROR_MESSAGES[haystack])
   if (RECONCILIATION_ERROR_MESSAGES[haystack]) return map(RECONCILIATION_ERROR_MESSAGES[haystack])
   if (SETTINGS_ERROR_MESSAGES[haystack]) return map(SETTINGS_ERROR_MESSAGES[haystack])
+  if (AUTODM_ERROR_MESSAGES[haystack]) return map(AUTODM_ERROR_MESSAGES[haystack])
 
   const FILTER_MESSAGES = [
     'Invalid status filter.',

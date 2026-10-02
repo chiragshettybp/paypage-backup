@@ -47,7 +47,8 @@ declare
   v_missing int;
   v_watched text[] := array[
     'products','sessions','session_slots',
-    'reconciliation_findings','reconciliation_sweeps','platform_settings'
+    'reconciliation_findings','reconciliation_sweeps','platform_settings',
+    'autodm_requests'
   ];
 begin
   select count(*)
@@ -60,7 +61,7 @@ begin
         and pt.schemaname = 'public'
         and pt.tablename = w
     );
-  perform pg_temp.ok('realtime publication includes Phase 16 watched tables (products,sessions,session_slots,reconciliation_findings,reconciliation_sweeps,platform_settings)',
+  perform pg_temp.ok('realtime publication includes the watched tables (products,sessions,session_slots,reconciliation_findings,reconciliation_sweeps,platform_settings,autodm_requests)',
     v_missing = 0,
     'missing=' || v_missing::text
   );

@@ -164,7 +164,7 @@ mirroring the creator dashboards. Every screen answers an operator question:
 - Realtime publication covers **all 11 watched admin tables** — the Phase 0 five `orders, bookings, payments,
   ledger_entries, withdrawals` (migration 00001) plus Phase 16 additions `products, sessions, session_slots,
   reconciliation_findings, reconciliation_sweeps, platform_settings` (migration
-  `20260930000000_admin_performance.sql`, idempotent conditional `alter publication`, full `*` payload, no replica
+  `20260930000001_admin_performance.sql`, idempotent conditional `alter publication`, full `*` payload, no replica
   identity change); `expire_stale_checkout` runs via pg_cron (migration 00015).
 - Edge functions: `create-checkout-intent`, `verify-payment`, `razorpay-webhook` (**payout.* events are ACKed with
   no effect** — legacy), `create-withdrawal` (payout-details validation + bank snapshot), `get-delivery`
@@ -490,7 +490,7 @@ created_at timestamptz not null default now()
   `bookings(created_at desc, status)`, `payments(created_at desc, status)`, `withdrawals(created_at desc, status)`,
   `ledger_entries(created_at desc)`, `admin_audit_log(created_at desc)` (all added Phase 0);
   `creator_storefront(is_published)` already exists; `storefront_themes(created_at desc)` is added with the table itself in Phase 7.
-- **Phase 16 index final pass** (migration `20260930000000_admin_performance.sql`): 8 covering indexes for the
+- **Phase 16 index final pass** (migration `20260930000001_admin_performance.sql`): 8 covering indexes for the
   canonical list paths — `orders(product_id,status)`, `bookings(session_id,status)`,
   `ledger_entries(reference_type,reference_id)`, `payments(reference_type,reference_id,created_at desc)`,
   `payments(status,created_at desc)`, `withdrawals(status,updated_at desc)`, `profiles(role,created_at desc)`,

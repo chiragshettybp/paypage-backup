@@ -6,6 +6,7 @@ import { creatorMobileNav, creatorMoreNav, creatorNavSections } from '../../lib/
 import { useAuth } from '../../hooks/useAuth'
 import { useCreatorRealtime } from '../../features/finance/hooks/useCreatorRealtime'
 import { useStorefrontContentRealtime } from '../../features/storefront/hooks/useStorefrontRealtime'
+import { useAutoDMRealtime } from '../../features/autodm/hooks/useAutoDMRealtime'
 import { RealtimeNotice } from '../../features/finance/components/RealtimeNotice'
 
 export function CreatorLayout() {
@@ -13,6 +14,7 @@ export function CreatorLayout() {
   const navigate = useNavigate()
   useCreatorRealtime()
   useStorefrontContentRealtime()
+  useAutoDMRealtime()
   const viewHref = profile?.username ? `/@${profile.username}` : '/'
 
   return (

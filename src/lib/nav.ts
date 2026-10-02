@@ -19,10 +19,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-/* AutoDM is a separate product hosted outside PayPage. It is linked, never
-   embedded or re-implemented, so it gets an `external` nav item instead of
-   a route. */
-export const AUTODM_URL = 'https://autodm-psi.vercel.app'
+/* AutoDM is a separate product hosted outside PayPage, reached only after an
+   admin approves a creator's access request. The destination itself lives in
+   features/autodm/lib/constants.ts and is rendered only by the approved panel
+   of /autodm — this nav item is the internal gateway, not the external app. */
 
 interface NavItemBase {
   key: string
@@ -65,7 +65,7 @@ export const creatorNavSections: NavSection[] = [
   },
   {
     label: 'Engage',
-    items: [{ key: 'autodm', label: 'AutoDM', external: AUTODM_URL, icon: MessageCircle }],
+    items: [{ key: 'autodm', label: 'AutoDM', to: '/autodm', icon: MessageCircle }],
   },
   {
     label: 'Activity',
@@ -99,6 +99,7 @@ export const adminNavSections: NavSection[] = [
       { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
       { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
       { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
+      { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
     ],
   },
   {
@@ -139,7 +140,7 @@ export const creatorMobileNav: NavLinkItem[] = [
 
 export const creatorMoreNav: NavItem[] = [
   { key: 'storefront', label: 'Storefront', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
-  { key: 'autodm', label: 'AutoDM', external: AUTODM_URL, icon: MessageCircle },
+  { key: 'autodm', label: 'AutoDM', to: '/autodm', icon: MessageCircle },
   { key: 'orders', label: 'Orders', to: '/dashboard?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'bookings', label: 'Bookings', to: '/dashboard?view=bookings', icon: CalendarCheck, view: 'bookings' },
   { key: 'withdrawals', label: 'Withdrawals', to: '/dashboard?view=withdrawals', icon: Banknote, view: 'withdrawals' },
@@ -154,6 +155,7 @@ export const adminMobileNav: NavLinkItem[] = [
 ]
 
 export const adminMoreNav: NavLinkItem[] = [
+  { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
   { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
   { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
