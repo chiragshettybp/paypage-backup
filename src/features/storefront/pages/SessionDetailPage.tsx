@@ -4,13 +4,13 @@ import { Button } from '@heroui/react'
 import { CalendarClock, Clock } from 'lucide-react'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { formatInrWhole } from '../../../lib/format'
 import { SlotPicker } from '../components/SlotPicker'
 import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
 import { BackToStorefront, StorefrontMiniHeader } from '../components/StorefrontMiniHeader'
 import { StorefrontMerchBadges } from '../components/StorefrontMerchBadges'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
 import { usePublicSession, usePublicSlots } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
 import { usePublicStorefrontRealtime } from '../hooks/useStorefrontRealtime'
@@ -121,9 +121,7 @@ export function SessionDetailPage() {
                 <Clock className="size-4" aria-hidden="true" />
                 {session.duration_minutes} minutes
               </span>
-              <span className="text-base font-semibold tabular-nums text-foreground">
-                {formatInrWhole(session.price)}
-              </span>
+              <PricingLabel fields={session} showSuggestion />
             </div>
           </div>
 

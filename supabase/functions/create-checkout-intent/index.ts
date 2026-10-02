@@ -1,16 +1,30 @@
 // create-checkout-intent — validate an offering, create the PayPage order/
 // booking + payment rows and a Razorpay order.
 //
-// The client never sends amounts: totals are recomputed from the catalog row.
-// Idempotent per idempotency_key so a retried/double-tapped checkout reuses the
-// same Razorpay order instead of charging twice.
+// The client never sends the charge it expects to pay: totals are recomputed from
+// the catalog row through the shared pricing resolver. For a `customer_decides`
+// item the client may send the amount it wants to contribute (`amount`), which is
+// only a request — the server re-validates it against the configured minimum.
 //
-// Request:  { type:'product'|'session', id, slotId?, buyerName, buyerEmail, idempotencyKey }
+// Idempotent per idempotency_key so a retried/double-tapped checkout reuses the
+// same Razorpay order instead of charging twice. If the amount for that key no
+// longer matches the current pricing, the intent is reported as changed so the
+// client can discard it and start a fresh one.
+//
+// Request:  { type:'product'|'session', id, slotId?, amount?, buyerName, buyerEmail, idempotencyKey }
 // Response: 200 { ok:true, data: CheckoutIntent }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, isValidEmail, json } from '../_shared/http.ts'
 import { razorpayRequest, type RazorpayOrder } from '../_shared/razorpay.ts'
+import {
+  parseClientAmount,
+  pricingErrorMessage,
+  PRICING_COLUMNS,
+  resolvePricingCharge,
+  toPaise,
+  type RawPricing,
+} from '../_shared/pricing.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -74,55 +88,17 @@ Deno.serve(async (req) => {
   }
   if (idempotencyKey.length < 8) return json({ ok: false, error: 'Missing idempotency key' }, 400)
 
-  const referenceType: 'order' | 'booking' = type === 'product' ? 'order' : 'booking'
-
-  // Reuse an existing intent for the same key (retry / double submit).
-  const { data: existing } = await service
-    .from('payments')
-    .select('*')
-    .eq('idempotency_key', idempotencyKey)
-    .maybeSingle()
-
-  if (existing) {
-    if (existing.status === 'captured') {
-      const capturedItem = await loadItemSummary(service, referenceType, existing.reference_id)
-      return json({
-        ok: true,
-        data: {
-          payment_id: existing.id,
-          order_id: referenceType === 'order' ? existing.reference_id : null,
-          booking_id: referenceType === 'booking' ? existing.reference_id : null,
-          razorpay_order_id: existing.razorpay_order_id,
-          amount: Math.round(Number(existing.amount) * 100),
-          currency: existing.currency,
-          item: capturedItem,
-          reference_type: referenceType,
-          reference_id: existing.reference_id,
-          status: 'captured',
-        },
-      })
-    }
-    if (existing.status === 'failed') {
-      return json({ ok: false, error: 'That payment attempt failed. Please try again.' }, 409)
-    }
-    if (existing.razorpay_order_id) {
-      const item = await loadItemSummary(service, referenceType, existing.reference_id)
-      return json({
-        ok: true,
-        data: {
-          payment_id: existing.id,
-          order_id: referenceType === 'order' ? existing.reference_id : null,
-          booking_id: referenceType === 'booking' ? existing.reference_id : null,
-          razorpay_order_id: existing.razorpay_order_id,
-          amount: Math.round(Number(existing.amount) * 100),
-          currency: existing.currency,
-          item,
-          reference_type: referenceType,
-          reference_id: existing.reference_id,
-        },
-      })
+  // An amount is only ever a customer REQUEST to contribute. It is validated
+  // server-side below and ignored completely for fixed-price items.
+  let requestedAmount: number | null = null
+  if (body.amount !== undefined && body.amount !== null) {
+    requestedAmount = parseClientAmount(body.amount)
+    if (requestedAmount === null) {
+      return json({ ok: false, error: 'That amount is not valid.' }, 400)
     }
   }
+
+  const referenceType: 'order' | 'booking' = type === 'product' ? 'order' : 'booking'
 
   // Load + validate the offering from the DB (never trust client amounts).
   let sellerId: string
@@ -131,18 +107,35 @@ Deno.serve(async (req) => {
   if (type === 'product') {
     const { data: product } = await service
       .from('products')
-      .select('id, creator_id, title, price, status')
+      .select(`id, creator_id, title, status, ${PRICING_COLUMNS}`)
       .eq('id', id)
       .maybeSingle()
     if (!product || product.status !== 'published') {
       return json({ ok: false, error: 'This product is no longer available.' }, 404)
     }
     sellerId = product.creator_id
-    item = { title: product.title, price: Number(product.price) }
+    const resolution = await resolvePricingCharge(service, product as unknown as RawPricing, requestedAmount)
+    if (!resolution.ok) {
+      return json(
+        {
+          ok: false,
+          error: pricingErrorMessage(resolution.error ?? 'invalid_pricing', resolution.minimum_amount),
+          code: resolution.error,
+        },
+        resolution.error === 'pricing_unavailable' ? 500 : 400,
+      )
+    }
+    if (resolution.is_free) {
+      return json(
+        { ok: false, error: 'This item is free.', code: 'free_checkout_required', is_free: true },
+        400,
+      )
+    }
+    item = { title: product.title, price: resolution.amount }
   } else {
     const { data: session } = await service
       .from('sessions')
-      .select('id, creator_id, title, price, status')
+      .select(`id, creator_id, title, status, ${PRICING_COLUMNS}`)
       .eq('id', id)
       .maybeSingle()
     if (!session || session.status !== 'active') {
@@ -166,7 +159,24 @@ Deno.serve(async (req) => {
     }
 
     sellerId = session.creator_id
-    item = { title: session.title, price: Number(session.price) }
+    const resolution = await resolvePricingCharge(service, session as unknown as RawPricing, requestedAmount)
+    if (!resolution.ok) {
+      return json(
+        {
+          ok: false,
+          error: pricingErrorMessage(resolution.error ?? 'invalid_pricing', resolution.minimum_amount),
+          code: resolution.error,
+        },
+        resolution.error === 'pricing_unavailable' ? 500 : 400,
+      )
+    }
+    if (resolution.is_free) {
+      return json(
+        { ok: false, error: 'This session is free.', code: 'free_checkout_required', is_free: true },
+        400,
+      )
+    }
+    item = { title: session.title, price: resolution.amount }
   }
 
   const { data: creator } = await service
@@ -184,6 +194,68 @@ Deno.serve(async (req) => {
 
   if (!(item.price > 0)) {
     return json({ ok: false, error: 'This item is not available for purchase.' }, 400)
+  }
+
+  // Reuse an existing intent for the same key (retry / double submit).
+  const { data: existing } = await service
+    .from('payments')
+    .select('*')
+    .eq('idempotency_key', idempotencyKey)
+    .maybeSingle()
+
+  if (existing) {
+    if (existing.status === 'captured') {
+      const capturedItem = await loadItemSummary(service, referenceType, existing.reference_id)
+      return json({
+        ok: true,
+        data: {
+          payment_id: existing.id,
+          order_id: referenceType === 'order' ? existing.reference_id : null,
+          booking_id: referenceType === 'booking' ? existing.reference_id : null,
+          razorpay_order_id: existing.razorpay_order_id,
+          amount: toPaise(Number(existing.amount)),
+          currency: existing.currency,
+          item: capturedItem,
+          reference_type: referenceType,
+          reference_id: existing.reference_id,
+          status: 'captured',
+        },
+      })
+    }
+    if (existing.status === 'failed') {
+      return json({ ok: false, error: 'That payment attempt failed. Please try again.' }, 409)
+    }
+    // The amount changed after this intent was created (pricing edited, or the
+    // customer picked a different contribution). The stale intent must not be
+    // reused: report the correct amount so the client can start a fresh one.
+    if (Number(existing.amount) !== item.price) {
+      return json(
+        {
+          ok: false,
+          error: 'The amount for this checkout changed. Please review and continue.',
+          code: 'pricing_changed',
+          amount: toPaise(item.price),
+        },
+        409,
+      )
+    }
+    if (existing.razorpay_order_id) {
+      const item2 = await loadItemSummary(service, referenceType, existing.reference_id)
+      return json({
+        ok: true,
+        data: {
+          payment_id: existing.id,
+          order_id: referenceType === 'order' ? existing.reference_id : null,
+          booking_id: referenceType === 'booking' ? existing.reference_id : null,
+          razorpay_order_id: existing.razorpay_order_id,
+          amount: toPaise(Number(existing.amount)),
+          currency: existing.currency,
+          item: item2,
+          reference_type: referenceType,
+          reference_id: existing.reference_id,
+        },
+      })
+    }
   }
 
   // Create the pending order/booking first, then the payment that references it.
@@ -260,7 +332,7 @@ Deno.serve(async (req) => {
             order_id: referenceType === 'order' ? raced.reference_id : null,
             booking_id: referenceType === 'booking' ? raced.reference_id : null,
             razorpay_order_id: raced.razorpay_order_id,
-            amount: Math.round(Number(raced.amount) * 100),
+            amount: toPaise(Number(raced.amount)),
             currency: raced.currency,
             item,
             reference_type: referenceType,
@@ -272,7 +344,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
   }
 
-  const amountPaise = Math.round(item.price * 100)
+  const amountPaise = toPaise(item.price)
   let razorpayOrder: RazorpayOrder
   try {
     razorpayOrder = await razorpayRequest<RazorpayOrder>('/orders', {

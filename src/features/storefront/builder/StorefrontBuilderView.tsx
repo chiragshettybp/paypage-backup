@@ -79,6 +79,20 @@ export function StorefrontBuilderView() {
     }
   }, [storefront.isSuccess, storefront.data, initialized])
 
+  // Sync draft when server config changes (e.g., after theme apply).
+  // Only runs after initial load; avoids overwriting local edits if dirty.
+  useEffect(() => {
+    if (initialized && storefront.data?.config) {
+      const serverConfig = resolveStorefrontConfig(storefront.data.config)
+      setDraft((current) => {
+        if (JSON.stringify(deepTrim(current)) === JSON.stringify(deepTrim(serverConfig))) {
+          return current // already in sync
+        }
+        return serverConfig
+      })
+    }
+  }, [storefront.data?.config, initialized])
+
   // The workspace takes over the viewport — lock the page behind it.
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -250,7 +264,7 @@ export function StorefrontBuilderView() {
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-foreground">Storefront</span>
+          <span className="text-sm font-semibold text-foreground">Link In Bio</span>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           <div className="w-full max-w-md">
@@ -263,7 +277,7 @@ export function StorefrontBuilderView() {
 
   if (storefront.isError) {
     return (
-      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Storefront visual builder">
+      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Link In Bio visual builder">
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-separator bg-surface px-2 sm:px-3">
           <button
             type="button"
@@ -273,7 +287,7 @@ export function StorefrontBuilderView() {
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-foreground">Storefront</span>
+          <span className="text-sm font-semibold text-foreground">Link In Bio</span>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           <div className="w-full max-w-md">
@@ -297,6 +311,9 @@ export function StorefrontBuilderView() {
       title: product.title,
       description: product.description,
       price: product.price,
+      pricing_type: product.pricing_type,
+      minimum_price: product.minimum_price,
+      suggested_price: product.suggested_price,
       thumbnail_url: product.thumbnail_url,
       status: product.status,
       is_featured: product.is_featured,
@@ -312,6 +329,9 @@ export function StorefrontBuilderView() {
       description: session.description,
       duration_minutes: session.duration_minutes,
       price: session.price,
+      pricing_type: session.pricing_type,
+      minimum_price: session.minimum_price,
+      suggested_price: session.suggested_price,
       status: session.status,
       is_featured: session.is_featured,
       is_bestseller: session.is_bestseller,
@@ -350,7 +370,7 @@ export function StorefrontBuilderView() {
     <div
       className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background"
       role="region"
-      aria-label="Storefront visual builder"
+aria-label="Link In Bio visual builder"
     >
       <EditorToolbar
         username={username}

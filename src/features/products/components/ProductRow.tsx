@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { FileText, ImageOff } from 'lucide-react'
-import { Amount } from '../../../components/ui/Amount'
-import { StatusPill } from '../../../components/ui/StatusPill'
 import { MerchTagButton } from '../../../components/ui/MerchTagButton'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
+import { StatusPill } from '../../../components/ui/StatusPill'
 import { timeAgo } from '../../../lib/format'
 import type { Product } from '../../../lib/types'
 import { PRODUCT_STATUS_META } from '../lib/productForm'
@@ -48,10 +48,7 @@ export function ProductRow({ product }: { product: Product }) {
                 <StatusPill tone={meta.tone} label={meta.label} />
               </div>
             </div>
-            <Amount
-              value={product.price}
-              className="shrink-0 text-[15px]/[22px] font-semibold tracking-tight"
-            />
+<PricingLabel fields={product} size="sm" showSuggestion />
           </div>
 
           <p className="mt-1.5 line-clamp-2 text-xs leading-4 text-muted">{description}</p>

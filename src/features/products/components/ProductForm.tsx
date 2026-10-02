@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@heroui/react'
 import { FormField } from '../../../components/ui/FormField'
+import { PricingFields } from '../../../components/ui/PricingFields'
 import { TextareaField } from '../../../components/ui/TextareaField'
 import { PRODUCT_LIMITS } from '../../../lib/constants'
 import {
@@ -76,15 +77,12 @@ export function ProductForm({
           maxLength={PRODUCT_LIMITS.description}
           rows={5}
         />
-        <FormField
-          id="product-price"
-          label="Price (₹)"
-          value={values.price}
-          onChange={(value) => patch({ price: value })}
-          error={errors.price}
-          placeholder="299"
-          inputMode="decimal"
-          required
+        <PricingFields
+          values={values}
+          onChange={patch}
+          errors={errors}
+          maxAmount={PRODUCT_LIMITS.maxPrice}
+          isDisabled={isSubmitting}
         />
       </div>
 

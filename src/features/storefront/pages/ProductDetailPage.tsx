@@ -3,12 +3,12 @@ import { Button } from '@heroui/react'
 import { PackageOpen } from 'lucide-react'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { formatInrWhole } from '../../../lib/format'
 import { StorefrontSkeleton } from '../components/StorefrontSkeleton'
 import { StorefrontTheme } from '../components/StorefrontTheme'
 import { StorefrontUnavailable } from '../components/StorefrontUnavailable'
 import { BackToStorefront, StorefrontMiniHeader } from '../components/StorefrontMiniHeader'
 import { StorefrontMerchBadges } from '../components/StorefrontMerchBadges'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
 import { usePublicProduct } from '../hooks/usePublicItem'
 import { useStorefrontHeader } from '../hooks/useStorefront'
 import { usePublicStorefrontRealtime } from '../hooks/useStorefrontRealtime'
@@ -118,9 +118,7 @@ export function ProductDetailPage() {
                 {product.title}
               </h1>
               <span className="flex flex-wrap items-center gap-2">
-                <span className="text-xl font-semibold tabular-nums text-foreground">
-                  {formatInrWhole(product.price)}
-                </span>
+                <PricingLabel fields={product} size="lg" showSuggestion />
                 <StorefrontMerchBadges
                   featured={product.is_featured}
                   bestseller={product.is_bestseller}

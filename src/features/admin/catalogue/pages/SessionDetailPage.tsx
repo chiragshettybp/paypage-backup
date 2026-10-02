@@ -23,6 +23,12 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { formatDateTime, formatInr } from '../../../../lib/format'
+import {
+  formatPricingLabel,
+  formatPricingMode,
+  getDisplayPrice,
+  toPricingConfig,
+} from '../../../../lib/pricing'
 import type { AdminSessionDetail } from '../../lib/types'
 import { useAdminSession, useModerateSession } from '../hooks/useAdminCatalogue'
 import { merchandisingMeta, sessionStatusMeta } from '../lib/catalogueMeta'
@@ -67,6 +73,7 @@ export function SessionDetailPage() {
   const creator = detail.data?.creator ?? null
   const occupancy = detail.data?.occupancy ?? null
   const bookings = detail.data?.bookings ?? null
+  const pricingConfig = useMemo(() => toPricingConfig(session ?? {}), [session])
 
   const confirmCopy = useMemo(() => {
     if (!session || !confirm || !isModerationAction(confirm)) return null
@@ -243,6 +250,7 @@ export function SessionDetailPage() {
         sources={[
           { label: 'Revenue = confirmed-booking fee snapshots', kind: 'derived' },
           { label: 'Occupancy = per-slot status counts', kind: 'derived' },
+          { label: `Pricing ${formatPricingLabel(pricingConfig)}`, kind: 'authoritative' },
           { label: 'Updated ' + formatDateTime(session.updated_at), kind: 'authoritative' },
         ]}
       />
@@ -374,7 +382,30 @@ export function SessionDetailPage() {
           </h2>
           <dl className="mt-3 space-y-2.5 text-sm leading-5">
             <InfoRow label="Status" value={status.label} />
-            <InfoRow label="Price" value={formatInr(session.price)} />
+            <InfoRow label="Pricing" value={formatPricingMode(pricingConfig)} />
+            <InfoRow
+              label={pricingConfig.type === 'fixed' ? 'Fixed price' : 'Minimum price'}
+              value={
+                pricingConfig.type === 'fixed'
+                  ? pricingConfig.fixedPrice === 0
+                    ? 'Free'
+                    : formatInr(pricingConfig.fixedPrice)
+                  : pricingConfig.minimumPrice === 0
+                    ? 'Free minimum'
+                    : formatInr(pricingConfig.minimumPrice)
+              }
+            />
+            {pricingConfig.type === 'customer_decides' ? (
+              <InfoRow
+                label="Suggested price"
+                value={
+                  pricingConfig.suggestedPrice === null
+                    ? 'Not set'
+                    : formatInr(pricingConfig.suggestedPrice)
+                }
+              />
+            ) : null}
+            <InfoRow label="Public price" value={getDisplayPrice(pricingConfig)} />
             <InfoRow label="Duration" value={`${session.duration_minutes} minutes`} />
             <InfoRow label="Created" value={formatDateTime(session.created_at)} />
             <InfoRow label="Updated" value={formatDateTime(session.updated_at)} />

@@ -1,8 +1,9 @@
 import { useId } from 'react'
 import { Link } from 'react-router-dom'
-import { formatInrWhole } from '../../../lib/format'
 import { formatRating } from '../lib/storefront'
 import type { StorefrontSession } from '../../../lib/types'
+import { isFreePricing, toPricingConfig } from '../../../lib/pricing'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
 import { StorefrontMerchBadges } from './StorefrontMerchBadges'
 
 interface StorefrontSessionCardProps {
@@ -19,7 +20,11 @@ export function StorefrontSessionCard({
   interactive = true,
 }: StorefrontSessionCardProps) {
   const titleId = useId()
-  const free = session.price === 0
+  // Only a genuinely zero-charge session gets the Free pill and the plain
+  // "Book" CTA. A pay-what-you-like session priced from 0 is not free, it is
+  // open-ended, and `PricingLabel` says so.
+  const config = toPricingConfig(session)
+  const free = isFreePricing(config)
 
   const card = (
     <>
@@ -75,12 +80,11 @@ export function StorefrontSessionCard({
               Free
             </span>
           ) : (
-            <span
-              className="text-lg font-bold leading-7 tracking-tight tabular-nums"
-              style={{ color: 'var(--storefront-primary-text)' }}
-            >
-              {formatInrWhole(session.price)}
-            </span>
+            <PricingLabel
+              fields={session}
+              showSuggestion
+              color="var(--storefront-primary-text)"
+            />
           )}
         </span>
         <span

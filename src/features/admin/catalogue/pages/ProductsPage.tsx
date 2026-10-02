@@ -10,6 +10,7 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../../components/ui/LoadingState'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
+import { PricingLabel } from '../../../../components/ui/PricingLabel'
 import { Pagination } from '../../../finance/components/Pagination'
 import { formatDate } from '../../../../lib/format'
 import { PAGE_SIZE } from '../../../../lib/api'
@@ -107,7 +108,7 @@ export function ProductsPage() {
       key: 'price',
       header: 'Price',
       align: 'right',
-      render: (row) => <Amount value={row.price} />,
+      render: (row) => <PricingLabel fields={row} size="sm" showSuggestion />,
     },
     {
       key: 'orders',

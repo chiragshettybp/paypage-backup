@@ -75,11 +75,21 @@ export function maskEmail(email: string | null | undefined): string {
 export const FEE_TOLERANCE = 0.01
 
 /**
+ * The exact fields `verifyFeeSnapshot` reads. Narrower than the full snapshot
+ * on purpose: callers that only have the money columns can verify them, and
+ * adding a pricing column to a transaction can never break this check.
+ */
+export type FeeArithmetic = Pick<
+  AdminFeeSnapshot,
+  'gross_amount' | 'commission_amount' | 'transaction_fee_amount' | 'creator_net_amount'
+>
+
+/**
  * Verify a purchase-time fee snapshot instead of recomputing it: fees were
  * frozen when the order/booking was placed, so we can only assert the pieces
  * add up. Null amounts count as zero (commission may be waived).
  */
-export function verifyFeeSnapshot(snapshot: AdminFeeSnapshot): {
+export function verifyFeeSnapshot(snapshot: FeeArithmetic): {
   consistent: boolean
   delta: number
 } {

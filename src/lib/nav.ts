@@ -60,7 +60,7 @@ export const creatorNavSections: NavSection[] = [
     items: [
       { key: 'products', label: 'Products', to: '/dashboard?view=products', icon: Package, view: 'products' },
       { key: 'sessions', label: 'Sessions', to: '/dashboard?view=sessions', icon: CalendarClock, view: 'sessions' },
-      { key: 'storefront', label: 'Storefront', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
+{ key: 'storefront', label: 'Link In Bio', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
     ],
   },
   {
@@ -139,7 +139,7 @@ export const creatorMobileNav: NavLinkItem[] = [
 ]
 
 export const creatorMoreNav: NavItem[] = [
-  { key: 'storefront', label: 'Storefront', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
+  { key: 'storefront', label: 'Link In Bio', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
   { key: 'autodm', label: 'AutoDM', to: '/autodm', icon: MessageCircle },
   { key: 'orders', label: 'Orders', to: '/dashboard?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'bookings', label: 'Bookings', to: '/dashboard?view=bookings', icon: CalendarCheck, view: 'bookings' },

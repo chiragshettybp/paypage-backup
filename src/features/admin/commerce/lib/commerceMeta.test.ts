@@ -72,16 +72,13 @@ describe('verifyFeeSnapshot', () => {
   })
 
   it('accepts waivers when commission is null (counted as zero)', () => {
-    const { gross_amount, transaction_fee_amount, fee_config_version } = base
+    const { gross_amount, transaction_fee_amount } = base
     expect(
       verifyFeeSnapshot({
         gross_amount,
-        commission_rate: 0.1,
         commission_amount: null,
-        transaction_fee_rate: 0.01,
         transaction_fee_amount,
         creator_net_amount: 990,
-        fee_config_version,
       }),
     ).toEqual({ consistent: true, delta: 0 })
   })

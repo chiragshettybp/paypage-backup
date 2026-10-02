@@ -1,22 +1,32 @@
 import { SESSION_LIMITS } from '../../../lib/constants'
+import type { PricingErrors, PricingType } from '../../../lib/pricing'
+import { toMoneyInput, toPricingConfig } from '../../../lib/pricing'
 import type { SessionStatus } from '../../../lib/types'
 import type { StatusTone } from '../../../components/ui/StatusPill'
-import { parsePrice } from '../../products/lib/productForm'
+import { toFormPricingConfig, validatePricingFields } from '../../products/lib/productForm'
 
 export interface SessionFormValues {
   title: string
   description: string
   duration_minutes: string
-  price: string
+  /** The pricing mode and its amounts, all as editable text. */
+  pricing_type: string
+  fixed_price: string
+  minimum_price: string
+  suggested_price: string
 }
 
-export type SessionFormErrors = Partial<Record<'title' | 'description' | 'duration_minutes' | 'price', string>>
+export type SessionFormErrors = Partial<Record<'title' | 'description' | 'duration_minutes', string>> &
+  PricingErrors
 
 export const EMPTY_SESSION_FORM: SessionFormValues = {
   title: '',
   description: '',
   duration_minutes: '30',
-  price: '',
+  pricing_type: 'fixed',
+  fixed_price: '',
+  minimum_price: '',
+  suggested_price: '',
 }
 
 export const SESSION_STATUS_META: Record<SessionStatus, { label: string; tone: StatusTone }> = {
@@ -54,12 +64,8 @@ export function validateSessionForm(values: SessionFormValues): SessionFormError
   else if (duration > SESSION_LIMITS.durationMax)
     errors.duration_minutes = `Maximum duration is ${SESSION_LIMITS.durationMax} minutes.`
 
-  const price = parsePrice(values.price)
-  if (!values.price.trim()) errors.price = 'A price is required.'
-  else if (price === null) errors.price = 'Enter a valid amount (up to 2 decimals).'
-  else if (price <= 0) errors.price = 'Price must be greater than ₹0.'
-  else if (price > SESSION_LIMITS.maxPrice)
-    errors.price = `Price can’t exceed ₹${SESSION_LIMITS.maxPrice.toLocaleString('en-IN')}.`
+  // Identical pricing rules to products, via the shared helper.
+  Object.assign(errors, validatePricingFields(values))
 
   return errors
 }
@@ -69,14 +75,23 @@ export interface SessionPayload {
   description: string
   duration_minutes: number
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
 }
 
 export function toSessionPayload(values: SessionFormValues): SessionPayload {
+  const config = toFormPricingConfig(values)
   return {
     title: values.title.trim(),
     description: values.description.trim(),
     duration_minutes: parseDuration(values.duration_minutes) ?? 0,
-    price: parsePrice(values.price) ?? 0,
+    // `price` stays the canonical fixed amount; the database CHECK forces 0 for
+    // customer_decides, and `toPricingConfig` normalises it away on the way in.
+    price: config.fixedPrice,
+    pricing_type: config.type,
+    minimum_price: config.type === 'customer_decides' ? config.minimumPrice : null,
+    suggested_price: config.type === 'customer_decides' ? config.suggestedPrice : null,
   }
 }
 
@@ -85,11 +100,21 @@ export function sessionToFormValues(session: {
   description: string | null
   duration_minutes: number
   price: number
+  pricing_type?: PricingType | string | null
+  minimum_price?: number | null
+  suggested_price?: number | null
 }): SessionFormValues {
+  const config = toPricingConfig(session)
   return {
     title: session.title,
     description: session.description ?? '',
     duration_minutes: String(session.duration_minutes ?? ''),
-    price: String(session.price ?? ''),
+    pricing_type: config.type,
+    fixed_price: config.type === 'fixed' ? toMoneyInput(config.fixedPrice) : '',
+    minimum_price: config.type === 'customer_decides' ? toMoneyInput(config.minimumPrice) : '',
+    suggested_price:
+      config.type === 'customer_decides' && config.suggestedPrice !== null
+        ? toMoneyInput(config.suggestedPrice)
+        : '',
   }
 }

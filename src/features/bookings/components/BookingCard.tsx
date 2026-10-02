@@ -4,6 +4,7 @@ import { Amount } from '../../../components/ui/Amount'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { InlineLoader } from '../../../components/ui/LoadingState'
 import { formatDateTime, formatTime } from '../../../lib/format'
+import { formatPaidAmount, formatPricingMode, toPricingConfig } from '../../../lib/pricing'
 import { bookingStatusMeta } from '../../finance/lib/status'
 import { useCompleteBooking } from '../hooks/useBookings'
 import type { EnrichedBooking } from '../../../lib/types'
@@ -67,8 +68,11 @@ export function BookingCard({ booking, role }: BookingCardProps) {
 
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <span className="text-sm font-semibold text-foreground">
-              <Amount value={booking.gross_amount} />
+              {formatPaidAmount(booking.gross_amount)}
             </span>
+            {booking.pricing_type === 'customer_decides' ? (
+              <span className="text-xs text-muted">{formatPricingMode(toPricingConfig(booking))}</span>
+            ) : null}
             {role === 'seller' && booking.creator_net_amount != null ? (
               <span className="text-xs text-success">
                 +<Amount value={booking.creator_net_amount} />

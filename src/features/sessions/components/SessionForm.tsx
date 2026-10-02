@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@heroui/react'
 import { FormField } from '../../../components/ui/FormField'
+import { PricingFields } from '../../../components/ui/PricingFields'
 import { TextareaField } from '../../../components/ui/TextareaField'
 import { SESSION_LIMITS } from '../../../lib/constants'
 import {
@@ -81,16 +82,13 @@ export function SessionForm({
             inputMode="numeric"
             required
           />
-          <FormField
-            id="session-price"
-            label="Price (₹)"
-            value={values.price}
-            onChange={(value) => patch({ price: value })}
-            error={errors.price}
-            placeholder="499"
-            inputMode="decimal"
-            required
-          />
+          <PricingFields
+          values={values}
+          onChange={patch}
+          errors={errors}
+          maxAmount={SESSION_LIMITS.maxPrice}
+          isDisabled={isSubmitting}
+        />
         </div>
         <p className="text-xs leading-4 text-muted">
           Slots are generated in increments of this duration when you add availability.

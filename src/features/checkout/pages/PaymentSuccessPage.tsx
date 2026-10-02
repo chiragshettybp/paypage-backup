@@ -109,7 +109,9 @@ export function PaymentSuccessPage() {
           <p className="mx-auto max-w-md text-sm leading-5 text-muted">
             {status === 'refunded'
               ? 'This payment was refunded. If you have questions, contact the creator.'
-              : 'Your payment didn’t go through, so you haven’t been charged.'}
+              : statusQuery.data?.is_free
+                ? 'This was a free item, so there was nothing to charge — but that time slot was booked by someone else moments before. Please go back and choose another.'
+                : 'Your payment didn’t go through, so you haven’t been charged.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button onPress={() => navigate(-1)}>Try again</Button>
@@ -128,24 +130,33 @@ export function PaymentSuccessPage() {
     )
   }
 
+  const isFreePurchase = statusQuery.data?.is_free === true
+
   if (status === 'captured') {
     return (
       <div className="page-narrow page-pad-comfort space-y-6">
         <div className="space-y-3 text-center">
           <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden="true" />
-          <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">Payment successful</h1>
+          <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">
+            {isFreePurchase ? 'It’s yours' : 'Payment successful'}
+          </h1>
           <p className="mx-auto max-w-md text-sm leading-5 text-muted">
             {statusQuery.data?.item_title ? (
               <>
-                You bought <span className="font-medium text-foreground">{statusQuery.data.item_title}</span>
-                {statusQuery.data.amount ? (
+                You got <span className="font-medium text-foreground">{statusQuery.data.item_title}</span>
+                {isFreePurchase ? (
+                  ' for free.'
+                ) : statusQuery.data.amount ? (
                   <>
                     {' '}
                     for <Amount value={statusQuery.data.amount} className="font-medium" />
                   </>
-                ) : null}
-                .
+                ) : (
+                  '.'
+                )}
               </>
+            ) : isFreePurchase ? (
+              'This one was free — no payment was needed.'
             ) : (
               'Your payment has been confirmed.'
             )}

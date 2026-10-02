@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { Clock } from 'lucide-react'
-import { Amount } from '../../../components/ui/Amount'
-import { StatusPill } from '../../../components/ui/StatusPill'
 import { MerchTagButton } from '../../../components/ui/MerchTagButton'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
+import { StatusPill } from '../../../components/ui/StatusPill'
 import { timeAgo } from '../../../lib/format'
 import type { Session } from '../../../lib/types'
 import { SESSION_STATUS_META } from '../lib/sessionForm'
@@ -57,7 +57,7 @@ export function SessionRow({ session }: { session: Session }) {
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <Amount value={session.price} className="text-sm font-semibold" />
+        <PricingLabel fields={session} size="sm" showSuggestion />
         <SessionStatusActions session={session} />
       </div>
     </li>

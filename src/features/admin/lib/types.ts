@@ -1,4 +1,4 @@
-import type { AutoDMRequestStatus, BalanceSummary, Role, StoreJson, Withdrawal } from '../../../lib/types'
+import type { AutoDMRequestStatus, BalanceSummary, PricingType, Role, StoreJson, Withdrawal } from '../../../lib/types'
 
 export type { Paged } from '../../../lib/types'
 
@@ -226,6 +226,9 @@ export interface AdminProduct {
   title: string
   description: string
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   status: ProductStatusFilter
   is_featured: boolean
   is_bestseller: boolean
@@ -266,6 +269,9 @@ export interface AdminProductDetail {
     title: string
     description: string
     price: number
+    pricing_type: PricingType
+    minimum_price: number | null
+    suggested_price: number | null
     status: ProductStatusFilter
     is_featured: boolean
     is_bestseller: boolean
@@ -285,6 +291,9 @@ export interface AdminSession {
   description: string
   duration_minutes: number
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   status: SessionStatusFilter
   is_featured: boolean
   is_bestseller: boolean
@@ -325,6 +334,9 @@ export interface AdminSessionDetail {
     description: string
     duration_minutes: number
     price: number
+    pricing_type: PricingType
+    minimum_price: number | null
+    suggested_price: number | null
     status: SessionStatusFilter
     is_featured: boolean
     is_bestseller: boolean
@@ -363,6 +375,13 @@ export interface AdminFeeSnapshot {
   transaction_fee_amount: number | null
   creator_net_amount: number | null
   fee_config_version: number
+  /** Pricing snapshot, also frozen at purchase time. */
+  pricing_type: PricingType
+  priced_fixed_amount: number | null
+  priced_minimum_amount: number | null
+  priced_suggested_amount: number | null
+  customer_selected_amount: number | null
+  is_free: boolean
 }
 
 export interface AdminOrderRow extends AdminFeeSnapshot {
@@ -489,6 +508,13 @@ export interface AdminOrderDetail {
     transaction_fee_amount: number
     creator_net_amount: number
     fee_config_version: number
+    /** Pricing snapshot frozen at purchase. */
+    pricing_type: PricingType
+    priced_fixed_amount: number | null
+    priced_minimum_amount: number | null
+    priced_suggested_amount: number | null
+    customer_selected_amount: number | null
+    is_free: boolean
     status: OrderStatusFilter
     created_at: string
     updated_at: string
@@ -533,6 +559,13 @@ export interface AdminBookingDetail {
     transaction_fee_amount: number
     creator_net_amount: number
     fee_config_version: number
+    /** Pricing snapshot frozen at purchase. */
+    pricing_type: PricingType
+    priced_fixed_amount: number | null
+    priced_minimum_amount: number | null
+    priced_suggested_amount: number | null
+    customer_selected_amount: number | null
+    is_free: boolean
     meeting_link: string | null
     cancel_reason: string | null
     cancelled_at: string | null

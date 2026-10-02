@@ -165,6 +165,9 @@ export async function buildState(service: ReturnType<typeof createClient>, payme
     reference_id: payment.reference_id,
     amount: Number(payment.amount),
     currency: payment.currency,
+    // A ₹0 purchase completes without any gateway, so the client renders a
+    // "Free" receipt instead of a payment summary.
+    is_free: Number(payment.amount) === 0,
     item_title: null as string | null,
     buyer_email: null as string | null,
     product_id: null as string | null,

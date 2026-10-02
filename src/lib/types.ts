@@ -14,6 +14,15 @@ export type AutoDMRequestStatus = Exclude<AutoDMStatus, 'none'>
 export type LedgerType = 'sale' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'
 export type StoreJson = Record<string, string>
 
+/**
+ * Pricing mode for both Digital Products and 1:1 Sessions.
+ *
+ * Re-exported from the single pricing domain so every layer shares one type;
+ * the full rules live in `src/lib/pricing.ts`.
+ */
+export type { PricingType } from './pricing'
+import type { PricingType } from './pricing'
+
 export interface Profile {
   id: string
   email: string
@@ -217,6 +226,9 @@ export interface StorefrontProduct {
   title: string
   description: string
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   thumbnail_url: string | null
   status: ProductStatus
   is_featured: boolean
@@ -231,6 +243,9 @@ export interface StorefrontSession {
   description: string
   duration_minutes: number
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   status: SessionStatus
   is_featured: boolean
   is_bestseller: boolean
@@ -299,7 +314,11 @@ export interface Product {
   creator_id: string
   title: string
   description: string
+  /** Canonical fixed price. Meaningful only when pricing_type = 'fixed'. */
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   thumbnail_url: string | null
   file_path: string | null
   status: ProductStatus
@@ -315,7 +334,11 @@ export interface Session {
   title: string
   description: string
   duration_minutes: number
+  /** Canonical fixed price. Meaningful only when pricing_type = 'fixed'. */
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   status: SessionStatus
   is_featured: boolean
   is_bestseller: boolean
@@ -346,6 +369,14 @@ export interface Order {
   transaction_fee_amount: number | null
   creator_net_amount: number | null
   fee_config_version: number
+  // Pricing snapshot, frozen at purchase time. Never recomputed from the
+  // catalogue, so later price edits can never rewrite history.
+  pricing_type: PricingType
+  priced_fixed_amount: number | null
+  priced_minimum_amount: number | null
+  priced_suggested_amount: number | null
+  customer_selected_amount: number | null
+  is_free: boolean
   status: OrderStatus
   created_at: string
   updated_at: string
@@ -366,6 +397,14 @@ export interface Booking {
   transaction_fee_amount: number | null
   creator_net_amount: number | null
   fee_config_version: number
+  // Pricing snapshot, frozen at purchase time. Never recomputed from the
+  // catalogue, so later price edits can never rewrite history.
+  pricing_type: PricingType
+  priced_fixed_amount: number | null
+  priced_minimum_amount: number | null
+  priced_suggested_amount: number | null
+  customer_selected_amount: number | null
+  is_free: boolean
   status: BookingStatus
   created_at: string
   updated_at: string
@@ -426,6 +465,8 @@ export interface CheckoutIntent {
   reference_type: 'order' | 'booking'
   reference_id: string
   status?: VerifiedPaymentStatus
+  /** Set on the ₹0 path: no gateway was involved. */
+  is_free?: boolean
 }
 
 export type VerifiedPaymentStatus =
@@ -451,6 +492,8 @@ export interface VerifiedPayment {
   product_id?: string | null
   booking?: { start_time?: string; end_time?: string } | null
   slot_unavailable?: boolean
+  /** A ₹0 purchase: no gateway, no money movement. */
+  is_free?: boolean
 }
 
 export interface DeliveryInfo {
@@ -469,6 +512,9 @@ export interface CheckoutItemSummary {
   id: string
   title: string
   price: number
+  pricing_type: PricingType
+  minimum_price: number | null
+  suggested_price: number | null
   thumbnail_url: string | null
   creator_username: string | null
   slot: { id: string; start_time: string; end_time: string } | null

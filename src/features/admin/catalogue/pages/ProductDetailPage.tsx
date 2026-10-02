@@ -20,6 +20,12 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { formatDateTime, formatInr } from '../../../../lib/format'
+import {
+  formatPricingLabel,
+  formatPricingMode,
+  getDisplayPrice,
+  toPricingConfig,
+} from '../../../../lib/pricing'
 import { useAdminProduct, useModerateProduct } from '../hooks/useAdminCatalogue'
 import { merchandisingMeta, productStatusMeta } from '../lib/catalogueMeta'
 import { useAdminPin } from '../../pin/context/AdminPinProvider'
@@ -57,6 +63,7 @@ export function ProductDetailPage() {
   const creator = detail.data?.creator ?? null
   const sales = detail.data?.sales ?? null
   const accessCount = detail.data?.access_count ?? 0
+  const pricingConfig = useMemo(() => toPricingConfig(product ?? {}), [product])
 
   const confirmCopy = useMemo(() => {
     if (!product || !confirm || !isModerationAction(confirm)) return null
@@ -232,7 +239,7 @@ export function ProductDetailPage() {
       <PageMetaBar
         sources={[
           { label: 'Revenue = paid-order fee snapshots', kind: 'derived' },
-          { label: 'Price ' + new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(product.price), kind: 'authoritative' },
+          { label: `Pricing ${formatPricingLabel(pricingConfig)}`, kind: 'authoritative' },
           { label: 'Updated ' + formatDateTime(product.updated_at), kind: 'authoritative' },
         ]}
       />
@@ -322,7 +329,30 @@ export function ProductDetailPage() {
           </h2>
           <dl className="mt-3 space-y-2.5 text-sm leading-5">
             <InfoRow label="Status" value={status.label} />
-            <InfoRow label="Price" value={formatInr(product.price)} />
+            <InfoRow label="Pricing" value={formatPricingMode(pricingConfig)} />
+            <InfoRow
+              label={pricingConfig.type === 'fixed' ? 'Fixed price' : 'Minimum price'}
+              value={
+                pricingConfig.type === 'fixed'
+                  ? pricingConfig.fixedPrice === 0
+                    ? 'Free'
+                    : formatInr(pricingConfig.fixedPrice)
+                  : pricingConfig.minimumPrice === 0
+                    ? 'Free minimum'
+                    : formatInr(pricingConfig.minimumPrice)
+              }
+            />
+            {pricingConfig.type === 'customer_decides' ? (
+              <InfoRow
+                label="Suggested price"
+                value={
+                  pricingConfig.suggestedPrice === null
+                    ? 'Not set'
+                    : formatInr(pricingConfig.suggestedPrice)
+                }
+              />
+            ) : null}
+            <InfoRow label="Public price" value={getDisplayPrice(pricingConfig)} />
             <InfoRow label="Created" value={formatDateTime(product.created_at)} />
             <InfoRow label="Updated" value={formatDateTime(product.updated_at)} />
             <InfoRow

@@ -1,9 +1,9 @@
 import { Activity, CalendarCheck, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Amount } from '../../../components/ui/Amount'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { timeAgo } from '../../../lib/format'
+import { formatPaidAmount, formatPricingMode, toPricingConfig } from '../../../lib/pricing'
 import { bookingStatusMeta, ledgerTypeMeta, orderStatusMeta } from '../../finance/lib/status'
 import type { Booking, LedgerEntry, Order } from '../../../lib/types'
 
@@ -11,7 +11,8 @@ interface ActivityItem {
   id: string
   title: string
   subtitle?: string
-  amount: number
+  amountDisplay: string
+  pricingHint?: string
   created_at: string
   statusTone: 'green' | 'amber' | 'red' | 'blue' | 'slate'
   statusLabel: string
@@ -34,7 +35,8 @@ function buildItems({ orders, bookings, ledger }: RecentActivityProps): Activity
         id: `order-${order.id}`,
         title: 'Product order',
         subtitle: order.buyer_name,
-        amount: Number(order.gross_amount ?? 0),
+        amountDisplay: formatPaidAmount(order.gross_amount),
+        pricingHint: order.pricing_type === 'customer_decides' ? formatPricingMode(toPricingConfig(order)) : undefined,
         created_at: order.created_at,
         statusTone: meta.tone,
         statusLabel: meta.label,
@@ -47,7 +49,8 @@ function buildItems({ orders, bookings, ledger }: RecentActivityProps): Activity
         id: `booking-${booking.id}`,
         title: 'Session booking',
         subtitle: booking.buyer_name,
-        amount: Number(booking.gross_amount ?? 0),
+        amountDisplay: formatPaidAmount(booking.gross_amount),
+        pricingHint: booking.pricing_type === 'customer_decides' ? formatPricingMode(toPricingConfig(booking)) : undefined,
         created_at: booking.created_at,
         statusTone: meta.tone,
         statusLabel: meta.label,
@@ -60,7 +63,7 @@ function buildItems({ orders, bookings, ledger }: RecentActivityProps): Activity
         id: `ledger-${entry.id}`,
         title: meta.label,
         subtitle: undefined,
-        amount: Number(entry.amount ?? 0),
+        amountDisplay: formatPaidAmount(entry.amount),
         created_at: entry.created_at,
         statusTone: meta.tone,
         statusLabel: meta.label,
@@ -103,7 +106,8 @@ export function RecentActivity(props: RecentActivityProps) {
               <StatusPill tone={item.statusTone} label={item.statusLabel} />
             </div>
             <div className="flex shrink-0 flex-col items-end gap-0.5">
-              <Amount value={item.amount} tone={item.amount < 0 ? 'negative' : 'default'} className="text-sm" />
+              <span className="text-sm font-semibold text-foreground">{item.amountDisplay}</span>
+              {item.pricingHint ? <span className="text-[10px] text-muted">{item.pricingHint}</span> : null}
               <span className="text-xs text-muted">{timeAgo(item.created_at)}</span>
             </div>
           </li>

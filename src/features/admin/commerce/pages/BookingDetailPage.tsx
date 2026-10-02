@@ -23,6 +23,11 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { formatDateTime } from '../../../../lib/format'
+import {
+  formatPaidAmount,
+  formatPricingMode,
+  toPricingConfig,
+} from '../../../../lib/pricing'
 import { useAdminBooking, useAdminCancelBooking, useAdminCompleteBooking, useAdminConfirmBooking } from '../hooks/useAdminCommerce'
 import { bookingStatusMeta, verifyFeeSnapshot } from '../lib/commerceMeta'
 import { TraceChain } from '../components/TraceChain'
@@ -153,13 +158,42 @@ export function BookingDetailPage() {
           </div>
         }
       />
-      <PageMetaBar
+<PageMetaBar
         sources={[
           { label: 'Fees frozen at purchase — verified, not recomputed', kind: 'authoritative' },
           { label: booking.meeting_link ? 'Meeting link shown to admins only' : 'No meeting link on record', kind: 'authoritative' },
           { label: refundRequired ? 'Money captured — must be refunded' : 'No money pending refund', kind: refundRequired ? 'derived' : 'authoritative' },
         ]}
       />
+
+      <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-foreground">
+          <Receipt className="size-4 text-muted" aria-hidden="true" />
+          Pricing at purchase
+        </h2>
+        <dl className="mt-3 grid gap-2.5 sm:grid-cols-2 text-sm leading-5">
+          <InfoRow label="Mode" value={formatPricingMode(toPricingConfig(booking))} />
+          <InfoRow
+            label={booking.pricing_type === 'fixed' ? 'Fixed price' : 'Minimum price'}
+            value={
+              booking.pricing_type === 'fixed'
+                ? booking.priced_fixed_amount === 0
+                  ? 'Free'
+                  : formatInr(booking.priced_fixed_amount ?? 0)
+                : booking.priced_minimum_amount === 0
+                  ? 'Free minimum'
+                  : formatInr(booking.priced_minimum_amount ?? 0)
+            }
+          />
+          {booking.pricing_type === 'customer_decides' && booking.priced_suggested_amount !== null && (
+            <InfoRow label="Suggested price" value={formatInr(booking.priced_suggested_amount ?? 0)} />
+          )}
+          {booking.pricing_type === 'customer_decides' && booking.customer_selected_amount !== null && (
+            <InfoRow label="Customer paid" value={formatInr(booking.customer_selected_amount ?? 0)} />
+          )}
+          <InfoRow label="Total" value={formatPaidAmount(booking.gross_amount)} />
+        </dl>
+      </section>
 
       {refundRequired && capturedPayment ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4">

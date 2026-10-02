@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, toast } from '@heroui/react'
-import { Lock, ShoppingBag } from 'lucide-react'
+import { CheckCircle2, Lock, ShoppingBag } from 'lucide-react'
 import { Amount } from '../../../components/ui/Amount'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { FullPageLoader } from '../../../components/ui/LoadingState'
+import { PayWhatYouLikeField } from '../../../components/ui/PayWhatYouLikeField'
 import { useAuth } from '../../../hooks/useAuth'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { ACCENT_COLOR_DEFAULT, APP_NAME } from '../../../lib/constants'
 import { env, isRazorpayConfigured } from '../../../lib/config'
+import { formatInrWhole } from '../../../lib/format'
+import {
+  getCheckoutAmount,
+  getMinimumPrice,
+  getSuggestedPrice,
+  parseMoney,
+  toPricingConfig,
+  toMoneyInput,
+} from '../../../lib/pricing'
 import { errorMessage } from '../../../lib/validators'
 import type { CreateCheckoutIntentInput } from '../../../lib/api'
-import { useCheckoutItem, useCreateCheckoutIntent, useVerifyPayment } from '../hooks/useCheckout'
+import {
+  useCheckoutItem,
+  useCompleteFreePurchase,
+  useCreateCheckoutIntent,
+  useVerifyPayment,
+} from '../hooks/useCheckout'
 import {
   checkoutIdempotencyKey,
   clearCheckoutIdempotencyKey,
@@ -44,6 +59,7 @@ export function CheckoutPage() {
   )
 
   const createIntent = useCreateCheckoutIntent()
+  const completeFree = useCompleteFreePurchase()
   const verify = useVerifyPayment()
 
   const [name, setName] = useState('')
@@ -51,6 +67,7 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({})
   const [prefilled, setPrefilled] = useState(false)
   const [stage, setStage] = useState<'idle' | 'creating' | 'awaiting' | 'verifying'>('idle')
+  const [selectedAmount, setSelectedAmount] = useState('')
   const payingRef = useRef(false)
 
   useDocumentTitle('Checkout')
@@ -65,9 +82,32 @@ export function CheckoutPage() {
   }, [profile, email, prefilled])
 
   const item = itemQuery.data ?? null
+
+  /**
+   * The pricing configuration, resolved once and reused for the selector, the
+   * summary, the idempotency scope and the button label — so those can never
+   * disagree about what is being charged.
+   */
+  const pricing = useMemo(() => toPricingConfig(item ?? {}), [item])
+  const needsCustomerChoice = item !== null && pricing.type === 'customer_decides'
+  const resolvedAmount = useMemo(
+    () => getCheckoutAmount(pricing, selectedAmount),
+    [pricing, selectedAmount],
+  )
+
+  // Seed the choice so the recommended amount is preselected, then reset whenever
+  // the item (or its pricing) changes so a previous amount is never carried over.
+  useEffect(() => {
+    if (!item || !needsCustomerChoice) {
+      setSelectedAmount('')
+      return
+    }
+    setSelectedAmount(toMoneyInput(getSuggestedPrice(pricing) ?? getMinimumPrice(pricing)))
+  }, [item, needsCustomerChoice, pricing])
+
   const idempotencyScope = useMemo(
-    () => `${validType ? type : 'product'}:${id ?? ''}:${slotId ?? 'none'}`,
-    [validType, type, id, slotId],
+    () => `${validType ? type : 'product'}:${id ?? ''}:${slotId ?? 'none'}:${resolvedAmount ?? 'unset'}`,
+    [validType, type, id, slotId, resolvedAmount],
   )
 
   if (!validType || !id) {
@@ -115,8 +155,12 @@ export function CheckoutPage() {
     )
   }
 
-  const isBusy = stage !== 'idle' || createIntent.isPending || verify.isPending
-  const canPay = isRazorpayConfigured && item.price > 0
+  const isBusy = stage !== 'idle' || createIntent.isPending || completeFree.isPending || verify.isPending
+
+  /** ₹0 never reaches a gateway, so it needs no Razorpay configuration. */
+  const isFreeAmount = resolvedAmount === 0
+  const amountIsValid = resolvedAmount !== null
+  const canPay = amountIsValid && (isFreeAmount || isRazorpayConfigured)
 
   function validate(): boolean {
     const next: { name?: string; email?: string } = {}
@@ -131,24 +175,50 @@ export function CheckoutPage() {
     if (isBusy || !item || payingRef.current) return
     if (!isCheckoutType(type) || !id) return
     if (!validate()) return
+    if (resolvedAmount === null) {
+      toast.danger('Please choose an amount to continue.')
+      return
+    }
 
     payingRef.current = true
     setStage('creating')
+
+    const input: CreateCheckoutIntentInput = {
+      type,
+      id,
+      slotId: type === 'session' ? (slotId ?? undefined) : undefined,
+      // Only sent for a customer-decided item; the server ignores it for a
+      // fixed price and re-validates it against the configured minimum.
+      ...(needsCustomerChoice ? { amount: resolvedAmount } : {}),
+      buyerName: name.trim(),
+      buyerEmail: buyerEmail.trim().toLowerCase(),
+      idempotencyKey: checkoutIdempotencyKey(idempotencyScope),
+    }
+    const usernameParam = item.creator_username ? `&username=${item.creator_username}` : ''
+
     try {
+      // ---- Free path -------------------------------------------------------
+      // A ₹0 purchase is completed entirely server-side. No Razorpay order is
+      // created and no gateway script is loaded.
+      if (isFreeAmount) {
+        const intent = await completeFree.mutateAsync(input)
+        clearCheckoutIdempotencyKey(idempotencyScope)
+        if (!intent) {
+          setStage('idle')
+          toast.danger('Could not complete your free purchase. Please try again.')
+          return
+        }
+        setStage('idle')
+        navigate(`/payment/success?payment=${intent.payment_id}${usernameParam}`, { replace: true })
+        return
+      }
+
+      // ---- Paid path -------------------------------------------------------
       const loaded = await loadRazorpay()
       if (!loaded) {
         setStage('idle')
         toast.danger('Could not load the secure payment window. Check your connection and try again.')
         return
-      }
-
-      const input: CreateCheckoutIntentInput = {
-        type,
-        id,
-        slotId: type === 'session' ? (slotId ?? undefined) : undefined,
-        buyerName: name.trim(),
-        buyerEmail: buyerEmail.trim().toLowerCase(),
-        idempotencyKey: checkoutIdempotencyKey(idempotencyScope),
       }
 
       const intent = await createIntent.mutateAsync(input)
@@ -157,7 +227,6 @@ export function CheckoutPage() {
         toast.danger('Could not start checkout. Please try again.')
         return
       }
-      const usernameParam = item.creator_username ? `&username=${item.creator_username}` : ''
       if (intent.status === 'captured') {
         clearCheckoutIdempotencyKey(idempotencyScope)
         navigate(`/payment/success?payment=${intent.payment_id}${usernameParam}`, { replace: true })
@@ -237,7 +306,19 @@ export function CheckoutPage() {
       </div>
 
       <div className="space-y-5">
-        <OrderSummaryCard item={item} />
+        <OrderSummaryCard item={item} selectedAmount={selectedAmount} finalAmount={resolvedAmount} />
+
+        {needsCustomerChoice ? (
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+            <PayWhatYouLikeField
+              config={pricing}
+              value={selectedAmount}
+              onChange={setSelectedAmount}
+              isDisabled={isBusy}
+            />
+          </div>
+        ) : null}
+
         <BuyerDetailsForm
           name={name}
           email={buyerEmail}
@@ -254,29 +335,57 @@ export function CheckoutPage() {
           isDisabled={isBusy}
         />
 
-        {!canPay ? (
+        {!canPay && amountIsValid ? (
           <p role="note" className="rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm leading-5 text-warning-soft-foreground">
             Online payments aren’t available right now. Please try again later.
           </p>
         ) : null}
 
-        <Button fullWidth size="lg" className="min-h-12" isPending={isBusy} isDisabled={!canPay || isBusy} onPress={handlePay}>
-          <Lock className="size-4" aria-hidden="true" />
-          Pay <Amount value={item.price} /> securely
+        {!amountIsValid ? (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm leading-5 text-danger-soft-foreground">
+            {parseMoney(selectedAmount) === null
+              ? 'Enter a valid amount to continue.'
+              : `Please choose at least ${formatInrWhole(getMinimumPrice(pricing))}.`}
+          </p>
+        ) : null}
+
+        <Button
+          fullWidth
+          size="lg"
+          className="min-h-12"
+          isPending={isBusy}
+          isDisabled={!canPay || isBusy}
+          onPress={handlePay}
+        >
+          {isFreeAmount ? (
+            <>
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              Get it for free
+            </>
+          ) : (
+            <>
+              <Lock className="size-4" aria-hidden="true" />
+              Pay {resolvedAmount !== null ? <Amount value={resolvedAmount} /> : ''} securely
+            </>
+          )}
         </Button>
 
         <p className="text-center text-xs leading-4 text-muted">
-          Payments are processed securely by Razorpay. You’ll get a receipt by email.
+          {isFreeAmount
+            ? 'No payment needed — you’ll get instant access right away.'
+            : 'Payments are processed securely by Razorpay. You’ll get a receipt by email.'}
         </p>
       </div>
 
       <ProcessingModal
         isOpen={stage === 'creating' || stage === 'verifying'}
-        title={stage === 'verifying' ? 'Confirming your payment' : 'Opening secure payment'}
+        title={stage === 'verifying' ? 'Confirming your payment' : isFreeAmount ? 'Getting your item' : 'Opening secure payment'}
         description={
           stage === 'verifying'
             ? 'Please wait while we verify this with the payment provider.'
-            : 'Contacting the payment provider…'
+            : isFreeAmount
+              ? 'Setting everything up for you…'
+              : 'Contacting the payment provider…'
         }
       />
       {stage === 'awaiting' ? (

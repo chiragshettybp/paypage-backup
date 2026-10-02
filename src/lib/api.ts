@@ -40,6 +40,26 @@ import type {
 export const PROFILE_COLUMNS =
   'id, email, name, username, avatar_url, bio, social_links, phone, terms_accepted_at, payout_details, role, is_suspended, storefront_visible, created_at, updated_at'
 
+// ---------------------------------------------------------------------------
+// Catalogue pricing columns
+// ---------------------------------------------------------------------------
+// These allow-lists are shared so the storefront, the builder preview and the
+// checkout page can never disagree about which pricing fields they read. Every
+// explicit `.select(...)` that returns a product/session for display or
+// checkout must include the full pricing group.
+
+/** Products, minus delivery-only columns the storefront never shows. */
+const STOREFRONT_PRODUCT_COLUMNS =
+  'id, creator_id, title, description, price, pricing_type, minimum_price, suggested_price, thumbnail_url, status, is_featured, is_bestseller, created_at'
+
+/** Sessions, minus the slot list which is fetched separately. */
+const STOREFRONT_SESSION_COLUMNS =
+  'id, creator_id, title, description, duration_minutes, price, pricing_type, minimum_price, suggested_price, status, is_featured, is_bestseller, created_at'
+
+/** Checkout needs the pricing fields to render the amount picker. */
+const CHECKOUT_PRODUCT_COLUMNS = 'id, creator_id, title, price, pricing_type, minimum_price, suggested_price, thumbnail_url, status'
+const CHECKOUT_SESSION_COLUMNS = 'id, creator_id, title, price, pricing_type, minimum_price, suggested_price, status'
+
 export async function fetchProfile(userId: string): Promise<Profile> {
   const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).single()
   if (error) throw error
@@ -82,7 +102,7 @@ export async function fetchPublishedProductsByCreator(
 ): Promise<StorefrontProduct[]> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, creator_id, title, description, price, thumbnail_url, status, is_featured, is_bestseller, created_at')
+    .select(STOREFRONT_PRODUCT_COLUMNS)
     .eq('status', 'published')
     .eq('creator_id', creatorId)
     .order('created_at', { ascending: false })
@@ -95,7 +115,7 @@ export async function fetchActiveSessionsByCreator(
 ): Promise<StorefrontSession[]> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, creator_id, title, description, duration_minutes, price, status, is_featured, is_bestseller, created_at')
+    .select(STOREFRONT_SESSION_COLUMNS)
     .eq('status', 'active')
     .eq('creator_id', creatorId)
     .order('created_at', { ascending: false })
@@ -169,7 +189,7 @@ export async function fetchProductForStorefront(
 ): Promise<StorefrontProduct | null> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, creator_id, title, description, price, thumbnail_url, status, is_featured, is_bestseller, created_at')
+    .select(STOREFRONT_PRODUCT_COLUMNS)
     .eq('id', productId)
     .eq('creator_id', creatorId)
     .eq('status', 'published')
@@ -184,7 +204,7 @@ export async function fetchSessionForStorefront(
 ): Promise<StorefrontSession | null> {
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, creator_id, title, description, duration_minutes, price, status, is_featured, is_bestseller, created_at')
+    .select(STOREFRONT_SESSION_COLUMNS)
     .eq('id', sessionId)
     .eq('creator_id', creatorId)
     .eq('status', 'active')
@@ -912,6 +932,12 @@ export interface CreateCheckoutIntentInput {
   type: 'product' | 'session'
   id: string
   slotId?: string
+  /**
+   * The customer's own contribution, in rupees. Only meaningful for
+   * `customer_decides` pricing — the server ignores it entirely for a fixed
+   * price and re-validates it against the configured minimum.
+   */
+  amount?: number
   buyerName: string
   buyerEmail: string
   idempotencyKey: string
@@ -921,6 +947,21 @@ export async function createCheckoutIntent(
   input: CreateCheckoutIntentInput,
 ): Promise<CheckoutIntent | null> {
   return callFunction<CheckoutIntent | null>('create-checkout-intent', input)
+}
+
+export type CompleteFreePurchaseInput = CreateCheckoutIntentInput
+
+/**
+ * Completes a ₹0 order/booking entirely server-side.
+ *
+ * There is deliberately no client-side "mark as paid" equivalent: this is the
+ * only free path, it re-resolves the amount through the shared pricing resolver,
+ * and the database rejects any item whose authoritative charge is not ₹0.
+ */
+export async function completeFreePurchase(
+  input: CompleteFreePurchaseInput,
+): Promise<CheckoutIntent | null> {
+  return callFunction<CheckoutIntent | null>('complete-free-purchase', input)
 }
 
 export interface VerifyPaymentInput {
@@ -995,7 +1036,7 @@ export async function fetchCheckoutItem(
   if (type === 'product') {
     const { data: product, error } = await supabase
       .from('products')
-      .select('id, creator_id, title, price, thumbnail_url, status')
+      .select(CHECKOUT_PRODUCT_COLUMNS)
       .eq('id', id)
       .maybeSingle()
     if (error) throw error
@@ -1005,6 +1046,9 @@ export async function fetchCheckoutItem(
       id: product.id,
       title: product.title,
       price: Number(product.price),
+      pricing_type: product.pricing_type,
+      minimum_price: product.minimum_price === null ? null : Number(product.minimum_price),
+      suggested_price: product.suggested_price === null ? null : Number(product.suggested_price),
       thumbnail_url: product.thumbnail_url,
       creator_username: profile?.username ?? null,
       slot: null,
@@ -1013,7 +1057,7 @@ export async function fetchCheckoutItem(
 
   const { data: session, error } = await supabase
     .from('sessions')
-    .select('id, creator_id, title, price, status')
+    .select(CHECKOUT_SESSION_COLUMNS)
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
@@ -1033,6 +1077,9 @@ export async function fetchCheckoutItem(
     id: session.id,
     title: session.title,
     price: Number(session.price),
+    pricing_type: session.pricing_type,
+    minimum_price: session.minimum_price === null ? null : Number(session.minimum_price),
+    suggested_price: session.suggested_price === null ? null : Number(session.suggested_price),
     thumbnail_url: null,
     creator_username: profile?.username ?? null,
     slot: { id: slot.id, start_time: slot.start_time, end_time: slot.end_time },

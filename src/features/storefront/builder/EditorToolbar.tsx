@@ -92,7 +92,7 @@ export function EditorToolbar({
 
   return (
     <div className="shrink-0 border-b border-separator bg-surface">
-      <header className="flex h-14 items-center gap-1 px-2 sm:gap-2 sm:px-3" aria-label="Storefront editor toolbar">
+      <header className="flex h-14 items-center gap-1 px-2 sm:gap-2 sm:px-3" aria-label="Link In Bio editor toolbar">
         <button
           type="button"
           onClick={onBack}
@@ -102,7 +102,7 @@ export function EditorToolbar({
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
         <div className="hidden min-w-0 flex-col leading-none min-[420px]:flex" aria-current="page">
-          <span className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">Storefront</span>
+          <span className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">Link In Bio</span>
           <span className="truncate text-xs leading-4 text-muted">
             {username ? `@${username}` : 'Visual builder'}
           </span>

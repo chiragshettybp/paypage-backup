@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText } from 'lucide-react'
-import { formatInrWhole } from '../../../lib/format'
 import { productGradient } from '../lib/storefront'
 import type { StorefrontProduct } from '../../../lib/types'
+import { PricingLabel } from '../../../components/ui/PricingLabel'
 import { StorefrontMerchBadges } from './StorefrontMerchBadges'
 
 interface StorefrontDigitalProductCardProps {
@@ -90,12 +90,12 @@ export function StorefrontDigitalProductCard({
         className={compact ? 'mt-2 flex items-center justify-between border-t pt-2' : 'mt-2.5 flex items-center justify-between border-t pt-2.5'}
         style={{ borderColor: 'var(--storefront-card-border)' }}
       >
-        <span
-          className={compact ? 'text-xs font-extrabold tabular-nums' : 'text-sm font-extrabold tabular-nums'}
-          style={{ color: 'var(--storefront-primary-text)' }}
-        >
-          {formatInrWhole(product.price)}
-        </span>
+        <PricingLabel
+          fields={product}
+          size="sm"
+          showSuggestion
+          color="var(--storefront-primary-text)"
+        />
         <span
           className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-4 transition-standard press-strong motion-reduce:transform-none"
           style={{ backgroundColor: 'var(--storefront-button-bg)', color: 'var(--storefront-button-text)' }}

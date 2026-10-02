@@ -6,6 +6,7 @@ import { StatusPill } from '../../../components/ui/StatusPill'
 import { InlineLoader } from '../../../components/ui/LoadingState'
 import { cn } from '../../../lib/utils'
 import { formatDateTime } from '../../../lib/format'
+import { formatPaidAmount, formatPricingMode, toPricingConfig } from '../../../lib/pricing'
 import { orderStatusMeta } from '../../finance/lib/status'
 import { SaleBreakdown } from '../../finance/components/SaleBreakdown'
 import { useDownloadOrder } from '../hooks/useOrders'
@@ -74,8 +75,11 @@ export function OrderCard({ order, role }: OrderCardProps) {
 
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <span className="text-sm font-semibold text-foreground">
-              <Amount value={order.gross_amount} />
+              {formatPaidAmount(order.gross_amount)}
             </span>
+            {order.pricing_type === 'customer_decides' ? (
+              <span className="text-xs text-muted">{formatPricingMode(toPricingConfig(order))}</span>
+            ) : null}
             {role === 'seller' && hasSnapshot ? (
               <span className="text-xs text-success">
                 +<Amount value={order.creator_net_amount} />

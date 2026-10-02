@@ -11,6 +11,11 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { formatDateTime } from '../../../../lib/format'
+import {
+  formatPaidAmount,
+  formatPricingMode,
+  toPricingConfig,
+} from '../../../../lib/pricing'
 import { fetchOrderDelivery } from '../../../../lib/api'
 import { useAdminOrder } from '../hooks/useAdminCommerce'
 import { orderStatusMeta, verifyFeeSnapshot } from '../lib/commerceMeta'
@@ -117,13 +122,42 @@ function OrderDetailContent({
           </div>
         }
       />
-      <PageMetaBar
+<PageMetaBar
         sources={[
           { label: 'Fees frozen at purchase — verified, not recomputed', kind: 'authoritative' },
           { label: order.status === 'paid' ? 'Captured payment moves money into the ledger' : 'No captured payment — no ledger credit', kind: 'authoritative' },
           { label: 'Withdrawal hops = pooled fund reservations', kind: 'derived' },
         ]}
       />
+
+      <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-foreground">
+          <Receipt className="size-4 text-muted" aria-hidden="true" />
+          Pricing at purchase
+        </h2>
+        <dl className="mt-3 grid gap-2.5 sm:grid-cols-2 text-sm leading-5">
+          <InfoRow label="Mode" value={formatPricingMode(toPricingConfig(order))} />
+          <InfoRow
+            label={order.pricing_type === 'fixed' ? 'Fixed price' : 'Minimum price'}
+            value={
+              order.pricing_type === 'fixed'
+                ? order.priced_fixed_amount === 0
+                  ? 'Free'
+                  : formatInr(order.priced_fixed_amount ?? 0)
+                : order.priced_minimum_amount === 0
+                  ? 'Free minimum'
+                  : formatInr(order.priced_minimum_amount ?? 0)
+            }
+          />
+          {order.pricing_type === 'customer_decides' && order.priced_suggested_amount !== null && (
+            <InfoRow label="Suggested price" value={formatInr(order.priced_suggested_amount ?? 0)} />
+          )}
+          {order.pricing_type === 'customer_decides' && order.customer_selected_amount !== null && (
+            <InfoRow label="Customer paid" value={formatInr(order.customer_selected_amount ?? 0)} />
+          )}
+          <InfoRow label="Total" value={formatPaidAmount(order.gross_amount)} />
+        </dl>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
