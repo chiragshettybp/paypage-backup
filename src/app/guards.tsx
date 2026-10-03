@@ -14,6 +14,23 @@ export function GuestOnly() {
   return <Outlet />
 }
 
+/**
+ * Keeps signed-in users out of the marketing landing page. Sends them to the
+ * home their role actually uses: admins land in /admin rather than being
+ * bounced through /dashboard, where RequireCreator would reject them with 403.
+ * Sign-out still works because the session is already cleared by then.
+ */
+export function RedirectIfAuthenticated() {
+  const { session, loading, profileLoading, isProfileComplete, role } = useAuth()
+
+  if (loading || (session && profileLoading)) return <FullPageLoader />
+
+  if (!session) return <Outlet />
+
+  const to = role === 'admin' ? '/admin' : isProfileComplete ? '/dashboard' : '/onboarding'
+  return <Navigate to={to} replace />
+}
+
 export function RequireAuth() {
   const { session, loading } = useAuth()
   const location = useLocation()
