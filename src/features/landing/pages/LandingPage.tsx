@@ -2,7 +2,7 @@ import { APP_NAME, TAGLINE } from '../../../lib/constants'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { LandingHero } from '../components/LandingHero'
 import { HowItWorks } from '../components/HowItWorks'
-import { StorefrontExample } from '../components/StorefrontExample'
+import { StorefrontPhoneSlider } from '../components/StorefrontPhoneSlider'
 import { PricingSection } from '../components/PricingSection'
 import { LandingCta } from '../components/LandingCta'
 
@@ -13,7 +13,7 @@ export function LandingPage() {
     <div>
       <LandingHero />
       <HowItWorks />
-      <StorefrontExample />
+      <StorefrontPhoneSlider />
       <PricingSection />
       <LandingCta />
     </div>
