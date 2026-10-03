@@ -1,6 +1,8 @@
 export const APP_NAME = 'PayPage'
 export const TAGLINE = 'One link to sell Digital Products and 1:1 Sessions.'
 
+export const CONTACT_EMAIL = 'paypageapp@yahoo.com'
+
 export const RESERVED_USERNAMES = [
   'admin', 'support', 'paypage', 'help', 'dashboard', 'login', 'signup', 'register',
   'forgot-password', 'reset-password', 'onboarding', 'checkout', 'payment', 'payments',

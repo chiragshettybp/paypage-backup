@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { ScrollToTop } from './ScrollToTop'
-import { GuestOnly, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
+import { GuestOnly, RedirectIfAuthenticated, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { StorefrontLayout } from '../components/layout/StorefrontLayout'
 import { AuthLayout } from '../components/layout/AuthLayout'
@@ -28,8 +28,23 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { AuthCallbackPage } from '../features/auth/pages/AuthCallbackPage'
-import { TermsPage } from '../features/legal/pages/TermsPage'
-import { PrivacyPage } from '../features/legal/pages/PrivacyPage'
+import {
+  AboutPage,
+  AcceptableUsePage,
+  CareersPage,
+  ContactPage,
+  DevelopersPage,
+  FeaturesPage,
+  HelpPage,
+  MerchantAgreementPage,
+  PricingPage,
+  RefundPage,
+  SecurityPage,
+  StatusPage,
+  TermsPage,
+  PrivacyPage,
+  TrustSafetyPage,
+} from '../features/legal/pages'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { ProductNewPage } from '../features/products/pages/ProductNewPage'
@@ -73,11 +88,26 @@ export function AppRoutes() {
       <Route element={<LegalLayout />}>
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/refund" element={<RefundPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/security" element={<SecurityPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/acceptable-use" element={<AcceptableUsePage />} />
+        <Route path="/merchant-agreement" element={<MerchantAgreementPage />} />
+        <Route path="/status" element={<StatusPage />} />
+        <Route path="/developers" element={<DevelopersPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/careers" element={<CareersPage />} />
+        <Route path="/trust-safety" element={<TrustSafetyPage />} />
       </Route>
 
       {/* Public */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<LandingPage />} />
+        <Route element={<RedirectIfAuthenticated />}>
+          <Route path="/" element={<LandingPage />} />
+        </Route>
         <Route path="/checkout/:type/:id" element={<CheckoutPage />} />
         <Route path="/payment/success" element={<PaymentSuccessPage />} />
         <Route path="/payment/failed" element={<PaymentFailedPage />} />

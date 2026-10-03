@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import { PublicNavbar } from './PublicNavbar'
-import { PublicFooter } from './PublicFooter'
+import { PublicFooterWithGradient } from './PublicFooterWithGradient'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
 
 export function PublicLayout() {
@@ -11,7 +11,7 @@ export function PublicLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <PublicFooter />
+      <PublicFooterWithGradient />
     </div>
   )
 }
