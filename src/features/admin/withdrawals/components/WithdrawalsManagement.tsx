@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { Banknote, CheckCircle2, Clock3, SearchX } from 'lucide-react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { DataTable, type DataTableColumn } from '../../../../components/admin/DataTable'
 import { FilterBar } from '../../../../components/admin/FilterBar'
@@ -136,10 +137,10 @@ export function WithdrawalsManagement() {
       </div>
 
       {stats.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2" aria-live="polite">
+        <StatGrid className="sm:grid-cols-2" aria-live="polite">
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
       ) : stats.isError || !stats.data ? (
         <ErrorState
           title="We couldn’t load withdrawal stats"
@@ -148,7 +149,7 @@ export function WithdrawalsManagement() {
           onRetry={() => void stats.refetch()}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <StatGrid className="sm:grid-cols-2">
           <StatCard
             icon={Clock3}
             label="Pending review"
@@ -161,7 +162,7 @@ export function WithdrawalsManagement() {
             value={stats.data.approved.count}
             hint={<Amount value={stats.data.approved.amount} />}
           />
-        </div>
+        </StatGrid>
       )}
 
       <SlidingTabs

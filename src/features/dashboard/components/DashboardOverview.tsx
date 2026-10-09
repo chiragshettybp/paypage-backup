@@ -1,5 +1,6 @@
 import { CalendarCheck, Package, TrendingUp, Wallet } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { StatGrid } from '../../../components/ui/StatGrid'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../components/ui/LoadingState'
 import { Amount } from '../../../components/ui/Amount'
@@ -36,12 +37,12 @@ export function DashboardOverview() {
 
       {isPending ? (
         <div className="space-y-6" aria-live="polite">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
             <StatCardSkeleton />
             <StatCardSkeleton />
             <StatCardSkeleton />
             <StatCardSkeleton />
-          </div>
+          </StatGrid>
           <div className="space-y-4">
             <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Recent activity</h2>
             <ListSkeleton rows={3} />
@@ -59,7 +60,7 @@ export function DashboardOverview() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={Wallet}
               label="Available balance"
@@ -87,7 +88,7 @@ export function DashboardOverview() {
               value={data.sessionBookings}
               hint="Confirmed and completed"
             />
-          </div>
+          </StatGrid>
 
           <section className="space-y-4">
             <h2 className="text-lg font-semibold leading-7 tracking-tight text-foreground">Recent activity</h2>

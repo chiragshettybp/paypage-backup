@@ -89,7 +89,7 @@ export function PricingFields({
                 checked={checked}
                 disabled={isDisabled}
                 onChange={() => onChange({ pricing_type: option })}
-                className="mt-0.5 size-4 shrink-0 accent-brand-700"
+                className="mt-0.5 size-4 shrink-0 accent-brand-700 outline-none"
               />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-foreground">{PRICING_TYPE_LABEL[option]}</span>

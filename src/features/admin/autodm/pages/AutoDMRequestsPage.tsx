@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Inbox, MessageCircle, XCircle } from 'lucide-react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { DataTable, type DataTableColumn } from '../../../../components/admin/DataTable'
 import { FilterBar, type FilterSelectSpec } from '../../../../components/admin/FilterBar'
@@ -138,13 +139,13 @@ export function AutoDMRequestsPage() {
       </div>
 
       {stats.isError ? null : stats.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <StatCardSkeleton key={index} />
           ))}
-        </div>
+        </StatGrid>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={MessageCircle}
             label="Pending review"
@@ -179,7 +180,7 @@ export function AutoDMRequestsPage() {
             hint="Every attempt ever submitted"
             source={{ label: 'Live queue', kind: 'authoritative' }}
           />
-        </div>
+        </StatGrid>
       )}
 
       <div className="flex flex-wrap items-end gap-3">

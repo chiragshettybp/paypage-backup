@@ -11,7 +11,101 @@ export type WithdrawalStatus = 'pending' | 'approved' | 'rejected' | 'completed'
  *  creator who has never submitted; it has no stored row. */
 export type AutoDMStatus = 'none' | 'pending' | 'approved' | 'rejected'
 export type AutoDMRequestStatus = Exclude<AutoDMStatus, 'none'>
-export type LedgerType = 'sale' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment'
+export type LedgerType =
+  | 'sale'
+  | 'withdrawal'
+  | 'withdrawal_reversal'
+  | 'adjustment'
+  /** A clipping reward credited by the admin approve action (Phase 7). Unlike
+   *  every other type, a zero amount is legal here and the money sits locked
+   *  until Phase 8. */
+  | 'clip_reward'
+/** A clipping campaign's lifecycle. `deleted` exists in the DB check for
+ *  history, but an admin campaign is only ever listed in these four states. */
+export type ClipCampaignStatus = 'draft' | 'published' | 'paused' | 'closed'
+/** Short-form video platforms a campaign accepts clips on. */
+export type ClipPlatform = 'instagram' | 'youtube' | 'tiktok'
+/**
+ * A submitted clip's lifecycle (the `clips_status_check` constraint).
+ *
+ * `under_review` and `deferred` are reachable only once Phase 5's admin queue
+ * exists, but they are declared now so a status pill can never fall through to
+ * an "unknown" branch when the first review happens.
+ */
+export type ClipStatus = 'pending' | 'under_review' | 'deferred' | 'approved' | 'rejected' | 'lapsed'
+/** A `clip_reviews.action`, the append-only verification trail. */
+export type ClipReviewAction =
+  | 'claim'
+  | 'release'
+  | 'set_views'
+  | 'approve'
+  | 'reject'
+  | 'defer'
+  | 'lapse'
+/**
+ * A reviewer's answer to one triage checklist item (Phase 5).
+ *
+ * `na` is not a dodge: a check like "code in caption" can be genuinely
+ * unjudgeable for a platform that has no captions, and forcing a yes/no there
+ * would put a wrong answer into a review record.
+ */
+export type ClipChecklistValue = 'yes' | 'no' | 'na'
+/**
+ * Server-derived summary of a stored triage checklist (`clips_checklist_outcome_check`).
+ *
+ * The database computes this from the checklist object; the client never sends
+ * one. `passed` means every expected item was answered, which is NOT an approval
+ * - approval is Phase 7 and carries its own eight-boolean verification object.
+ */
+export type ClipChecklistOutcome = 'not_reviewed' | 'failed' | 'passed' | 'partial'
+/**
+ * The fixed item ids of a triage checklist: four platform-independent checks
+ * plus one per platform the campaign accepts, named `platform_<platform>`.
+ *
+ * These strings are shared with `clip_checklist_is_valid()` in the database,
+ * which rejects any object containing a key outside this set for the campaign's
+ * platforms, so the two must not drift.
+ */
+export type ClipChecklistItem =
+  | 'no_watermark'
+  | 'code_in_caption'
+  | 'publicly_visible'
+  | 'content_quality'
+  | 'platform_instagram'
+  | 'platform_youtube'
+  | 'platform_tiktok'
+/** A triage checklist: one answer per item, possibly partial. */
+/**
+ * A creator's membership of one campaign (`clip_campaign_participants.status`).
+ *
+ * Mirrors the `clip_participants_status_check` constraint exactly: `stopped` and
+ * `removed_by_admin` are decisions, while `completed` means the creator finished
+ * out their clips rather than being removed from the campaign.
+ */
+export type ClipParticipationStatus = 'active' | 'stopped' | 'removed_by_admin' | 'completed'
+
+export type ClipChecklist = Partial<Record<ClipChecklistItem, ClipChecklistValue>>
+/**
+ * The eleven reasons a clip can be rejected.
+ *
+ * This is the vocabulary of `clips_rejection_reason_check` and
+ * `clip_reviews_rejection_reason_check`, which both mirror
+ * docs/clippingfeature.md 9.4. It is declared as a closed union so the reject
+ * form cannot offer, and the trail cannot render, a reason the database would
+ * refuse.
+ */
+export type ClipRejectionReason =
+  | 'content_mismatch'
+  | 'wrong_platform'
+  | 'code_missing'
+  | 'code_mismatch'
+  | 'ownership_mismatch'
+  | 'requirements_not_met'
+  | 'invalid_link'
+  | 'duplicate_submission'
+  | 'views_not_verifiable'
+  | 'low_quality'
+  | 'unrelated_content'
 export type StoreJson = Record<string, string>
 
 /**
@@ -63,6 +157,7 @@ export interface PlatformSettings {
   operational_approved_age_days: number
   profit_margin_rate: number
   razorpay_fee_rate: number
+  clip_default_rate_per_1k_views: number
   currency: string
   updated_by: string | null
   updated_at: string
@@ -561,6 +656,10 @@ export interface TransactionRow extends LedgerEntry {
   withdrawal_status: WithdrawalStatus | null
   failure_reason: string | null
   reference_id: string | null
+  /** Phase 7: for `clip_reward` rows, the views the reward was priced on and
+   *  the lock state of the money; null for every other type. */
+  reward_views: number | null
+  reward_status: string | null
   total_count: number
 }
 

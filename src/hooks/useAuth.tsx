@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { fetchProfile } from '../lib/api'
+import { revokePinGrant } from '../features/admin/lib/pin'
 import { queryKeys } from '../lib/queryClient'
 import type { Profile, Role } from '../lib/types'
 
@@ -89,6 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [client])
 
   const signOut = useCallback(async () => {
+    // End the PIN session grant while this session can still identify itself.
+    // Best-effort: the grant's server-side expiry ends verification regardless.
+    await revokePinGrant()
     await supabase.auth.signOut()
     client.clear()
   }, [client])

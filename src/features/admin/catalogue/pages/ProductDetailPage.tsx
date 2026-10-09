@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
@@ -150,12 +151,12 @@ export function ProductDetailPage() {
     return (
       <div className="space-y-6">
         <DetailBackLink />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -244,7 +245,7 @@ export function ProductDetailPage() {
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={TrendingUp}
           label="Paid gross"
@@ -273,7 +274,7 @@ export function ProductDetailPage() {
           hint="Across all statuses"
           source={{ label: 'Full purchase ledger', kind: 'derived' }}
         />
-      </div>
+      </StatGrid>
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -286,7 +287,7 @@ export function ProductDetailPage() {
               PIN-protected and recorded in the audit trail. Price and description are never modified.
             </p>
           </div>
-          {!pin.hasValidToken ? (
+          {!pin.sessionVerified ? (
             <span className="text-xs leading-4 text-muted">Enter your PIN to unlock moderation actions.</span>
           ) : null}
         </div>

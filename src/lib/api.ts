@@ -771,7 +771,7 @@ export async function fetchPlatformSettings(): Promise<PlatformSettings> {
 // Storage
 // ---------------------------------------------------------------------------
 export async function uploadPublicFile(
-  bucket: 'avatars' | 'product-thumbnails' | 'storefront-images',
+  bucket: 'avatars' | 'product-thumbnails' | 'storefront-images' | 'clip-banners',
   userId: string,
   file: File,
 ): Promise<string> {

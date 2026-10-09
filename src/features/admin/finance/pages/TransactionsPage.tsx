@@ -37,6 +37,7 @@ const TYPE_OPTIONS: readonly { value: string; label: string }[] = [
   { value: 'withdrawal', label: 'Withdrawal' },
   { value: 'withdrawal_reversal', label: 'Reversal' },
   { value: 'adjustment', label: 'Adjustment' },
+  { value: 'clip_reward', label: 'Clip reward' },
 ]
 
 interface LedgerCsvRow {
@@ -186,7 +187,7 @@ export function TransactionsPage() {
       <div className="space-y-2">
         <PageHeader
           title="Transactions & Ledger"
-          description="Every immutable ledger entry: captured sales, withdrawals, reversal corrections and manual adjustments. Each entry carries its balance before and after."
+          description="Every immutable ledger entry: captured sales, clip rewards, withdrawals, reversal corrections and manual adjustments. Each entry carries its balance before and after."
           actions={
             <Button
               variant="primary"

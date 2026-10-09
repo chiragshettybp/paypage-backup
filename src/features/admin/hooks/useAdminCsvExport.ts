@@ -11,13 +11,16 @@ export function useAdminCsvExport<TRow>() {
   const pin = useAdminPin()
 
   return {
-    hasAccess: pin.hasValidToken,
+    hasAccess: pin.sessionVerified,
     export({ filename, rows, columns }: AdminCsvExportInput<TRow>): void {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      downloadCsv(filename, rowsToCsv(rows, columns))
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        downloadCsv(filename, rowsToCsv(rows, columns))
+      })()
     },
   }
 }

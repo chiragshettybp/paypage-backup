@@ -40,7 +40,7 @@ export async function fetchAdminTheme(id: string): Promise<GetThemeResult> {
   return result
 }
 
-export async function adminSaveTheme(input: ThemeSaveInput & { pin_token: string }): Promise<ThemeWriteResult> {
+export async function adminSaveTheme(input: ThemeSaveInput & { pin_token: string | null }): Promise<ThemeWriteResult> {
   const { data, error } = await supabase.rpc('admin_save_theme', {
     p_id: input.id,
     p_name: input.name,
@@ -64,7 +64,7 @@ export async function adminSaveTheme(input: ThemeSaveInput & { pin_token: string
   return result
 }
 
-export async function adminDuplicateTheme(id: string, pin_token: string): Promise<ThemeWriteResult> {
+export async function adminDuplicateTheme(id: string, pin_token: string | null): Promise<ThemeWriteResult> {
   const { data, error } = await supabase.rpc('admin_duplicate_theme', { p_id: id, p_pin_token: pin_token })
   if (error) throw adminRpcError(error)
   const result = data as ThemeWriteResult
@@ -72,7 +72,7 @@ export async function adminDuplicateTheme(id: string, pin_token: string): Promis
   return result
 }
 
-export async function adminPublishTheme(id: string, pin_token: string): Promise<ThemeWriteResult> {
+export async function adminPublishTheme(id: string, pin_token: string | null): Promise<ThemeWriteResult> {
   const { data, error } = await supabase.rpc('admin_publish_theme', { p_id: id, p_pin_token: pin_token })
   if (error) throw adminRpcError(error)
   const result = data as ThemeWriteResult
@@ -83,7 +83,7 @@ export async function adminPublishTheme(id: string, pin_token: string): Promise<
 export async function adminSetThemeStatus(
   id: string,
   status: ThemeStatus,
-  pin_token: string,
+  pin_token: string | null,
 ): Promise<ThemeWriteResult> {
   const { data, error } = await supabase.rpc('admin_set_theme_status', {
     p_id: id,

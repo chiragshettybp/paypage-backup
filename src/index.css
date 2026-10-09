@@ -267,11 +267,22 @@ img {
 }
 
 /* Single accessible focus language across the app.
-   Never remove outlines without replacing them. */
-:where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-md);
+   Never remove outlines without replacing them.
+
+   This rule MUST live in @layer base. Written as unlayered CSS it beat
+   every layered style — component focus rings (HeroUI's ring-2, wrapper
+   focus-within treatments) and explicit `outline-none` + ring
+   replacements — so a second yellow outline stacked on top of each
+   component's own focus ring, rendering two overlapping borders around
+   the same input. In the base layer it stays the fallback for elements
+   with no focus treatment of their own, while components and utilities
+   can override it with a single ring/outline. */
+@layer base {
+  :where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+  }
 }
 
 /* Calm selection */

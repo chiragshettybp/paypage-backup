@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Download, RefreshCw, TrendingUp } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { StatCardSkeleton } from '../../../../components/ui/LoadingState'
@@ -429,17 +430,17 @@ function StatCards({
 }) {
   if (isLoading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 4 }).map((_, index) => (
           <StatCardSkeleton key={index} />
         ))}
-      </div>
+      </StatGrid>
     )
   }
   if (!data) return null
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         icon={TrendingUp}
         label="Gross revenue"
@@ -467,7 +468,7 @@ function StatCards({
         hint={`Net to creators ${formatAmount(data.totals.creator_net)}`}
         source={{ label: 'Orders + bookings', kind: 'authoritative' }}
       />
-    </div>
+    </StatGrid>
   )
 }
 

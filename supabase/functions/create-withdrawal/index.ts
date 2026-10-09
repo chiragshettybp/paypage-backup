@@ -114,11 +114,22 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Could not create withdrawal. Please try again.' }, 500)
   }
 
-  const result = rpcResult as { ok: boolean; error?: string; already_exists?: boolean; withdrawal_id?: string; available?: number; minimum?: number }
+  const result = rpcResult as { ok: boolean; error?: string; already_exists?: boolean; withdrawal_id?: string; available?: number; locked_clips?: number; minimum?: number }
 
   if (!result.ok) {
     if (result.error === 'insufficient_balance') {
-      return json({ ok: false, error: `Insufficient balance. Available: ₹${result.available?.toFixed(2) ?? '0'}.` }, 409)
+      // Phase 9: the RPC reports spendable (ledger - locked clipping rewards)
+      // plus the locked floor. When locked money exists the message must name
+      // it and the two actions that release it, because "insufficient
+      // balance" with money visibly in the account is inexplicable. Both
+      // figures are relayed structurally too, so a client never recomputes.
+      const available = typeof result.available === 'number' ? result.available : 0
+      const lockedClips = typeof result.locked_clips === 'number' ? result.locked_clips : 0
+      const message =
+        lockedClips > 0
+          ? `₹${lockedClips.toFixed(2)} of your balance is locked in clipping campaigns. Stop the campaign or ask the admin to close it to make that money available.`
+          : `Insufficient balance. Available: ₹${available.toFixed(2)}.`
+      return json({ ok: false, error: message, available, locked_clips: lockedClips }, 409)
     }
     if (result.error === 'below_minimum') {
       return json({ ok: false, error: `Minimum withdrawal amount is ₹${result.minimum?.toFixed(0) ?? '100'}.` }, 400)

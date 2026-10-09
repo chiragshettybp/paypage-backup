@@ -9,7 +9,9 @@ export interface FormFieldProps {
   value: string
   onChange: (value: string) => void
   onBlur?: () => void
-  type?: 'text' | 'email' | 'tel' | 'password' | 'url' | 'search'
+  /** 'date' / 'number' are here for the forms that need a native picker or a
+   *  numeric keypad; both render through the same Input as every other type. */
+  type?: 'text' | 'email' | 'tel' | 'password' | 'url' | 'search' | 'date' | 'number'
   error?: string | null
   description?: ReactNode
   placeholder?: string
@@ -63,15 +65,23 @@ export function FormField({
       fullWidth={fullWidth}
       className={className}
     >
-      <Label className="text-sm font-medium leading-5 text-foreground">
-        {label}
-        {required ? (
-          <span className="text-danger" aria-hidden="true">
-            {' '}
-            *
-          </span>
-        ) : null}
-      </Label>
+      {/* HeroUI's stylesheet appends its own `::after` asterisk to any
+          `[data-required] > .label` — i.e. a Label that is a direct child of
+          the required TextField. Every field in this app renders the required
+          indicator itself (the conditional span below), so the Label is
+          wrapped to keep that as the single source; without the wrapper the
+          label rendered `**`. */}
+      <div className="flex">
+        <Label className="text-sm font-medium leading-5 text-foreground">
+          {label}
+          {required ? (
+            <span className="text-danger" aria-hidden="true">
+              {' '}
+              *
+            </span>
+          ) : null}
+        </Label>
+      </div>
       <div className="relative">
         <Input
           aria-label={ariaLabel}

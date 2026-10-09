@@ -1,5 +1,26 @@
 import { QueryClient } from '@tanstack/react-query'
 
+/**
+ * The review queue's filter set (Phase 5).
+ *
+ * Declared here because the query key is built from it and queryClient.ts is
+ * below the features, so importing the type from the admin feature would be a
+ * cycle. Every field is part of the cache identity: two different filter sets
+ * are two different queues, and a queue must never show another filter's rows.
+ *
+ * `campaignId` scopes the queue to one campaign; `claimed` is the reviewer's own
+ * view ('me' = held by me, 'claimed' = held by anyone, 'unclaimed' = free).
+ */
+export interface AdminClipQueueFilters {
+  campaignId: string | null
+  status: string
+  platform: string
+  checklistOutcome: string
+  claimed: string
+  search: string
+  page: number
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -185,6 +206,30 @@ export const queryKeys = {
     ['admin-autodm-requests', search, status, from ?? '', to ?? '', page] as const,
   adminAutoDMStats: ['admin-autodm-stats'] as const,
   adminAutoDMRequestAudit: (id: string) => ['admin-autodm-request-audit', id] as const,
+adminClipCampaigns: (
+    search: string,
+    status: string,
+    page: number,
+    sortKey: string = 'title',
+    sortDir: string = 'asc',
+  ) => ['admin-clip-campaigns', { search, status, page, sortKey, sortDir }] as const,
+  adminClipCampaign: (id: string) => ['admin-clip-campaign', id] as const,
+  /**
+   * Phase 5 review queue. The filter object is carried whole in the key so a
+   * change to any filter is a different cache entry, rather than one entry that
+   * has to be compared field by field on every read.
+   */
+  adminClipQueue: (filters: AdminClipQueueFilters) => ['admin-clip-queue', filters] as const,
+  /** One clip plus its append-only trail. */
+  adminClip: (id: string) => ['admin-clip', id] as const,
+  clipCampaignsBrowse: ['clip-campaigns-browse'] as const,
+  clipCampaignsMine: (userId: string | null) => ['clip-campaigns-mine', userId] as const,
+  /** Keyed by userId like clipCampaignsMine, so a sign-out cannot leak clips. */
+  clipsMine: (userId: string | null) => ['clips-mine', userId] as const,
+  /** Phase 8 earnings payload (creator_clipped_summary), keyed by userId so a
+   *  sign-out or account switch can never show another creator's totals. */
+  clipsSummary: (userId: string | null) => ['clips-summary', userId] as const,
+  clipHistory: (clipId: string | null) => ['clip-history', clipId] as const,
   publishedThemes: ['published-themes'] as const,
   storefront: (username: string) => ['storefront', username] as const,
   storefrontHeader: (username: string) => ['storefront-header', username] as const,

@@ -5,6 +5,7 @@ import {
   Banknote,
   CalendarCheck,
   Layers,
+  Lock,
   ScrollText,
   Shield,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { TabPanel, type TabPanelTab } from '../../../../components/admin/TabPanel'
 import { AuditStampChip } from '../../../../components/admin/AuditStampChip'
@@ -108,6 +110,7 @@ export function CreatorDetailPage() {
 
   const profile = detail.data?.profile ?? null
   const balance = detail.data?.balance ?? null
+  const lockedClips = detail.data?.locked_clips ?? 0
   const counts = detail.data?.counts ?? null
   const storefront = detail.data?.storefront ?? null
 
@@ -193,7 +196,7 @@ export function CreatorDetailPage() {
       label: 'Overview',
       content: (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatGrid className="sm:grid-cols-2 lg:grid-cols-5">
             <StatCard
               icon={Wallet}
               label="Available balance"
@@ -209,6 +212,13 @@ export function CreatorDetailPage() {
               source={{ label: 'Ledger-derived', kind: 'derived' }}
             />
             <StatCard
+              icon={Lock}
+              label="Locked clip rewards"
+              value={<Amount value={lockedClips} />}
+              hint="Part of balance, held until campaign unlock"
+              source={{ label: 'Clip approvals', kind: 'derived' }}
+            />
+            <StatCard
               icon={TrendingUp}
               label="Lifetime GTV"
               value={<Amount value={counts?.gtv} />}
@@ -222,7 +232,7 @@ export function CreatorDetailPage() {
               hint="Across all statuses"
               source={{ label: 'Full seller history', kind: 'derived' }}
             />
-          </div>
+          </StatGrid>
 
           {balance?.invariant_ok === false ? (
             <div className="rounded-xl border border-danger/30 bg-danger-soft/60 p-4 text-sm leading-5 text-danger">
@@ -390,12 +400,12 @@ export function CreatorDetailPage() {
             Back to creators
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -479,7 +489,7 @@ export function CreatorDetailPage() {
               These actions are PIN-protected and recorded in the audit trail.
             </p>
           </div>
-          {!pin.hasValidToken ? (
+          {!pin.sessionVerified ? (
             <span className="text-xs leading-4 text-muted">Enter your PIN to unlock moderation actions.</span>
           ) : null}
         </div>
@@ -523,7 +533,7 @@ export function CreatorDetailPage() {
         </ul>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           icon={Wallet}
           label="Available balance"
@@ -539,6 +549,13 @@ export function CreatorDetailPage() {
           source={{ label: 'Ledger-derived', kind: 'derived' }}
         />
         <StatCard
+          icon={Lock}
+          label="Locked clip rewards"
+          value={<Amount value={lockedClips} />}
+          hint="Part of balance, held until campaign unlock"
+          source={{ label: 'Clip approvals', kind: 'derived' }}
+        />
+        <StatCard
           icon={TrendingUp}
           label="Lifetime GTV"
           value={<Amount value={counts?.gtv} />}
@@ -549,10 +566,10 @@ export function CreatorDetailPage() {
           icon={ShoppingBag}
           label="Orders sold"
           value={counts?.orders_count ?? 0}
-          hint="Across all statuses"
-          source={{ label: 'Full seller history', kind: 'derived' }}
-        />
-      </div>
+            hint="Across all statuses"
+            source={{ label: 'Full seller history', kind: 'derived' }}
+          />
+        </StatGrid>
 
       <TabPanel
         ariaLabel="Creator tabs"

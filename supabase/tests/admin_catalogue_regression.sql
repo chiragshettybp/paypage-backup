@@ -276,6 +276,9 @@ begin
   v_token := v_r ->> 'token';
   update pg_temp.test_ids set token = v_token;
   perform pg_temp.ok('token validates', public.admin_token_valid(v_token) is true);
+  -- End the session grant so later phases run grant-free, exactly as they did
+  -- before session verification existed. The HMAC token above is unaffected.
+  perform public.admin_pin_revoke_grant();
 end $$;
 
 -- ---------------------------------------------------------------------------

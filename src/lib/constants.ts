@@ -18,6 +18,7 @@ export const STORAGE_BUCKETS = {
   thumbnails: 'product-thumbnails',
   productFiles: 'product-files',
   storefrontImages: 'storefront-images',
+  clipBanners: 'clip-banners',
 } as const
 
 export const STOREFRONT_LIMITS = {
@@ -69,6 +70,38 @@ export const PRODUCT_FILE_EXTENSIONS = [
 export const ACCENT_COLOR_DEFAULT = '#fef004'
 
 export const STOREFRONT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+export const CLIP_LIMITS = {
+  title: 120,
+  titleMin: 3,
+  description: 2000,
+  instructions: 4000,
+  budgetMax: 10000000,
+  payoutPer1kViewsMax: 1000,
+  platforms: ['instagram', 'youtube', 'tiktok'] as const,
+  platformMax: 3,
+  /** Mirrors `clip_campaigns_drive_url_check` in 20261001000001. */
+  driveUrlPattern: /^https:\/\/drive\.google\.com\//,
+  /** Mirrors `clip_campaigns_banner_url_check`: banners are always uploaded to
+   *  the public `clip-banners` bucket, so only that bucket's public URL shape is
+   *  accepted. A hand-pasted external image URL is refused by the DB.
+   *
+   *  The path is `/storage/v1/object/public/<bucket>/...` - that is exactly what
+   *  `supabase.storage.from(bucket).getPublicUrl(path)` returns, and
+   *  `publicPathFromUrl` splits on the same marker. An earlier version of this
+   *  pattern omitted `storage/v1`, so every banner this app uploaded was refused
+   *  by its own validation and by the RPC. */
+  bannerUrlPattern: /^https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\/v1\/object\/public\/clip-banners\//,
+  /** Mirrors `admin_clip_set_views` bounds: the platform figure an admin types. */
+  validViewsMax: 100_000_000,
+  /** Mirrors the `p_source_note` length rule on `admin_clip_set_views`. */
+  sourceNoteMin: 3,
+  sourceNoteMax: 500,
+} as const
+
+export const CLIP_BANNER_MAX_BYTES = 5 * 1024 * 1024
+
+export const CLIP_BANNER_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
 
 export const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yourname', icon: 'instagram' },

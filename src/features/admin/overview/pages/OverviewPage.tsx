@@ -6,6 +6,7 @@ import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { useAdminOverview } from '../../hooks/useAdminOverview'
 import { AlertsPane, AlertsPaneSkeleton } from '../components/AlertsPane'
 import { ActivityPanels } from '../components/ActivityPanels'
@@ -25,11 +26,11 @@ const SOURCES = [
 
 function StatsGridSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-hidden="true">
+    <StatGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-hidden="true">
       {Array.from({ length: 10 }).map((_, index) => (
         <StatCardSkeleton key={index} />
       ))}
-    </div>
+    </StatGrid>
   )
 }
 

@@ -63,6 +63,8 @@ export function ledgerTypeMeta(type: LedgerType): StatusMeta {
       return { tone: 'amber', label: 'Withdrawal reversal' }
     case 'adjustment':
       return { tone: 'slate', label: 'Adjustment' }
+    case 'clip_reward':
+      return { tone: 'green', label: 'Clip reward' }
     default:
       return { tone: 'slate', label: type }
   }

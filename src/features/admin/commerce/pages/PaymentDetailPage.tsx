@@ -14,6 +14,7 @@ import {
 import { Button, Modal } from '@heroui/react'
 import { cn } from '../../../../lib/utils'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
@@ -86,12 +87,12 @@ export function PaymentDetailPage() {
     return (
       <div className="space-y-6">
         <DetailBackLink />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -235,7 +236,7 @@ export function PaymentDetailPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={Receipt}
           label="Gross"
@@ -264,7 +265,7 @@ export function PaymentDetailPage() {
           hint={payment.verified_at ? formatDateTime(payment.verified_at) : 'Awaiting gateway confirmation'}
           source={{ label: 'Gateway record', kind: 'authoritative' }}
         />
-      </div>
+      </StatGrid>
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">

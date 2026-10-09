@@ -1,5 +1,6 @@
 import { Skeleton, Spinner } from '@heroui/react'
 import { cn } from '../../lib/utils'
+import { StatGrid } from './StatGrid'
 
 export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
@@ -30,11 +31,11 @@ export function PageSkeleton() {
         <Skeleton className="skeleton-wash h-8 w-52 rounded-lg" />
         <Skeleton className="skeleton-wash h-4 w-80 max-w-full rounded-md" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <Skeleton key={index} className="skeleton-wash h-28 rounded-xl" />
         ))}
-      </div>
+      </StatGrid>
     </div>
   )
 }
@@ -51,7 +52,7 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function StatCardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('card p-5', className)} aria-hidden="true">
+    <div className={cn('card min-w-0 p-4 sm:p-5', className)} aria-hidden="true">
       <div className="flex items-center gap-3">
         <Skeleton className="skeleton-wash size-10 shrink-0 rounded-xl" />
         <Skeleton className="skeleton-wash h-4 w-24 rounded-md" />

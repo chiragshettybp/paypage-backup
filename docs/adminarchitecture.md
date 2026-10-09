@@ -403,6 +403,17 @@ invalidate, e.g. `refund_payment` → `[adminPayments, adminOrders, adminBooking
   column-level grants (which exclude `admin_pin_*`) required `PROFILE_COLUMNS` in `src/lib/api.ts` to replace all
   `select('*')`. Later phases call `admin_token_valid()` before every FIN/SEC WRITE (§11.3 fits) and re-prompt via
   the provider's `openPinModal()`.
+- Session verification (migration `20261010000000_admin_pin_session.sql`): one PIN entry per login session.
+  Successful `admin_verify_access` upserts `admin_pin_grants(user_id, granted_at, expires_at = now() + 12h)` —
+  RLS on, zero grants, DEFINER-only. `admin_token_valid(NULL/empty)` answers from the caller's live grant row
+  instead of the HMAC; presented tokens keep the exact HMAC path, so all ~50 existing call sites are unchanged
+  and conditional-PIN RPCs (which only reach the check when a PIN is required) are unaffected. New RPCs:
+  `admin_pin_session_status()` (read-only `{verified, expires_at}` probe for silent restore; false for
+  non-admins) and `admin_pin_revoke_grant()` (own row only, audited; called before sign-out). Secret rotation
+  deletes every grant. Client: `AdminPinProvider` restores via the probe on mount/account change, `waitForUnlock()`
+  resolves silently when verified and throws `AdminUnlockCancelled` on dismiss, mutations send `pin_token: null`,
+  and no bearer credential is stored client-side. Ends on: logout (revoke), 12h expiry, secret rotation, manual
+  lock, or account switch (grant is bound to `auth.uid()`).
 
 ### 11.3 Action classification
 

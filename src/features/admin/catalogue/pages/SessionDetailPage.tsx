@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
@@ -160,12 +161,12 @@ export function SessionDetailPage() {
     return (
       <div className="space-y-6">
         <DetailBackLink />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -255,7 +256,7 @@ export function SessionDetailPage() {
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={TrendingUp}
           label="Confirmed gross"
@@ -284,7 +285,7 @@ export function SessionDetailPage() {
           hint="Per session"
           source={{ label: 'Listing field', kind: 'authoritative' }}
         />
-      </div>
+      </StatGrid>
 
       <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -339,7 +340,7 @@ export function SessionDetailPage() {
               PIN-protected and recorded in the audit trail. Price, duration and description are never modified.
             </p>
           </div>
-          {!pin.hasValidToken ? (
+          {!pin.sessionVerified ? (
             <span className="text-xs leading-4 text-muted">Enter your PIN to unlock moderation actions.</span>
           ) : null}
         </div>

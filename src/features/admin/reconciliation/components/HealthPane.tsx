@@ -1,5 +1,6 @@
 import { Banknote, BellOff, CalendarClock, ShieldAlert } from 'lucide-react'
 import { StatCard } from '../../../../features/dashboard/components/StatCard'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { cn } from '../../../../lib/utils'
 import { formatDate } from '../../../../lib/format'
 import type { ReconciliationSummary } from '../../lib/types'
@@ -39,7 +40,7 @@ export function HealthPane({ summary }: HealthPaneProps) {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={CalendarClock}
           label="Aged payments"
@@ -64,7 +65,7 @@ export function HealthPane({ summary }: HealthPaneProps) {
           value={<HealthValue count={health?.webhook_failures ?? 0} />}
           hint="gateway failure events, last 7 days"
         />
-      </div>
+      </StatGrid>
     </section>
   )
 }

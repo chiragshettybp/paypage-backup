@@ -52,9 +52,9 @@ export function useSetCreatorStatus() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { user_id: string; is_suspended: boolean; pin_token: string }) =>
+    mutationFn: (input: { user_id: string; is_suspended: boolean; pin_token: string | null }) =>
       adminSetCreatorStatus(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; is_suspended: boolean; pin_token: string }) => {
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; is_suspended: boolean; pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning(
           result.is_suspended ? 'The creator was already suspended.' : 'The creator was already active.',
@@ -73,11 +73,14 @@ export function useSetCreatorStatus() {
 
   return {
     run: (input: { user_id: string; is_suspended: boolean }) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -87,8 +90,8 @@ export function useSetCreatorRole() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { user_id: string; role: string; pin_token: string }) => adminSetRole(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; role: string; pin_token: string }) => {
+    mutationFn: (input: { user_id: string; role: string; pin_token: string | null }) => adminSetRole(input),
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; role: string; pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning(`This account is already ${result.role === 'admin' ? 'an admin' : 'a creator'}.`)
       } else if (result.role === 'admin') {
@@ -105,11 +108,14 @@ export function useSetCreatorRole() {
 
   return {
     run: (input: { user_id: string; role: string }) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -119,9 +125,9 @@ export function useSetStorefrontVisible() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { user_id: string; visible: boolean; pin_token: string }) =>
+    mutationFn: (input: { user_id: string; visible: boolean; pin_token: string | null }) =>
       adminSetStorefrontVisible(input),
-    onSuccess: (result: CreatorWriteResult, input: { user_id: string; visible: boolean; pin_token: string }) => {
+    onSuccess: (result: CreatorWriteResult, input: { user_id: string; visible: boolean; pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning(
           result.storefront_visible
@@ -142,11 +148,14 @@ export function useSetStorefrontVisible() {
 
   return {
     run: (input: { user_id: string; visible: boolean }) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }

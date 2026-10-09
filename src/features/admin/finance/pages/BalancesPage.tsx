@@ -76,6 +76,15 @@ export function BalancesPage() {
         render: (row) => <Amount value={row.pending_debits} tone="muted" />,
       },
       {
+        // Already inside Balance — this is the of-which-locked figure Phase 8
+        // unwinds, not a further hold.
+        key: 'locked_clips',
+        header: 'Of which locked',
+        align: 'right',
+        render: (row) =>
+          row.locked_clips > 0 ? <Amount value={row.locked_clips} tone="muted" /> : <span className="text-xs text-muted">—</span>,
+      },
+      {
         key: 'last_activity',
         header: 'Last activity',
         render: (row) => (
@@ -117,11 +126,11 @@ export function BalancesPage() {
         </div>
       ) : null}
 
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Platform balance roll-up">
+      <StatGrid as="dl" className="sm:grid-cols-3" aria-label="Platform balance roll-up">
         <TotalsItem label="Total balance" value={<Amount value={totals.data?.total_balance ?? 0} className="font-bold" />} />
         <TotalsItem label="Total pending holds" value={<Amount value={totals.data?.total_pending_debits ?? 0} tone="muted" className="font-bold" />} />
         <TotalsItem label="Creators with activity" value={<span>{totals.data?.creators_with_activity ?? 0}</span>} />
-      </dl>
+      </StatGrid>
 
       <div className="flex flex-wrap items-end gap-3">
         <SearchInput

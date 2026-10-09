@@ -91,9 +91,9 @@ export function useAdminCapturePayment() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: CaptureInput & { pin_token: string }) =>
+    mutationFn: (input: CaptureInput & { pin_token: string | null }) =>
       adminCapturePayment({ payment_id: input.payment_id, pin_token: input.pin_token }),
-    onSuccess: (result: PaymentWriteResult, input: CaptureInput & { pin_token: string }) => {
+    onSuccess: (result: PaymentWriteResult, input: CaptureInput & { pin_token: string | null }) => {
       toastPaymentResult(result)
       invalidatePayments(client, input.payment_id)
     },
@@ -104,11 +104,14 @@ export function useAdminCapturePayment() {
 
   return {
     run: (input: CaptureInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -118,13 +121,13 @@ export function useAdminFailPayment() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: FailInput & { pin_token: string }) =>
+    mutationFn: (input: FailInput & { pin_token: string | null }) =>
       adminFailPayment({
         payment_id: input.payment_id,
         reason: input.reason ?? null,
         pin_token: input.pin_token,
       }),
-    onSuccess: (result: PaymentWriteResult, input: FailInput & { pin_token: string }) => {
+    onSuccess: (result: PaymentWriteResult, input: FailInput & { pin_token: string | null }) => {
       toastPaymentResult(result)
       invalidatePayments(client, input.payment_id)
     },
@@ -135,11 +138,14 @@ export function useAdminFailPayment() {
 
   return {
     run: (input: FailInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -149,9 +155,9 @@ export function useAdminRefundPayment() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: RefundInput & { pin_token: string }) =>
+    mutationFn: (input: RefundInput & { pin_token: string | null }) =>
       adminRefundPayment({ payment_id: input.payment_id, reason: input.reason, pin_token: input.pin_token }),
-    onSuccess: (result: PaymentWriteResult, input: RefundInput & { pin_token: string }) => {
+    onSuccess: (result: PaymentWriteResult, input: RefundInput & { pin_token: string | null }) => {
       toastPaymentResult(result)
       invalidatePayments(client, input.payment_id, {
         type: (result.reference_type ?? null) === 'booking' ? 'booking' : 'order',
@@ -165,11 +171,14 @@ export function useAdminRefundPayment() {
 
   return {
     run: (input: RefundInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }

@@ -20,6 +20,7 @@ import { AuditLogPage } from '../audit/pages/AuditLogPage'
 import { AutoDMRequestsPage } from '../autodm/pages/AutoDMRequestsPage'
 import { BenchmarkPage } from '../benchmark/pages/BenchmarkPage'
 import { RealtimeSmokePage } from '../smoke/pages/RealtimeSmokePage'
+import { ClipsCampaignsPage } from '../clips/pages/ClipsCampaignsPage'
 
 interface StubCopy {
   phase: number
@@ -142,6 +143,12 @@ export function AdminPage() {
           <AutoDMRequestsPage />
         </AdminForbiddenGate>
       )
+    case 'clips':
+      return (
+        <AdminForbiddenGate>
+          <ClipsCampaignsPage />
+        </AdminForbiddenGate>
+      )
     default:
       // Dev-only Phase 16 harnesses: unreachable unless the build is a dev
       // build (import.meta.env.DEV is compiled away in production).
@@ -190,6 +197,7 @@ function viewTitle(view: string): string {
     profit: 'Profit & take',
     audit: 'Audit log',
     autodm: 'AutoDM access',
+    clips: 'Clipping campaigns',
     benchmark: 'Performance harness',
     smoke: 'Realtime smoke tool',
   }

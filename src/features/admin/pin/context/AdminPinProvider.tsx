@@ -9,7 +9,13 @@ import {
   type ReactNode,
 } from 'react'
 import { useAuth } from '../../../../hooks/useAuth'
-import { verifyAdminAccess, rotateAdminTokenSecret } from '../../lib/pin'
+import {
+  fetchPinGrantStatus,
+  revokePinGrant,
+  verifyAdminAccess,
+  rotateAdminTokenSecret,
+  AdminUnlockCancelled,
+} from '../../lib/pin'
 import type { AdminPinStatusInfo } from '../../lib/pin'
 import { useAdminPinStatus, useRefreshAdminPinStatus } from '../hooks/useAdminPinStatus'
 import { AdminPinModal } from '../components/AdminPinModal'
@@ -18,10 +24,12 @@ export interface AdminPinContextValue {
   pinInfo: AdminPinStatusInfo | null
   pinStatusLoading: boolean
   pinStatusError: unknown
-  hasValidToken: boolean
-  token: string | null
-  expiresAt: string | null
-  secondsRemaining: number
+  /** True once this login session is PIN-verified (restored silently when the server grant lives). */
+  sessionVerified: boolean
+  /** When the server-side grant ends; null while unverified. */
+  sessionExpiresAt: string | null
+  /** True while the restore probe is in flight — the gate stays shut, not flashing. */
+  sessionChecking: boolean
   modalOpen: boolean
   openPinModal: () => void
   closePinModal: () => void
@@ -29,124 +37,155 @@ export interface AdminPinContextValue {
   clearPin: () => void
   rotateSecret: () => Promise<void>
   refreshStatus: () => Promise<void>
-  /** Resolves with the current PIN token, or {null} if the modal was dismissed. */
-  waitForUnlock: () => Promise<string | null>
+  /**
+   * Resolves once the session is PIN-verified, opening the single shared
+   * modal first if verification is still needed. Protected mutations pass
+   * `pin_token: null` afterwards — the server answers from the session grant.
+   * Throws AdminUnlockCancelled when the prompt is dismissed.
+   */
+  waitForUnlock: () => Promise<void>
 }
 
 const AdminPinContext = createContext<AdminPinContextValue | null>(null)
 
 export function AdminPinProvider({ children }: { children: ReactNode }) {
-  const { isAdmin } = useAuth()
+  const { user, isAdmin } = useAuth()
+  const userId = user?.id ?? null
   const status = useAdminPinStatus(isAdmin)
   const refreshStatus = useRefreshAdminPinStatus()
 
-  const [token, setToken] = useState<string | null>(null)
-  const [expiresAt, setExpiresAt] = useState<string | null>(null)
-  const [secondsRemaining, setSecondsRemaining] = useState(0)
+  const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null)
+  const [sessionExpiresAt, setSessionExpiresAt] = useState<string | null>(null)
+  const [sessionChecking, setSessionChecking] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const busyRef = useRef(false)
 
-  const tokenRef = useRef<string | null>(null)
-  const unlockResolvers = useRef<Array<(token: string | null) => void>>([])
+  const verifiedRef = useRef<string | null>(null)
+  const waiters = useRef<Array<{ resolve: () => void; reject: (error: Error) => void }>>([])
 
-  const signalUnlock = useCallback((token: string | null) => {
-    const resolvers = unlockResolvers.current
-    unlockResolvers.current = []
-    for (const resolve of resolvers) resolve(token)
+  const signalUnlocked = useCallback(() => {
+    const pending = waiters.current
+    waiters.current = []
+    for (const waiter of pending) waiter.resolve()
   }, [])
 
-  const waitForUnlock = useCallback((): Promise<string | null> => {
-    if (tokenRef.current) return Promise.resolve(tokenRef.current)
-    return new Promise((resolve) => {
-      unlockResolvers.current.push(resolve)
-      setModalOpen(true)
-    })
+  const signalCancelled = useCallback(() => {
+    const pending = waiters.current
+    waiters.current = []
+    for (const waiter of pending) waiter.reject(new AdminUnlockCancelled())
   }, [])
 
-  const expiresAtMs = useMemo(
-    () => (expiresAt ? new Date(expiresAt).getTime() : null),
-    [expiresAt],
-  )
+  const resetVerification = useCallback(() => {
+    verifiedRef.current = null
+    setVerifiedUserId(null)
+    setSessionExpiresAt(null)
+  }, [])
 
+  // Restore verification for the signed-in admin without prompting: the
+  // server grant survives refreshes and second tabs, and it is bound to this
+  // user id, so a different account never inherits it. Runs on mount and on
+  // every account change; a failed probe simply leaves the session locked.
   useEffect(() => {
-    if (!expiresAtMs) {
-      setSecondsRemaining(0)
+    if (!isAdmin || !userId) {
+      resetVerification()
+      setModalOpen(false)
       return
     }
-    const update = () => {
-      const remainingMs = expiresAtMs - Date.now()
-      setSecondsRemaining(Math.max(0, Math.floor(remainingMs / 1000)))
+    if (verifiedRef.current === userId) return
+    let cancelled = false
+    setSessionChecking(true)
+    void fetchPinGrantStatus()
+      .then((grant) => {
+        if (cancelled) return
+        if (grant.verified) {
+          verifiedRef.current = userId
+          setVerifiedUserId(userId)
+          setSessionExpiresAt(grant.expires_at)
+        } else {
+          resetVerification()
+        }
+      })
+      .catch(() => {
+        // Network or server failure must never look like verification.
+        if (!cancelled) resetVerification()
+      })
+      .finally(() => {
+        if (!cancelled) setSessionChecking(false)
+      })
+    return () => {
+      cancelled = true
     }
-    update()
-    const timer = window.setInterval(update, 1000)
-    return () => window.clearInterval(timer)
-  }, [expiresAtMs])
+  }, [isAdmin, userId, resetVerification])
 
-  useEffect(() => {
-    if (secondsRemaining === 0 && token) {
-      tokenRef.current = null
-      setToken(null)
-      setExpiresAt(null)
+  const waitForUnlock = useCallback((): Promise<void> => {
+    if (verifiedRef.current && verifiedRef.current === userId && userId) {
+      return Promise.resolve()
     }
-  }, [secondsRemaining, token])
-
-  useEffect(() => {
-    if (!isAdmin && (token || modalOpen)) {
-      tokenRef.current = null
-      setToken(null)
-      setExpiresAt(null)
-      signalUnlock(null)
-      setModalOpen(false)
-    }
-  }, [isAdmin, token, modalOpen, signalUnlock])
+    return new Promise<void>((resolve, reject) => {
+      waiters.current.push({ resolve, reject })
+      setModalOpen(true)
+    })
+  }, [userId])
 
   const clearPin = useCallback(() => {
     busyRef.current = false
-    tokenRef.current = null
-    signalUnlock(null)
-    setToken(null)
-    setExpiresAt(null)
-  }, [signalUnlock])
+    signalCancelled()
+    setModalOpen(false)
+    resetVerification()
+    // End the server grant while this session can still identify itself.
+    // Best-effort: expiry remains authoritative if the call never lands.
+    void revokePinGrant()
+  }, [signalCancelled, resetVerification])
 
   const verifyPin = useCallback(async (pin: string) => {
     if (busyRef.current) return
     busyRef.current = true
     try {
-      const session = await verifyAdminAccess(pin)
-      tokenRef.current = session.token
-      setToken(session.token)
-      setExpiresAt(session.expiresAt)
+      await verifyAdminAccess(pin)
+      // The RPC upserted the session grant; re-read its window rather than
+      // trusting anything the client holds.
+      const grant = await fetchPinGrantStatus().catch(() => null)
+      if (userId) {
+        verifiedRef.current = userId
+        setVerifiedUserId(userId)
+        setSessionExpiresAt(grant?.verified ? grant.expires_at : null)
+      }
       setModalOpen(false)
-      signalUnlock(session.token)
+      signalUnlocked()
       await refreshStatus()
     } finally {
       busyRef.current = false
     }
-  }, [refreshStatus, signalUnlock])
+  }, [refreshStatus, signalUnlocked, userId])
 
   const rotateSecret = useCallback(async () => {
-    if (!token) return
-    await rotateAdminTokenSecret(token)
-    clearPin()
+    // Rotation needs a verified session; the null token answers from the grant.
+    await waitForUnlock()
+    await rotateAdminTokenSecret(null)
+    // Rotation ends every grant server-side, including this one.
+    resetVerification()
+    signalCancelled()
+    setModalOpen(false)
     await refreshStatus()
-  }, [token, clearPin, refreshStatus])
+  }, [waitForUnlock, resetVerification, signalCancelled, refreshStatus])
 
   const openPinModal = useCallback(() => setModalOpen(true), [])
 
   const closePinModal = useCallback(() => {
     setModalOpen(false)
-    signalUnlock(null)
-  }, [signalUnlock])
+    signalCancelled()
+  }, [signalCancelled])
+
+  const sessionVerified = verifiedUserId !== null && verifiedUserId === userId && userId !== null
 
   const value = useMemo<AdminPinContextValue>(
     () => ({
       pinInfo: status.data ?? null,
       pinStatusLoading: status.isLoading,
       pinStatusError: status.error ?? null,
-      hasValidToken: Boolean(token && expiresAtMs && expiresAtMs > Date.now()),
-      token,
-      expiresAt,
-      secondsRemaining,
+      sessionVerified,
+      sessionExpiresAt,
+      sessionChecking,
       modalOpen,
       openPinModal,
       closePinModal,
@@ -160,10 +199,9 @@ export function AdminPinProvider({ children }: { children: ReactNode }) {
       status.data,
       status.isLoading,
       status.error,
-      token,
-      expiresAt,
-      expiresAtMs,
-      secondsRemaining,
+      sessionVerified,
+      sessionExpiresAt,
+      sessionChecking,
       modalOpen,
       openPinModal,
       closePinModal,

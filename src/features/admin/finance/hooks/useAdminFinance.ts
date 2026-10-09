@@ -83,7 +83,7 @@ export function useAdminAddAdjustment() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: AdjustmentInput & { pin_token: string }) =>
+    mutationFn: (input: AdjustmentInput & { pin_token: string | null }) =>
       adminAddAdjustment({
         creator_id: input.creator_id,
         amount: input.amount,
@@ -102,12 +102,12 @@ export function useAdminAddAdjustment() {
   })
 
   async function run(input: AdjustmentInput): Promise<AdjustmentWriteResult | null> {
-    let token = pin.token
-    if (!token || !pin.hasValidToken) {
-      token = await pin.waitForUnlock()
+    try {
+      await pin.waitForUnlock()
+    } catch {
+      return null // dismissed — silent cancel
     }
-    if (!token) return null
-    const result = await mutation.mutateAsync({ pin_token: token, ...input })
+    const result = await mutation.mutateAsync({ pin_token: null, ...input })
     return result
   }
 

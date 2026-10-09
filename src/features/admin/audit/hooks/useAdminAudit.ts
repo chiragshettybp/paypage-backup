@@ -42,8 +42,8 @@ export function useAdminAuditExport() {
   const client = useQueryClient()
 
   const mutation = useMutation({
-    mutationFn: ({ from, to, pinToken }: { from: string; to: string; pinToken: string }) =>
-      fetchAdminAuditExport(from, to, pinToken),
+    mutationFn: ({ from, to }: { from: string; to: string }) =>
+      fetchAdminAuditExport(from, to, null),
     onSuccess: (rows: AdminAuditExportRow[]) => {
       const columns: readonly CsvColumn<AdminAuditExportRow>[] = [
         { key: 'created_at', label: 'created_at (utc)' },
@@ -64,12 +64,14 @@ export function useAdminAuditExport() {
   return {
     isExporting: mutation.isPending,
     export: (input: { from: string; to: string }) => {
-      const run = (pinToken: string | null) => {
-        if (!pinToken) return
-        mutation.mutate({ ...input, pinToken })
-      }
-      if (pin.hasValidToken && pin.token) run(pin.token)
-      else void pin.waitForUnlock().then(run)
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ ...input })
+      })()
     },
   }
 }

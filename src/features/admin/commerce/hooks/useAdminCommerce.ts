@@ -116,9 +116,9 @@ export function useAdminConfirmBooking() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: ConfirmInput & { pin_token: string }) =>
+    mutationFn: (input: ConfirmInput & { pin_token: string | null }) =>
       adminConfirmBooking({ booking_id: input.booking_id, pin_token: input.pin_token }),
-    onSuccess: (result: BookingWriteResult, input: ConfirmInput & { pin_token: string }) => {
+    onSuccess: (result: BookingWriteResult, input: ConfirmInput & { pin_token: string | null }) => {
       toastLifecycleResult(result)
       invalidateCommerce(client, input.booking_id)
     },
@@ -129,11 +129,14 @@ export function useAdminConfirmBooking() {
 
   return {
     run: (input: ConfirmInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -143,9 +146,9 @@ export function useAdminCancelBooking() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: CancelInput & { pin_token: string }) =>
+    mutationFn: (input: CancelInput & { pin_token: string | null }) =>
       adminCancelBooking({ booking_id: input.booking_id, reason: input.reason, pin_token: input.pin_token }),
-    onSuccess: (result: BookingWriteResult, input: CancelInput & { pin_token: string }) => {
+    onSuccess: (result: BookingWriteResult, input: CancelInput & { pin_token: string | null }) => {
       toastLifecycleResult(result)
       invalidateCommerce(client, input.booking_id)
     },
@@ -156,11 +159,14 @@ export function useAdminCancelBooking() {
 
   return {
     run: (input: CancelInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -170,9 +176,9 @@ export function useAdminCompleteBooking() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: CompleteInput & { pin_token: string }) =>
+    mutationFn: (input: CompleteInput & { pin_token: string | null }) =>
       adminCompleteBooking({ booking_id: input.booking_id, pin_token: input.pin_token, notes: input.notes ?? null }),
-    onSuccess: (result: BookingWriteResult, input: CompleteInput & { pin_token: string }) => {
+    onSuccess: (result: BookingWriteResult, input: CompleteInput & { pin_token: string | null }) => {
       toastLifecycleResult(result)
       invalidateCommerce(client, input.booking_id)
     },
@@ -183,11 +189,14 @@ export function useAdminCompleteBooking() {
 
   return {
     run: (input: CompleteInput) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }

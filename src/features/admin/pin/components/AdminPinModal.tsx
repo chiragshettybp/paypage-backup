@@ -12,7 +12,7 @@ function formatCountdown(totalSeconds: number): string {
 }
 
 export function AdminPinModal() {
-  const { modalOpen, closePinModal, verifyPin, pinInfo, hasValidToken } = useAdminPin()
+  const { modalOpen, closePinModal, verifyPin, sessionVerified } = useAdminPin()
   const [pin, setPin] = useState('')
   const [error, setError] = useState<AdminPinError | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,10 +25,10 @@ export function AdminPinModal() {
   }, [modalOpen])
 
   useEffect(() => {
-    if (modalOpen && hasValidToken) {
+    if (modalOpen && sessionVerified) {
       closePinModal()
     }
-  }, [modalOpen, hasValidToken, closePinModal])
+  }, [modalOpen, sessionVerified, closePinModal])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -55,8 +55,6 @@ export function AdminPinModal() {
     }
   }
 
-  const expiryMinutes = pinInfo?.expiry_minutes ?? 10
-
   return (
     <Modal isOpen={modalOpen} onOpenChange={(open) => { if (!open && !busy) closePinModal() }}>
       <Modal.Backdrop isDismissable={!busy}>
@@ -73,8 +71,8 @@ export function AdminPinModal() {
             </Modal.Header>
             <Modal.Body className="space-y-4">
               <p className="text-sm leading-5 text-muted">
-                Confirm it’s you to continue. Access stays unlocked for {expiryMinutes} minute
-                {expiryMinutes === 1 ? '' : 's'} in this browser tab.
+                Confirm it’s you to unlock this login session. You won’t be asked again until
+                you log out.
               </p>
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <FormField

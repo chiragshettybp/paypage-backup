@@ -135,6 +135,12 @@ Verified end-to-end (this audit):
 - **Live-found fixes:** base64url newline stripping (token sign/verify), `admin_pin_history.seq`
   identity ordering for the 3-deep no-reuse window — both in the migration + synced to remote.
 - **Deviation:** argon2id unavailable on this PG17/pgcrypto 1.3 build → bcrypt cost 12.
+- **Session lifecycle (one PIN per login):** verification is a server-side grant row
+  (`admin_pin_grants`, 12h window, see architecture 11.2), not a 10-minute client token. The PIN dialog
+  appears once per login session — on the first protected action — and refresh, navigation, extra tabs,
+  and all later actions reuse it silently. It ends on logout (revoked before sign-out), expiry, secret
+  rotation, manual lock, or account switch. Action confirmations (typed confirms, approve dialogs) are
+  unchanged and separate from PIN verification.
 
 ### 4.4 Admin audit trail — `Security` · ⛔ MISSING
 - **Purpose:** Permanent, tamper-resistant log of: fee-config changes (who/when/

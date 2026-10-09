@@ -2,6 +2,7 @@ import { PAGE_SIZE } from '../../../lib/api'
 import { supabase } from '../../../lib/supabase'
 import { adminRpcError } from './errors'
 import type {
+  AdminApproveVerification,
   AdminAuditExportRow,
   AdminAuditRow,
 AdminAutoDMAuditRow,
@@ -12,6 +13,26 @@ AdminAutoDMAuditRow,
   AdminBalancesTotalsJson,
   AdminBookingDetail,
   AdminBookingRow,
+  AdminClipApproveDryRun,
+  AdminClipApproveError,
+  AdminClipApproveSuccess,
+  AdminClipCampaign,
+  AdminClipCampaignDetail,
+  AdminClipCampaignInput,
+  AdminClipCampaignList,
+  AdminClipCampaignWriteResult,
+  AdminClipCampaignWriteSuccess,
+  AdminClipCloseResult,
+  AdminClipCloseSuccess,
+  AdminClipDetailResult,
+  AdminClipQueueResult,
+  AdminClipQueueStats,
+  AdminClipRemoveParticipantSuccess,
+  AdminClipReviewWriteSuccess,
+  AdminClipRotateCodeSuccess,
+  AdminClipRow,
+  AdminClipSetViewsResult,
+  AdminClipSetViewsSuccess,
   AdminCreator,
   AdminCreatorAuditRow,
   AdminCreatorDetail,
@@ -46,9 +67,15 @@ AdminAutoDMAuditRow,
   ReconciliationResolveResult,
   ReconciliationSweepResult,
   ReviewWithdrawalAction,
-  SettingsWriteResult,
+SettingsWriteResult,
   WithdrawalWriteResult,
 } from './types'
+import type { ClipSortDir, ClipSortKey } from './types'
+import type { ClipChecklist, ClipRejectionReason } from '../../../lib/types'
+
+/** The triage checklist a review action may carry. Optional everywhere: omitting
+ *  it tells the server to leave any stored checklist alone. */
+export type AdminClipReviewWriteInput = ClipChecklist | null
 
 export async function fetchAdminWithdrawals(input: {
   status?: string | null
@@ -85,7 +112,7 @@ export async function adminReviewWithdrawal(input: {
   withdrawal_id: string
   action: ReviewWithdrawalAction
   reason?: string | null
-  pin_token: string
+  pin_token: string | null
 }): Promise<WithdrawalWriteResult> {
   const { data, error } = await supabase.rpc('admin_review_withdrawal', {
     p_withdrawal_id: input.withdrawal_id,
@@ -102,7 +129,7 @@ export async function adminReviewWithdrawal(input: {
 export async function adminCompleteWithdrawal(input: {
   withdrawal_id: string
   reference_id: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<WithdrawalWriteResult> {
   const { data, error } = await supabase.rpc('admin_complete_withdrawal', {
     p_withdrawal_id: input.withdrawal_id,
@@ -172,7 +199,7 @@ export async function fetchAdminCreatorAudit(
 export async function adminSetCreatorStatus(input: {
   user_id: string
   is_suspended: boolean
-  pin_token: string
+  pin_token: string | null
 }): Promise<CreatorWriteResult> {
   const { data, error } = await supabase.rpc('admin_set_creator_status', {
     p_user_id: input.user_id,
@@ -188,7 +215,7 @@ export async function adminSetCreatorStatus(input: {
 export async function adminSetRole(input: {
   user_id: string
   role: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<CreatorWriteResult> {
   const { data, error } = await supabase.rpc('admin_set_role', {
     p_user_id: input.user_id,
@@ -204,7 +231,7 @@ export async function adminSetRole(input: {
 export async function adminSetStorefrontVisible(input: {
   user_id: string
   visible: boolean
-  pin_token: string
+  pin_token: string | null
 }): Promise<CreatorWriteResult> {
   const { data, error } = await supabase.rpc('admin_set_storefront_visible', {
     p_user_id: input.user_id,
@@ -278,7 +305,7 @@ export async function adminModerateProduct(input: {
   status?: string | null
   is_featured?: boolean | null
   is_bestseller?: boolean | null
-  pin_token: string
+  pin_token: string | null
 }): Promise<CatalogueWriteResult> {
   const { data, error } = await supabase.rpc('admin_moderate_product', {
     p_product_id: input.product_id,
@@ -298,7 +325,7 @@ export async function adminModerateSession(input: {
   status?: string | null
   is_featured?: boolean | null
   is_bestseller?: boolean | null
-  pin_token: string
+  pin_token: string | null
 }): Promise<CatalogueWriteResult> {
   const { data, error } = await supabase.rpc('admin_moderate_session', {
     p_session_id: input.session_id,
@@ -402,7 +429,7 @@ export async function fetchAdminBooking(id: string): Promise<AdminBookingDetail>
 
 export async function adminConfirmBooking(input: {
   booking_id: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<BookingWriteResult> {
   const { data, error } = await supabase.rpc('admin_confirm_booking', {
     p_booking_id: input.booking_id,
@@ -417,7 +444,7 @@ export async function adminConfirmBooking(input: {
 export async function adminCancelBooking(input: {
   booking_id: string
   reason: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<BookingWriteResult> {
   const { data, error } = await supabase.rpc('admin_cancel_booking', {
     p_booking_id: input.booking_id,
@@ -432,7 +459,7 @@ export async function adminCancelBooking(input: {
 
 export async function adminCompleteBooking(input: {
   booking_id: string
-  pin_token: string
+  pin_token: string | null
   notes?: string | null
 }): Promise<BookingWriteResult> {
   const { data, error } = await supabase.rpc('admin_complete_booking', {
@@ -479,7 +506,7 @@ export async function fetchAdminPayment(id: string): Promise<AdminPaymentDetail>
 
 export async function adminCapturePayment(input: {
   payment_id: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<PaymentWriteResult> {
   const { data, error } = await supabase.rpc('admin_capture_payment', {
     p_payment_id: input.payment_id,
@@ -494,7 +521,7 @@ export async function adminCapturePayment(input: {
 export async function adminFailPayment(input: {
   payment_id: string
   reason?: string | null
-  pin_token: string
+  pin_token: string | null
 }): Promise<PaymentWriteResult> {
   const { data, error } = await supabase.rpc('admin_fail_payment', {
     p_payment_id: input.payment_id,
@@ -510,7 +537,7 @@ export async function adminFailPayment(input: {
 export async function adminRefundPayment(input: {
   payment_id: string
   reason: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<PaymentWriteResult> {
   const { data, error } = await supabase.rpc('admin_refund_payment', {
     p_payment_id: input.payment_id,
@@ -595,7 +622,7 @@ export async function adminAddAdjustment(input: {
   creator_id: string
   amount: number
   reason: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<AdjustmentWriteResult> {
   const { data, error } = await supabase.rpc('admin_add_adjustment', {
     p_creator_id: input.creator_id,
@@ -644,7 +671,7 @@ export async function adminRunReconciliation(since?: string | null): Promise<Rec
 export async function adminResolveReconciliationFinding(input: {
   finding_id: string
   resolution: string
-  pin_token: string
+  pin_token: string | null
 }): Promise<ReconciliationResolveResult> {
   const { data, error } = await supabase.rpc('admin_resolve_finding', {
     p_finding_id: input.finding_id,
@@ -663,7 +690,7 @@ export async function adminResolveReconciliationFinding(input: {
 export async function adminUpdateSettings(input: {
   draft: AdminSettingsDraft
   version: number
-  pin_token: string
+  pin_token: string | null
 }): Promise<SettingsWriteResult> {
   const { data, error } = await supabase.rpc('update_platform_settings', {
     p_commission_rate: input.draft.commission_rate,
@@ -675,6 +702,7 @@ export async function adminUpdateSettings(input: {
     p_operational_approved_age_days: input.draft.operational_approved_age_days,
     p_profit_margin_rate: input.draft.profit_margin_rate,
     p_razorpay_fee_rate: input.draft.razorpay_fee_rate,
+    p_clip_default_rate_per_1k_views: input.draft.clip_default_rate_per_1k_views,
     p_version: input.version,
     p_pin_token: input.pin_token,
   })
@@ -759,7 +787,7 @@ export async function fetchAdminAudit(input: {
 export async function fetchAdminAuditExport(
   from: string,
   to: string,
-  pinToken: string,
+  pinToken: string | null,
 ): Promise<AdminAuditExportRow[]> {
   const { data, error } = await supabase.rpc('admin_audit_export', {
     p_from: from,
@@ -840,4 +868,546 @@ export async function fetchAdminAutoDMRequest(id: string): Promise<AdminAutoDMRe
   const { data, error } = await supabase.rpc('admin_autodm_request', { p_request_id: id })
   if (error) throw adminRpcError(error)
   return (data as AdminAutoDMRequestDetail | null) ?? null
+}
+
+// ---------------------------------------------------------------------------
+// Clipping campaigns
+//
+// The list RPC returns EVERY campaign in one `{ok, campaigns[]}` envelope - it
+// is a small, bounded set by construction (one row per campaign, not per clip).
+// Search, status filtering and paging are therefore applied client-side here so
+// the rest of the app sees the same `Paged<T>` shape as the other 15 admin
+// lists and `useAdminPagedQuery` works unchanged.
+//
+// Column sorting is deliberately NOT done here: it is not part of the documented
+// query key, so `ClipCampaignTable` applies `sortRows` to the page it renders.
+// That scopes a sort to the visible page, which is the existing DataTable
+// contract in this codebase.
+// ---------------------------------------------------------------------------
+
+/** Campaign list, newest first. `status` accepts a single status or `'all'`. */
+export async function fetchAdminClipCampaigns(input: {
+  search?: string | null
+  status?: string | null
+  page?: number
+  pageSize?: number
+  sortKey?: ClipSortKey
+  sortDir?: ClipSortDir
+}): Promise<Paged<AdminClipCampaign>> {
+  const pageSize = input.pageSize ?? PAGE_SIZE
+  const page = input.page ?? 0
+  const status = input.status && input.status !== 'all' ? input.status : null
+
+  const { data, error } = await supabase.rpc('admin_clip_list_campaigns', { p_status: status })
+  if (error) throw adminRpcError(error)
+
+  const payload = data as AdminClipCampaignList & { ok?: boolean; error?: string } | null
+  if (payload?.ok !== true) throw adminRpcError(payload?.error)
+
+  const all = payload.campaigns ?? []
+  const needle = input.search?.trim().toLowerCase() ?? ''
+  const filtered = needle ? all.filter((campaign) => campaign.title.toLowerCase().includes(needle)) : all
+
+  // Sorting happens here rather than in the page because this function already
+  // owns the client-side list derivation (search, filter, page): sorting has to
+  // run before paging or page 2 would not continue page 1's order.
+  const sorted = sortClipCampaigns(filtered, input.sortKey ?? 'title', input.sortDir ?? 'asc')
+  const start = page * pageSize
+
+  return { rows: sorted.slice(start, start + pageSize), total: sorted.length }
+}
+
+/** Comparable value per column. `null` sorts last in both directions, so a
+ *  missing optional field never masquerades as the smallest value. */
+const CLIP_SORT_VALUES: Record<ClipSortKey, (row: AdminClipCampaign) => number | string | null> = {
+  title: (row) => row.title.toLowerCase(),
+  status: (row) => row.status,
+  budget_total: (row) => row.budget_total,
+  payout_per_1k_views: (row) => row.payout_per_1k_views,
+  starts_at: (row) => row.starts_at,
+  participant_count: (row) => row.participant_count ?? 0,
+}
+
+/** Stable sort by one column. Ties fall back to title so paging stays
+ *  deterministic rather than depending on the RPC's row order. */
+export function sortClipCampaigns(
+  rows: readonly AdminClipCampaign[],
+  key: ClipSortKey,
+  dir: ClipSortDir,
+): AdminClipCampaign[] {
+  const read = CLIP_SORT_VALUES[key]
+  const factor = dir === 'desc' ? -1 : 1
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const av = read(a.row)
+      const bv = read(b.row)
+      if (av === null && bv === null) return a.index - b.index
+      if (av === null) return 1
+      if (bv === null) return -1
+      if (av === bv) {
+        const at = a.row.title.toLowerCase()
+        const bt = b.row.title.toLowerCase()
+        return at === bt ? a.index - b.index : at.localeCompare(bt)
+      }
+      return av < bv ? -factor : factor
+    })
+    .map((entry) => entry.row)
+}
+
+/** Drawer payload: the campaign, its participants and the Budget tab figures. */
+export async function fetchAdminClipCampaign(id: string): Promise<AdminClipCampaignDetail | null> {
+  const { data, error } = await supabase.rpc('admin_clip_get_campaign', { p_campaign_id: id })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipCampaignDetail & { ok?: boolean; error?: string } | null
+  if (!payload || payload.ok !== true) return null
+  return {
+    campaign: payload.campaign,
+    participants: payload.participants ?? [],
+    budget: payload.budget,
+    close_preview: payload.close_preview ?? null,
+  }
+}
+
+/**
+ * Every write below converts the `{ok:false}` arm into a mapped Error, so a
+ * mutation only ever resolves or throws. The `pin_required` code is what the
+ * PIN modal reacts to.
+ */
+function clipCampaignWrite(payload: AdminClipCampaignWriteResult | null): AdminClipCampaignWriteSuccess {
+  if (!payload?.ok) throw adminRpcError(payload?.error)
+  return payload
+}
+
+/** Create a draft. No PIN: a draft commits nothing and is invisible to creators. */
+export async function adminCreateClipCampaign(
+  payload: AdminClipCampaignInput,
+): Promise<AdminClipCampaignWriteSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_create_campaign', { p_payload: payload })
+  if (error) throw adminRpcError(error)
+  return clipCampaignWrite(data as AdminClipCampaignWriteResult | null)
+}
+
+/**
+ * Partial update. `pin_token` is only required when `patch` names a financial
+ * term - see `campaignMeta.ts` for the client-side mirror of that rule, which is
+ * what decides whether the PIN modal opens at all.
+ */
+export async function adminUpdateClipCampaign(input: {
+  campaign_id: string
+  patch: Partial<AdminClipCampaignInput>
+  pin_token?: string | null
+}): Promise<AdminClipCampaignWriteSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_update_campaign', {
+    p_campaign_id: input.campaign_id,
+    p_patch: input.patch,
+    p_pin_token: input.pin_token ?? null,
+  })
+  if (error) throw adminRpcError(error)
+  return clipCampaignWrite(data as AdminClipCampaignWriteResult | null)
+}
+
+/** Publish a draft, or resume a paused one. PIN required. */
+export async function adminPublishClipCampaign(input: {
+  campaign_id: string
+  pin_token: string | null
+}): Promise<AdminClipCampaignWriteSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_publish_campaign', {
+    p_campaign_id: input.campaign_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  return clipCampaignWrite(data as AdminClipCampaignWriteResult | null)
+}
+
+/** Pause a published campaign (reversible, unlocks nothing). PIN required. */
+export async function adminPauseClipCampaign(input: {
+  campaign_id: string
+  pin_token: string | null
+}): Promise<AdminClipCampaignWriteSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_pause_campaign', {
+    p_campaign_id: input.campaign_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  return clipCampaignWrite(data as AdminClipCampaignWriteResult | null)
+}
+
+/** Hard-delete an empty draft. PIN required; irreversible. The server reports a
+ *  refusal as `campaign_not_deletable` plus a `reason`; a campaign with
+ *  creators on it gets its own message, because "pause it instead" is the
+ *  actionable advice and the generic refusal does not say that. */
+export async function adminDeleteClipCampaign(input: {
+  campaign_id: string
+  pin_token: string | null
+}): Promise<AdminClipCampaignWriteSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_delete_campaign', {
+    p_campaign_id: input.campaign_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipCampaignWriteResult | null
+  if (payload && !payload.ok && payload.error === 'campaign_not_deletable') {
+    throw adminRpcError(
+      payload.reason === 'has_participants' ? 'campaign_has_participants' : 'campaign_not_deletable',
+    )
+  }
+  return clipCampaignWrite(payload)
+}
+
+/**
+ * Admin participation mutations (docs §7). The creator-side counterparts live
+ * in features/clips/lib/api.ts. Both are PIN-gated, so a failed PIN surfaces as
+ * the `not_authorized` code and the PIN modal reopens with attempts remaining.
+ */
+export async function adminRotateClipCode(input: {
+  participation_id: string
+  pin_token: string | null
+}): Promise<AdminClipRotateCodeSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_rotate_code', {
+    p_participation_id: input.participation_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipRotateCodeSuccess | { ok: false; error: string } | null
+  if (!payload?.ok) throw adminRpcError(payload?.error)
+  return payload
+}
+
+/**
+ * Force-removes a participant. Sets removed_by_admin and nothing else: no reward
+ * is voided, no lock state changes and budget_committed is untouched (docs §12).
+ * `reason` is required by the RPC and must be non-blank.
+ */
+export async function adminRemoveClipParticipant(input: {
+  participation_id: string
+  reason: string
+  pin_token: string | null
+}): Promise<AdminClipRemoveParticipantSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_remove_participant', {
+    p_participation_id: input.participation_id,
+    p_reason: input.reason,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipRemoveParticipantSuccess | { ok: false; error: string } | null
+  if (!payload?.ok) throw adminRpcError(payload?.error)
+  return payload
+}
+
+/**
+ * Close a campaign (Phase 8). PIN-gated and irreversible - it lapses undecided
+ * clips, completes active participations, unlocks every remaining locked
+ * reward and writes one `campaign.clip.close` audit row.
+ *
+ * The RPC answers a draft with the shared `invalid_status` code, which the
+ * shared error map words for the review queue; here it is remapped to
+ * `close_not_allowed` so the drawer says "nothing to close" rather than
+ * "already decided". The already-closed arm is a success (`ok:true`) and
+ * nothing is written on it.
+ */
+export async function adminCloseClipCampaign(input: {
+  campaign_id: string
+  pin_token: string | null
+}): Promise<AdminClipCloseSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_close_campaign', {
+    p_campaign_id: input.campaign_id,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipCloseResult | null
+  if (!payload?.ok) {
+    throw adminRpcError(payload?.error === 'invalid_status' ? 'close_not_allowed' : payload?.error)
+  }
+  return payload
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5: the review queue
+//
+// The queue RPC is the first clipping read that is genuinely paged and filtered
+// server-side, so unlike admin_clip_list_campaigns (which returns every campaign
+// in one bounded set and is filtered here) the search, filters and paging are
+// pushed down. Its envelope is `{ok, data, count, stats}`, which this layer
+// normalises into the shared `Paged<T>` plus the summary tiles.
+// ---------------------------------------------------------------------------
+
+/** Filters accepted by the queue. Blank/`all` strings become SQL NULL. */
+export interface AdminClipQueueInput {
+  campaign_id?: string | null
+  status?: string | null
+  platform?: string | null
+  checklist_outcome?: string | null
+  /** 'me' = held by me, 'claimed' = held by anyone, 'unclaimed' = free. */
+  claimed?: string | null
+  search?: string | null
+  page?: number
+  pageSize?: number
+}
+
+export interface AdminClipQueuePage {
+  rows: AdminClipRow[]
+  /** Total rows matching the filters, so Pagination can render page count. */
+  total: number
+  stats: AdminClipQueueStats
+}
+
+/** `'all'` is the UI's "no filter" sentinel and must reach the RPC as NULL. */
+function blankToNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  return !trimmed || trimmed === 'all' ? null : trimmed
+}
+
+export async function fetchAdminClipQueue(input: AdminClipQueueInput = {}): Promise<AdminClipQueuePage> {
+  const page = Math.max(input.page ?? 0, 0)
+  const pageSize = Math.min(Math.max(input.pageSize ?? PAGE_SIZE, 1), 100)
+
+  const { data, error } = await supabase.rpc('admin_clip_list_clips', {
+    p_campaign_id: input.campaign_id || null,
+    p_status: blankToNull(input.status),
+    p_platform: blankToNull(input.platform),
+    p_checklist_outcome: blankToNull(input.checklist_outcome),
+    p_claimed: blankToNull(input.claimed),
+    p_search: blankToNull(input.search),
+    p_limit: pageSize,
+    p_offset: page * pageSize,
+  })
+  if (error) throw adminRpcError(error)
+
+  const payload = data as AdminClipQueueResult | { ok: false; error: string } | null
+  if (payload?.ok !== true) throw adminRpcError(payload?.error)
+
+  // `count` is this page's row count, not the queue total. The RPC deliberately
+  // does not send a filtered total (that would mean a second window over the
+  // whole queue on every keystroke), so paging falls back to the page-count
+  // convention shared by the other admin lists: if a full page came back there is
+  // at least one more.
+  const rows = payload.data ?? []
+  const total = rows.length < pageSize ? page * pageSize + rows.length : (page + 1) * pageSize + 1
+
+  return { rows, total, stats: payload.stats }
+}
+
+/**
+ * One clip with its trail, or null when it does not exist.
+ *
+ * Resolves to null rather than throwing for `clip_not_found` so a clip deleted
+ * (or one the caller may not see) renders as the drawer's empty state instead of
+ * an error page - the same choice `fetchAdminClipCampaign` makes.
+ */
+export async function fetchAdminClip(id: string): Promise<AdminClipDetailResult | null> {
+  const { data, error } = await supabase.rpc('admin_clip_get_clip', { p_clip_id: id })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipDetailResult | { ok: false; error: string } | null
+  if (!payload?.ok) {
+    if (payload?.error === 'clip_not_found') return null
+    throw adminRpcError(payload?.error)
+  }
+  return payload
+}
+
+/** Shared shape of the four review writes: PIN-gated, `ok:false` becomes a throw. */
+async function clipReviewWrite(
+  rpc: string,
+  args: Record<string, unknown>,
+): Promise<AdminClipReviewWriteSuccess> {
+  const { data, error } = await supabase.rpc(rpc, args)
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipReviewWriteSuccess | { ok: false; error: string } | null
+  if (!payload?.ok) throw adminRpcError(payload?.error)
+  return payload
+}
+
+/**
+ * Soft-claim a pending clip. PIN required.
+ *
+ * `checklist` is optional and sent with the claim so a reviewer can record what
+ * they have already verified before they decide; the server derives the outcome
+ * from it. Omitting it leaves any stored checklist untouched.
+ */
+export async function adminClaimClip(input: {
+  clip_id: string
+  pin_token: string | null
+  checklist?: AdminClipReviewWriteInput
+}): Promise<AdminClipReviewWriteSuccess> {
+  return clipReviewWrite('admin_clip_claim_clip', {
+    p_clip_id: input.clip_id,
+    p_pin_token: input.pin_token,
+    p_checklist: input.checklist ?? null,
+  })
+}
+
+/**
+ * Drop your own claim so another admin can pick the clip up. PIN required.
+ * Refused with `already_claimed` when someone else holds it, and with
+ * `invalid_status` once the clip has been decided.
+ */
+export async function adminReleaseClip(input: {
+  clip_id: string
+  pin_token: string | null
+  checklist?: AdminClipReviewWriteInput
+}): Promise<AdminClipReviewWriteSuccess> {
+  return clipReviewWrite('admin_clip_release_clip', {
+    p_clip_id: input.clip_id,
+    p_pin_token: input.pin_token,
+    p_checklist: input.checklist ?? null,
+  })
+}
+
+/**
+ * Defer a pending clip as not-yet-judgeable. PIN + a required note.
+ *
+ * The clip keeps `status = 'pending'` and returns to the queue; the server writes
+ * the trail and audit rows. This does NOT approve and never touches money.
+ */
+export async function adminDeferClip(input: {
+  clip_id: string
+  note: string
+  pin_token: string | null
+  checklist?: AdminClipReviewWriteInput
+}): Promise<AdminClipReviewWriteSuccess> {
+  return clipReviewWrite('admin_clip_defer_clip', {
+    p_clip_id: input.clip_id,
+    p_note: input.note,
+    p_pin_token: input.pin_token,
+    p_checklist: input.checklist ?? null,
+  })
+}
+
+/**
+ * Reject a pending clip. PIN + one of the eleven reasons + a required note.
+ *
+ * This is Phase 5's only terminal decision. It releases no money: no
+ * `clip_rewards` row ever existed for the clip, no ledger entry was written and
+ * `budget_committed` is untouched.
+ */
+export async function adminRejectClip(input: {
+  clip_id: string
+  reason: ClipRejectionReason
+  note: string
+  pin_token: string | null
+  checklist?: AdminClipReviewWriteInput
+}): Promise<AdminClipReviewWriteSuccess> {
+  return clipReviewWrite('admin_clip_reject_clip', {
+    p_clip_id: input.clip_id,
+    p_reason: input.reason,
+    p_note: input.note,
+    p_pin_token: input.pin_token,
+    p_checklist: input.checklist ?? null,
+  })
+}
+
+/**
+ * Record the figure the admin read off the platform's own insights screen.
+ *
+ * PIN required, like every other review write. The count is REPLACED, never
+ * incremented - the server is the last writer, so entering the same figure twice
+ * is allowed and answered with `changed: false`. On a pending clip this creates
+ * no money; on an APPROVED clip whose figure changed, the server re-prices the
+ * locked reward with approve's formula, posts the difference as one adjustment
+ * ledger row and refreshes the derived budget - the campaign's rate is read for
+ * the preview but never sent back, and the reward amount is never accepted
+ * from the client.
+ *
+ * `validation_error` is not routed through `adminRpcError` the way the other
+ * codes are. The server returns those three as `{field, message}` rather than
+ * raising them precisely so the sentence can be shown against the field, and
+ * `adminRpcError` has no arm for an unknown bare code - it would collapse the
+ * specific wording into the generic mutation failure. Every other code
+ * (`clip_not_found`, `invalid_status`, `not_authorized`) keeps the shared
+ * mapping.
+ */
+export async function adminSetClipViews(input: {
+  clip_id: string
+  valid_views: number
+  source_note: string
+  pin_token: string | null
+}): Promise<AdminClipSetViewsSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_set_views', {
+    p_clip_id: input.clip_id,
+    p_valid_views: input.valid_views,
+    p_source_note: input.source_note,
+    p_pin_token: input.pin_token,
+  })
+  if (error) throw adminRpcError(error)
+
+  const payload = data as AdminClipSetViewsResult | null
+  if (payload?.ok !== true) {
+    if (payload?.error === 'validation_error' && payload.message) {
+      throw adminRpcError(payload.message)
+    }
+    throw adminRpcError(payload?.error)
+  }
+  return payload
+}
+
+/**
+ * Phase 7: the read-only preview of an approval (`p_dry_run => true`).
+ *
+ * PIN required - the dry run goes through the same function as the write, so it
+ * proves the token as well as the figures. It never returns `ok:false` for a
+ * business condition: the first gate that would refuse comes back as
+ * `blocked_reason` alongside the amount it would pay, which is exactly what the
+ * confirm dialog needs to explain a disabled Approve button while still showing
+ * the money. Only `not_authorized` (and transport failure) can throw.
+ *
+ * The eight verification ticks go with it so `verification_ok` and
+ * `blocked_reason: 'verification_incomplete'` reflect what the write would say -
+ * a dialog opened from the drawer's Step 3 sees the same verdict the Confirm
+ * button will get.
+ */
+export async function adminApproveClipDryRun(input: {
+  clip_id: string
+  pin_token: string | null
+  verification: AdminApproveVerification
+}): Promise<AdminClipApproveDryRun> {
+  const { data, error } = await supabase.rpc('admin_clip_approve_clip', {
+    p_clip_id: input.clip_id,
+    p_pin_token: input.pin_token,
+    p_verification: input.verification,
+    p_checklist: null,
+    p_dry_run: true,
+  })
+  if (error) throw adminRpcError(error)
+
+  const payload = data as AdminClipApproveDryRun | { ok: false; error: string } | null
+  if (!payload?.ok) throw adminRpcError((payload as { error?: string })?.error)
+  return payload
+}
+
+/**
+ * Phase 7: approve a clip and create the money for it.
+ *
+ * The only path in the codebase that can write a `clip_rewards` row or a
+ * `clip_reward` ledger entry. The server computes the amount from the stored
+ * view count and rate - the client sends none of the arithmetic - consumes the
+ * campaign budget under the campaign lock, and answers with the ids, the amount
+ * and the budget on both sides of it. PIN required.
+ *
+ * Every business refusal (`budget_exceeded`, `verification_incomplete`, the
+ * status and checklist gates) arrives as `{ok:false, error}` with the figures
+ * attached and is rethrown through `adminRpcError`, which words each code in
+ * `CLIP_CAMPAIGN_ERROR_MESSAGES`. A retry of an approval that already landed
+ * answers `already_approved: true` with the reward that exists rather than
+ * writing a second one - the API surfaces that as a success, and the drawer
+ * tells the admin no money moved.
+ */
+export async function adminApproveClip(input: {
+  clip_id: string
+  pin_token: string | null
+  verification: AdminApproveVerification
+  checklist?: AdminClipReviewWriteInput
+}): Promise<AdminClipApproveSuccess> {
+  const { data, error } = await supabase.rpc('admin_clip_approve_clip', {
+    p_clip_id: input.clip_id,
+    p_pin_token: input.pin_token,
+    p_verification: input.verification,
+    p_checklist: input.checklist ?? null,
+    p_dry_run: false,
+  })
+  if (error) throw adminRpcError(error)
+
+  const payload = data as AdminClipApproveSuccess | AdminClipApproveError | null
+  if (!payload?.ok) throw adminRpcError((payload as AdminClipApproveError)?.error)
+  return payload
 }

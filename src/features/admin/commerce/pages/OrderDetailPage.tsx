@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, BadgeCheck, CheckCircle2, Download, Link2, Receipt, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { Amount } from '../../../../components/ui/Amount'
@@ -40,12 +41,12 @@ export function OrderDetailPage() {
     return (
       <div className="space-y-6">
         <DetailBackLink />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -159,7 +160,7 @@ function OrderDetailContent({
         </dl>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={Receipt}
           label="Gross"
@@ -188,7 +189,7 @@ function OrderDetailContent({
           hint="Product access row"
           source={{ label: detail.product_access ? 'Authoritative' : 'Derived', kind: detail.product_access ? 'authoritative' : 'derived' }}
         />
-      </div>
+      </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="lg:col-span-3 rounded-xl border border-border bg-surface p-5 shadow-sm">

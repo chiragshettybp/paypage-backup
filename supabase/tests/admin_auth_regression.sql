@@ -136,9 +136,13 @@ begin
     and has_function_privilege('authenticated', 'public.admin_pin_status()', 'execute')
     and has_function_privilege('authenticated', 'public.admin_check_pin_expiry(text)', 'execute')
     and has_function_privilege('authenticated', 'public.admin_token_valid(text)', 'execute')
-    and has_function_privilege('authenticated', 'public.admin_rotate_token_secret(text)', 'execute'));
+    and has_function_privilege('authenticated', 'public.admin_rotate_token_secret(text)', 'execute')
+    and has_function_privilege('authenticated', 'public.admin_pin_session_status()', 'execute')
+    and has_function_privilege('authenticated', 'public.admin_pin_revoke_grant()', 'execute'));
   perform pg_temp.ok('PIN RPCs NOT executable by anon',
-    not has_function_privilege('anon', 'public.admin_set_pin(text,text)', 'execute')
+    not has_function_privilege('anon', 'public.admin_pin_session_status()', 'execute')
+    and not has_function_privilege('anon', 'public.admin_pin_revoke_grant()', 'execute')
+    and not has_function_privilege('anon', 'public.admin_set_pin(text,text)', 'execute')
     and not has_function_privilege('anon', 'public.admin_verify_access(text)', 'execute')
     and not has_function_privilege('anon', 'public.admin_pin_status()', 'execute')
     and not has_function_privilege('anon', 'public.admin_rotate_token_secret(text)', 'execute'));
@@ -148,7 +152,8 @@ begin
     (select bool_and(p.prosecdef) from pg_proc p
       where p.pronamespace = 'public'::regnamespace
         and p.proname in ('admin_set_pin','admin_verify_access','admin_pin_status',
-                          'admin_check_pin_expiry','admin_token_valid','admin_rotate_token_secret')));
+                          'admin_check_pin_expiry','admin_token_valid','admin_rotate_token_secret',
+                          'admin_pin_session_status','admin_pin_revoke_grant')));
 
   -- schema
   perform pg_temp.ok('app_settings + admin_pin_history RLS enabled, no policies',
@@ -156,6 +161,15 @@ begin
     and (select relrowsecurity from pg_class where oid = 'public.admin_pin_history'::regclass)
     and not exists (select 1 from pg_policies where schemaname = 'public'
                       and tablename in ('app_settings','admin_pin_history')));
+  perform pg_temp.ok('admin_pin_grants sealed: RLS on, no policies, no API privileges',
+    (select relrowsecurity from pg_class where oid = 'public.admin_pin_grants'::regclass)
+    and not exists (select 1 from pg_policies where schemaname = 'public'
+                      and tablename = 'admin_pin_grants')
+    and not has_table_privilege('authenticated', 'public.admin_pin_grants', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.admin_pin_grants', 'INSERT')
+    and not has_table_privilege('authenticated', 'public.admin_pin_grants', 'UPDATE')
+    and not has_table_privilege('authenticated', 'public.admin_pin_grants', 'DELETE')
+    and not has_table_privilege('anon', 'public.admin_pin_grants', 'SELECT'));
   perform pg_temp.ok('admin_pin_expiry_minutes default 10',
     (select column_default from information_schema.columns
       where table_schema = 'public' and table_name = 'platform_settings'
@@ -232,7 +246,10 @@ begin
   perform pg_temp.ok('expired token reports valid=false with expires_at',
     (v_r ->> 'valid')::boolean is false and (v_r ->> 'expires_at') is not null, v_r::text);
 
-  -- (2) SEC WRITE without a token fails
+  -- (2) SEC WRITE without verification fails. The earlier verify established
+  -- a session grant, so end it first: without any verification (no grant, no
+  -- token) the gate must refuse.
+  perform public.admin_pin_revoke_grant();
   v_r := public.admin_set_pin('654321');
   perform pg_temp.ok('PIN change without a token is rejected', (v_r ->> 'error') = 'pin_required', v_r::text);
 
@@ -253,7 +270,9 @@ begin
   perform pg_temp.ok('oldest PIN falls out of the 3-deep window and is accepted',
     (v_r ->> 'ok')::boolean is true, v_r::text);
 
-  -- token secret rotation invalidates outstanding tokens
+  -- token secret rotation invalidates outstanding tokens. Revoke the session
+  -- grant first so the null-token refusal below proves the gate, not the grant.
+  perform public.admin_pin_revoke_grant();
   v_r := public.admin_rotate_token_secret(null);
   perform pg_temp.ok('rotation without a token is rejected', (v_r ->> 'error') = 'pin_required', v_r::text);
   v_r := public.admin_rotate_token_secret(v_token);
@@ -401,6 +420,130 @@ begin
   else
     raise notice 'SKIP: only one profile exists — non-admin denial checks skipped.';
   end if;
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Session grants: verify once, authorize by grant, isolate users, revoke,
+-- expire, and rotate. A live grant for v_admin exists from the recovery
+-- verify above.
+-- ---------------------------------------------------------------------------
+do $$
+declare v_other uuid;
+begin
+  select other_uuid into v_other from pg_temp.test_ids;
+  if v_other is not null then
+    update public.profiles set role = 'admin' where id = v_other;
+  end if;
+end $$;
+
+set role authenticated;
+do $$
+declare
+  v_admin uuid;
+  v_other uuid;
+  v_r jsonb;
+  v_status jsonb;
+begin
+  select admin_uuid, other_uuid into v_admin, v_other from pg_temp.test_ids;
+  if v_admin is null then return; end if;
+
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+
+  -- the recovery verify established a grant: the status probe sees it and a
+  -- null/empty token validates through it (no HMAC presented at all)
+  v_status := public.admin_pin_session_status();
+  perform pg_temp.ok('session status reports verified with an expiry',
+    (v_status ->> 'verified')::boolean is true and (v_status ->> 'expires_at') is not null, v_status::text);
+  perform pg_temp.ok('null token validates through the session grant',
+    public.admin_token_valid(null) is true);
+  perform pg_temp.ok('empty token validates through the session grant',
+    public.admin_token_valid('') is true);
+
+  -- a null token passes a real protected gate: pin_reused proves the gate
+  -- passed and only the business rule refused (current PIN is 123456 here)
+  v_r := public.admin_set_pin('123456', null);
+  perform pg_temp.ok('protected mutation authorizes on the grant without a token',
+    (v_r ->> 'error') = 'pin_reused', v_r::text);
+
+  if v_other is not null then
+    -- isolation: a second admin holds no grant, so neither probe nor gate
+    -- answers for them — verification never crosses accounts
+    perform pg_temp.impersonate(v_other);
+    v_status := public.admin_pin_session_status();
+    perform pg_temp.ok('second admin reads verified=false',
+      (v_status ->> 'verified')::boolean is false, v_status::text);
+    perform pg_temp.ok('second admin null token validates false',
+      public.admin_token_valid(null) is false);
+    -- rotation always requires the gate (unlike first-time PIN set, which is
+    -- bootstrapped), so it proves isolation without side effects
+    v_r := public.admin_rotate_token_secret(null);
+    perform pg_temp.ok('second admin rotation is pin_required',
+      (v_r ->> 'error') = 'pin_required', v_r::text);
+
+    -- revoking with no grant is a quiet no-op, even for a non-admin identity
+    perform pg_temp.impersonate(v_admin);
+  end if;
+
+  -- revocation ends verification immediately and is audited without secrets
+  v_r := public.admin_pin_revoke_grant();
+  perform pg_temp.ok('revoke answers revoked:true while a grant lived',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'revoked')::boolean is true, v_r::text);
+  perform pg_temp.ok('null token fails after revoke', public.admin_token_valid(null) is false);
+  v_status := public.admin_pin_session_status();
+  perform pg_temp.ok('status reports unverified after revoke',
+    (v_status ->> 'verified')::boolean is false, v_status::text);
+  perform pg_temp.ok('revocation is audited without secrets',
+    exists (select 1 from public.admin_audit_log
+            where actor_id = v_admin and action = 'admin.pin.grant_revoked'
+              and details::text not like '%tok%' and details::text not like '%123456%'));
+
+  -- rotation ends every grant: re-verify, rotate with the issued token, and
+  -- the grant is gone although the HMAC path itself still works
+  v_r := public.admin_verify_access('123456');
+  perform pg_temp.ok('re-verify re-establishes the grant', (v_r ->> 'ok')::boolean is true, v_r::text);
+  perform pg_temp.ok('grant live again before rotation', public.admin_token_valid(null) is true);
+  v_r := public.admin_rotate_token_secret(v_r ->> 'token');
+  perform pg_temp.ok('rotation succeeds', (v_r ->> 'ok')::boolean is true, v_r::text);
+  perform pg_temp.ok('rotation ends the session grant', public.admin_token_valid(null) is false);
+end $$;
+reset role;
+
+-- sealed-table assertions run as postgres: authenticated holds no privilege
+-- on admin_pin_grants at all, so even the emptiness check cannot run as them
+do $$
+begin
+  perform pg_temp.ok('no grant rows survive rotation',
+    not exists (select 1 from public.admin_pin_grants));
+end $$;
+
+-- expiry is enforced server-side even with a live-looking row
+do $$
+declare v_admin uuid;
+begin
+  select admin_uuid into v_admin from pg_temp.test_ids;
+  if v_admin is null then return; end if;
+  insert into public.admin_pin_grants (user_id, granted_at, expires_at)
+  values (v_admin, now() - interval '13 hours', now() - interval '1 hour')
+  on conflict (user_id) do update set granted_at = excluded.granted_at, expires_at = excluded.expires_at;
+end $$;
+
+set role authenticated;
+do $$
+declare
+  v_admin uuid;
+  v_status jsonb;
+begin
+  select admin_uuid into v_admin from pg_temp.test_ids;
+  if v_admin is null then return; end if;
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_status := public.admin_pin_session_status();
+  perform pg_temp.ok('expired grant reads verified=false',
+    (v_status ->> 'verified')::boolean is false, v_status::text);
+  perform pg_temp.ok('expired grant validates null token false',
+    public.admin_token_valid(null) is false);
 end $$;
 reset role;
 

@@ -87,7 +87,7 @@ export function useAdminResolveFinding() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { finding_id: string; resolution: string; pin_token: string }) =>
+    mutationFn: (input: { finding_id: string; resolution: string; pin_token: string | null }) =>
       adminResolveReconciliationFinding(input),
     onSuccess: (result: ReconciliationResolveResult) => {
       toastResolveResult(result.auto_action)
@@ -100,10 +100,13 @@ export function useAdminResolveFinding() {
 
   return {
     run: async (input: { finding_id: string; resolution: string }): Promise<ReconciliationResolveResult | null> => {
-      const token = await pin.waitForUnlock()
-      if (!token) return null
       try {
-        return await mutation.mutateAsync({ pin_token: token, ...input })
+        await pin.waitForUnlock()
+      } catch {
+        return null // dismissed — silent cancel
+      }
+      try {
+        return await mutation.mutateAsync({ pin_token: null, ...input })
       } catch {
         return null
       }

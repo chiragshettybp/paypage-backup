@@ -13,7 +13,7 @@ import { ordersRangeToIso } from '../../commerce/lib/ordersUrlState'
 /**
  * URL-state contract for the Transactions & Ledger feed (/admin?view=transactions):
  * q = entry id / reference id / creator identity / manual UTR,
- * type ∈ {sale, withdrawal, withdrawal_reversal, adjustment},
+ * type ∈ {sale, withdrawal, withdrawal_reversal, adjustment, clip_reward},
  * from/to = yyyy-mm-dd day bounds.
  */
 export interface TransactionsListUrlState extends ListUrlState {
@@ -21,7 +21,7 @@ export interface TransactionsListUrlState extends ListUrlState {
 }
 
 const OPTIONS: ListUrlOptions = {
-  filters: [{ key: 'type', values: ['sale', 'withdrawal', 'withdrawal_reversal', 'adjustment'] }],
+  filters: [{ key: 'type', values: ['sale', 'withdrawal', 'withdrawal_reversal', 'adjustment', 'clip_reward'] }],
 }
 
 export function parseTransactionsListUrl(searchParams: URLSearchParams): TransactionsListUrlState {

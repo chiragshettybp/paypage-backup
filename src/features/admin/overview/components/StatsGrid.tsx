@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { StatCard, type StatCardSource } from '../../../../features/dashboard/components/StatCard'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { EmptyState } from '../../../../components/ui/EmptyState'
 import { formatInr, formatInrWhole } from '../../../../lib/format'
 import { isPlatformStatsEmpty } from '../lib/alerts'
@@ -29,7 +30,7 @@ export function StatsGrid({ stats }: { stats: AdminPlatformStats }) {
           description="This period has no creator, order, booking or payout activity yet. Try a wider range."
         />
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard
           icon={Wallet}
           label="Gross volume"
@@ -100,7 +101,7 @@ export function StatsGrid({ stats }: { stats: AdminPlatformStats }) {
           hint="Open drift against Razorpay"
           source={SOURCE}
         />
-      </div>
+      </StatGrid>
     </div>
   )
 }

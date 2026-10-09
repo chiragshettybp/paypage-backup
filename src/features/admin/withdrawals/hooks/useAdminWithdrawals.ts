@@ -96,8 +96,8 @@ export function useAdminReviewWithdrawal() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: ReviewInput & { pin_token: string }) => adminReviewWithdrawal(input),
-    onSuccess: (result: WithdrawalWriteResult, input: ReviewInput & { pin_token: string }) => {
+    mutationFn: (input: ReviewInput & { pin_token: string | null }) => adminReviewWithdrawal(input),
+    onSuccess: (result: WithdrawalWriteResult, input: ReviewInput & { pin_token: string | null }) => {
       toastReviewResult(result, input.action)
       invalidateWithdrawals(client, input.withdrawal_id)
     },
@@ -108,9 +108,12 @@ export function useAdminReviewWithdrawal() {
 
   return {
     run: async (input: ReviewInput) => {
-      const token = await pin.waitForUnlock()
-      if (!token) return
-      mutation.mutate({ pin_token: token, ...input })
+      try {
+        await pin.waitForUnlock()
+      } catch {
+        return // dismissed — silent cancel
+      }
+      mutation.mutate({ pin_token: null, ...input })
     },
     isPending: mutation.isPending,
   }
@@ -120,9 +123,9 @@ export function useAdminCompleteWithdrawal() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { withdrawal_id: string; reference_id: string; pin_token: string }) =>
+    mutationFn: (input: { withdrawal_id: string; reference_id: string; pin_token: string | null }) =>
       adminCompleteWithdrawal(input),
-    onSuccess: (result: WithdrawalWriteResult, input: { withdrawal_id: string; reference_id: string; pin_token: string }) => {
+    onSuccess: (result: WithdrawalWriteResult, input: { withdrawal_id: string; reference_id: string; pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning('No change — this was already applied.')
       } else {
@@ -137,9 +140,12 @@ export function useAdminCompleteWithdrawal() {
 
   return {
     run: async (input: { withdrawal_id: string; reference_id: string }) => {
-      const token = await pin.waitForUnlock()
-      if (!token) return
-      mutation.mutate({ pin_token: token, ...input })
+      try {
+        await pin.waitForUnlock()
+      } catch {
+        return // dismissed — silent cancel
+      }
+      mutation.mutate({ pin_token: null, ...input })
     },
     isPending: mutation.isPending,
   }

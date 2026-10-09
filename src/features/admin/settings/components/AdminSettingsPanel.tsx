@@ -124,7 +124,7 @@ export function AdminSettingsPanel() {
     conflict,
     acceptConflict,
   } = useAdminSettings()
-  const { hasValidToken } = useAdminPin()
+  const { sessionVerified } = useAdminPin()
   const settings = settingsQuery.data
 
   const [confirm, setConfirm] = useState<{
@@ -241,7 +241,7 @@ export function AdminSettingsPanel() {
           </div>
         </dl>
 <div className="mt-4 flex items-center justify-end gap-2">
-          {hasValidToken ? <StatusPill tone="green" label="PIN session active" /> : <StatusPill tone="slate" label="Locked" />}
+          {sessionVerified ? <StatusPill tone="green" label="PIN session active" /> : <StatusPill tone="slate" label="Locked" />}
         </div>
       </Card>
 

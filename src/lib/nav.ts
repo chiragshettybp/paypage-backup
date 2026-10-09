@@ -15,6 +15,7 @@ import {
   ShoppingBag,
   TrendingUp,
   Users,
+  Video,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -79,6 +80,7 @@ export const creatorNavSections: NavSection[] = [
     items: [
       { key: 'earnings', label: 'Earnings', to: '/dashboard?view=earnings', icon: Wallet, view: 'earnings' },
       { key: 'withdrawals', label: 'Withdrawals', to: '/dashboard?view=withdrawals', icon: Banknote, view: 'withdrawals' },
+      { key: 'clips', label: 'Clips', to: '/dashboard?view=clips', icon: Video, view: 'clips' },
     ],
   },
   {
@@ -99,6 +101,7 @@ export const adminNavSections: NavSection[] = [
       { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
       { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
       { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
+      { key: 'clips', label: 'Clipping', to: '/admin?view=clips', icon: Video, view: 'clips' },
       { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
     ],
   },
@@ -144,6 +147,7 @@ export const creatorMoreNav: NavItem[] = [
   { key: 'orders', label: 'Orders', to: '/dashboard?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'bookings', label: 'Bookings', to: '/dashboard?view=bookings', icon: CalendarCheck, view: 'bookings' },
   { key: 'withdrawals', label: 'Withdrawals', to: '/dashboard?view=withdrawals', icon: Banknote, view: 'withdrawals' },
+  { key: 'clips', label: 'Clips', to: '/dashboard?view=clips', icon: Video, view: 'clips' },
   { key: 'settings', label: 'Settings', to: '/dashboard?view=settings', icon: Settings, view: 'settings' },
 ]
 
@@ -155,6 +159,7 @@ export const adminMobileNav: NavLinkItem[] = [
 ]
 
 export const adminMoreNav: NavLinkItem[] = [
+  { key: 'clips', label: 'Clipping', to: '/admin?view=clips', icon: Video, view: 'clips' },
   { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
   { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },

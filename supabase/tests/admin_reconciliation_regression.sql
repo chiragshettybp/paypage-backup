@@ -247,6 +247,9 @@ begin
   v_r := public.admin_verify_access('815046');
   v_token := v_r ->> 'token';
   update pg_temp.st set token = v_token;
+  -- End the session grant so later phases asserting null-token refusal run
+  -- grant-free. The HMAC token above is unaffected.
+  perform public.admin_pin_revoke_grant();
 
   -- â”€â”€ Defect 1: slot_unavailable orphan ---------------------------------- --
   -- b1: healthy confirmed booking on slot1 (with a sale credit).

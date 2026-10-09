@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { queryKeys } from '../../../lib/queryClient'
+import { queryKeys, type AdminClipQueueFilters } from '../../../lib/queryClient'
 
 export const adminQueryKeys = {
   withdrawals: (search: string, status: string, from: string | null, to: string | null, page: number) =>
@@ -86,6 +86,11 @@ export const adminQueryKeys = {
   autoDMStats: queryKeys.adminAutoDMStats,
   autoDMRequest: (id: string) => ['admin-autodm-request', id] as const,
   autoDMRequestAudit: (id: string) => queryKeys.adminAutoDMRequestAudit(id),
+  clipCampaigns: (search: string, status: string, page: number, sortKey = 'title', sortDir = 'asc') =>
+    queryKeys.adminClipCampaigns(search, status, page, sortKey, sortDir),
+  clipCampaign: (id: string) => queryKeys.adminClipCampaign(id),
+  clipQueue: (filters: AdminClipQueueFilters) => queryKeys.adminClipQueue(filters),
+  clip: (id: string) => queryKeys.adminClip(id),
 } as const
 
 const invalidationExact: readonly (readonly string[])[] = [
@@ -116,6 +121,10 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-autodm-requests'],
   ['admin-autodm-request'],
   ['admin-autodm-request-audit'],
+  ['admin-clip-campaigns'],
+  ['admin-clip-campaign'],
+  ['admin-clip-queue'],
+  ['admin-clip'],
 ]
 
 export function invalidateAdmin(client: QueryClient): void {
@@ -252,6 +261,46 @@ export function invalidateAutoDM(client: QueryClient, requestId?: string, creato
     client.invalidateQueries({ queryKey: ['autodm-history', creatorId] })
     client.invalidateQueries({ queryKey: ['admin-creator', creatorId] })
   }
+}
+
+/** After any campaign write (create / update / publish / pause / delete): the
+ *  list and the open campaign's detail both derive from `clip_campaigns` plus
+ *  the participation and clip tallies the RPCs compute, so refresh the pair.
+ *  A create or delete also changes the audit trail, and every campaign write
+ *  writes one audit row, so the Audit Log is refreshed here too. A Phase 8
+ *  close additionally moves creator money (unlock + lapsed clips), so the
+ *  creator-facing lists that feed My campaigns, Earnings and the reward pills
+ *  are refreshed here as well - the prefix forms cover their user-keyed keys -
+ *  and lapses every pending clip into the review queue, which therefore
+ *  refetches its pending filters here too. */
+export function invalidateClipCampaigns(client: QueryClient, campaignId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-campaigns'] })
+  if (campaignId) client.invalidateQueries({ queryKey: ['admin-clip-campaign', campaignId] })
+  client.invalidateQueries({ queryKey: ['admin-clip-queue'] })
+  client.invalidateQueries({ queryKey: ['admin-audit'] })
+  client.invalidateQueries({ queryKey: ['clip-campaigns-browse'] })
+  client.invalidateQueries({ queryKey: ['clip-campaigns-mine'] })
+  client.invalidateQueries({ queryKey: ['clips-mine'] })
+  client.invalidateQueries({ queryKey: ['clips-summary'] })
+}
+
+/**
+ * After any review action on a clip (claim / release / defer / reject).
+ *
+ * The queue is invalidated wholesale rather than per filter: a decision can move
+ * a clip in or out of ANY filter the admin might be looking at (a reject removes
+ * it from `pending` and from `unclaimed`; a claim removes it from `unclaimed`),
+ * and predicting which cached pages are affected would be a guess. The queue is
+ * one bounded query, so refetching it is cheaper than being wrong.
+ *
+ * The clip's own detail is refreshed too, because a claim or a decision changes
+ * what the open drawer shows. The audit log is refreshed because reject and
+ * defer each write an audit row; claim and release deliberately do not.
+ */
+export function invalidateClipReview(client: QueryClient, clipId?: string): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-queue'] })
+  if (clipId) client.invalidateQueries({ queryKey: ['admin-clip', clipId] })
+  client.invalidateQueries({ queryKey: ['admin-audit'] })
 }
 
 /** After the platform settings row changes (fee rates, minimum withdrawal,

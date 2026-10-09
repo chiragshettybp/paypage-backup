@@ -180,6 +180,9 @@ begin
   perform pg_temp.ok('correct PIN issues a token', v_token is not null, v_token::text);
   update pg_temp.test_ids set token = v_token;
   perform pg_temp.ok('token validates', public.admin_token_valid(v_token) is true);
+  -- End the session grant: later phases assert null-token refusal, so no live
+  -- verification may exist when they run. The HMAC token above is unaffected.
+  perform public.admin_pin_revoke_grant();
 end $$;
 
 do $$

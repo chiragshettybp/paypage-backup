@@ -8,6 +8,7 @@ import { BookingsView } from '../../bookings/components/BookingsView'
 import { EarningsView } from '../../earnings/components/EarningsView'
 import { WithdrawalsView } from '../../withdrawals/components/WithdrawalsView'
 import { DashboardOverview } from '../components/DashboardOverview'
+import { ClipsCampaignsPage } from '../../clips/pages/ClipsCampaignsPage'
 
 export function DashboardPage() {
   const [searchParams] = useSearchParams()
@@ -30,6 +31,8 @@ export function DashboardPage() {
       return <EarningsView />
     case 'withdrawals':
       return <WithdrawalsView />
+    case 'clips':
+      return <ClipsCampaignsPage />
     case 'overview':
     default:
       return <DashboardOverview />

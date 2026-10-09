@@ -71,22 +71,36 @@ export async function fetchAdminPinStatus(): Promise<AdminPinStatusInfo> {
   return data as AdminPinStatusInfo
 }
 
-export interface AdminPinExpiryInfo {
-  valid: boolean
-  pin_set: boolean
+export interface AdminPinGrantStatus {
+  verified: boolean
   expires_at: string | null
 }
 
-export async function checkAdminPinExpiry(token: string): Promise<AdminPinExpiryInfo> {
-  const { data, error } = await supabase.rpc('admin_check_pin_expiry', { p_token: token })
+/**
+ * Whether this admin holds a live PIN session grant. Read-only probe the
+ * provider uses to restore verification without prompting: true means the
+ * server will accept a null PIN token on protected RPCs until expires_at.
+ */
+export async function fetchPinGrantStatus(): Promise<AdminPinGrantStatus> {
+  const { data, error } = await supabase.rpc('admin_pin_session_status')
   if (error) throw adminRpcError(error)
-  return data as AdminPinExpiryInfo
+  const result = (data ?? {}) as Partial<AdminPinGrantStatus>
+  return { verified: result.verified === true, expires_at: result.expires_at ?? null }
 }
 
-export async function adminTokenValid(token: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc('admin_token_valid', { p_token: token })
-  if (error) throw adminRpcError(error)
-  return data === true
+/**
+ * Ends the caller's PIN session grant (logout, manual lock). Best-effort by
+ * design: a missing grant, a dead session or a network failure all resolve
+ * quietly, because locking must never trap the admin. The server-side expiry
+ * remains the authoritative end of verification.
+ */
+export async function revokePinGrant(): Promise<void> {
+  try {
+    const { error } = await supabase.rpc('admin_pin_revoke_grant')
+    if (error) throw adminRpcError(error)
+  } catch {
+    // Best effort: expiry still ends verification server-side.
+  }
 }
 
 export interface AdminVerifiedSession {
@@ -120,7 +134,7 @@ export async function setAdminPin(input: SetAdminPinInput): Promise<void> {
   if (!result?.ok) throw failFromResult(result)
 }
 
-export async function rotateAdminTokenSecret(token: string): Promise<void> {
+export async function rotateAdminTokenSecret(token: string | null): Promise<void> {
   const { data, error } = await supabase.rpc('admin_rotate_token_secret', {
     p_pin_token: token,
   })

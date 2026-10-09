@@ -10,7 +10,6 @@ import {
 } from '../lib/themesApi'
 import { adminQueryKeys, invalidateThemes } from '../../lib/invalidation'
 import { useAdminPin } from '../../pin/context/AdminPinProvider'
-import { AdminUnlockCancelled } from '../../lib/pin'
 import type { GetThemeResult } from '../lib/themesTypes'
 import type { AdminTheme, Paged, ThemeSaveInput, ThemeWriteResult } from '../lib/themesTypes'
 import type { ThemeStatus } from '../lib/themesTypes'
@@ -45,8 +44,8 @@ export function useSaveTheme() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: ThemeSaveInput & { pin_token: string }) => adminSaveTheme(input),
-    onSuccess: (result: ThemeWriteResult, input: ThemeSaveInput & { pin_token: string }) => {
+    mutationFn: (input: ThemeSaveInput & { pin_token: string | null }) => adminSaveTheme(input),
+    onSuccess: (result: ThemeWriteResult, input: ThemeSaveInput & { pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning('Nothing changed — the theme was already current.')
       } else if (result.created) {
@@ -66,15 +65,17 @@ export function useSaveTheme() {
   return {
     run: (input: ThemeSaveInput) => {
       void (async () => {
-        const token = await pin.waitForUnlock()
-        if (!token) return
-        mutation.mutate({ pin_token: token, ...input })
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
       })()
     },
     mutateAsync: async (input: ThemeSaveInput) => {
-      const token = await pin.waitForUnlock()
-      if (!token) throw new AdminUnlockCancelled()
-      return mutation.mutateAsync({ pin_token: token, ...input })
+      await pin.waitForUnlock()
+      return mutation.mutateAsync({ pin_token: null, ...input })
     },
     isPending: mutation.isPending,
   }
@@ -84,7 +85,7 @@ export function useDuplicateTheme() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { id: string; pin_token: string }) => adminDuplicateTheme(input.id, input.pin_token),
+    mutationFn: (input: { id: string; pin_token: string | null }) => adminDuplicateTheme(input.id, input.pin_token),
     onSuccess: (result: ThemeWriteResult) => {
       toast.success(`“${result.name ?? 'Theme'}” duplicated as a draft.`)
       invalidateThemes(client)
@@ -98,9 +99,12 @@ export function useDuplicateTheme() {
   return {
     run: (id: string) => {
       void (async () => {
-        const token = await pin.waitForUnlock()
-        if (!token) return
-        mutation.mutate({ id, pin_token: token })
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ id, pin_token: null })
       })()
     },
     isPending: mutation.isPending,
@@ -111,7 +115,7 @@ export function usePublishTheme() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { id: string; pin_token: string }) => adminPublishTheme(input.id, input.pin_token),
+    mutationFn: (input: { id: string; pin_token: string | null }) => adminPublishTheme(input.id, input.pin_token),
     onSuccess: (result: ThemeWriteResult) => {
       if (result.unchanged) {
         toast.warning('This theme was already published.')
@@ -130,9 +134,12 @@ export function usePublishTheme() {
   return {
     run: (id: string) => {
       void (async () => {
-        const token = await pin.waitForUnlock()
-        if (!token) return
-        mutation.mutate({ id, pin_token: token })
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ id, pin_token: null })
       })()
     },
     isPending: mutation.isPending,
@@ -143,9 +150,9 @@ export function useSetThemeStatus() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { id: string; status: ThemeStatus; pin_token: string }) =>
+    mutationFn: (input: { id: string; status: ThemeStatus; pin_token: string | null }) =>
       adminSetThemeStatus(input.id, input.status, input.pin_token),
-    onSuccess: (result: ThemeWriteResult, input: { id: string; status: ThemeStatus; pin_token: string }) => {
+    onSuccess: (result: ThemeWriteResult, input: { id: string; status: ThemeStatus; pin_token: string | null }) => {
       if (result.unchanged) {
         toast.warning('No change — the theme already has this status.')
       } else if (input.status === 'archived') {
@@ -165,9 +172,12 @@ export function useSetThemeStatus() {
   return {
     run: (id: string, status: ThemeStatus) => {
       void (async () => {
-        const token = await pin.waitForUnlock()
-        if (!token) return
-        mutation.mutate({ id, status, pin_token: token })
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ id, status, pin_token: null })
       })()
     },
     isPending: mutation.isPending,

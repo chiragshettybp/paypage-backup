@@ -19,6 +19,7 @@ function draftFromSettings(settings: PlatformSettings): AdminSettingsDraft {
     operational_approved_age_days: settings.operational_approved_age_days,
     profit_margin_rate: settings.profit_margin_rate,
     razorpay_fee_rate: settings.razorpay_fee_rate,
+    clip_default_rate_per_1k_views: settings.clip_default_rate_per_1k_views,
   }
 }
 
@@ -55,12 +56,13 @@ export function useAdminSettings() {
       draft.operational_captured_age_hours !== base.operational_captured_age_hours ||
       draft.operational_approved_age_days !== base.operational_approved_age_days ||
       draft.profit_margin_rate !== base.profit_margin_rate ||
-      draft.razorpay_fee_rate !== base.razorpay_fee_rate
+      draft.razorpay_fee_rate !== base.razorpay_fee_rate ||
+      draft.clip_default_rate_per_1k_views !== base.clip_default_rate_per_1k_views
     )
   }, [server, draft])
 
   const mutation = useMutation({
-    mutationFn: (input: { draft: AdminSettingsDraft; version: number; pin_token: string }) =>
+    mutationFn: (input: { draft: AdminSettingsDraft; version: number; pin_token: string | null }) =>
       adminUpdateSettings(input),
     onError: (error: Error) => {
       toast.danger(error.message)
@@ -78,10 +80,13 @@ export function useAdminSettings() {
   /** PIN-gated save of the full snapshot against the loaded version. */
   const save = async (): Promise<SettingsWriteResult | null> => {
     if (!server || !draft) return null
-    const token = await pin.waitForUnlock()
-    if (!token) return null
     try {
-      const result = await mutation.mutateAsync({ draft, version: server.version, pin_token: token })
+      await pin.waitForUnlock()
+    } catch {
+      return null // dismissed — silent cancel
+    }
+    try {
+      const result = await mutation.mutateAsync({ draft, version: server.version, pin_token: null })
       if (!result.ok) {
         if (result.error === 'version_conflict' && result.settings) {
           setConflict(result.settings)
@@ -117,6 +122,6 @@ export function useAdminSettings() {
     save,
     conflict,
     acceptConflict,
-    hasValidToken: pin.hasValidToken,
+    pinVerified: pin.sessionVerified,
   }
 }

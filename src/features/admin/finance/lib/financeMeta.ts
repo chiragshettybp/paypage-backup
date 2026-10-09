@@ -18,6 +18,8 @@ export function ledgerTypeMeta(type: LedgerType | string | null | undefined): Fi
       return { tone: 'blue', label: 'Reversal' }
     case 'adjustment':
       return { tone: 'amber', label: 'Adjustment' }
+    case 'clip_reward':
+      return { tone: 'green', label: 'Clip reward' }
     default:
       return { tone: 'slate', label: type ?? 'Unknown' }
   }

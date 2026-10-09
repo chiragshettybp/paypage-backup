@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react'
-import { Info, Loader2, ShieldCheck, Wallet } from 'lucide-react'
+import { Info, Loader2, Lock, ShieldCheck, Wallet } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Label, TextField, toast } from '@heroui/react'
 import { createWithdrawal } from '../../../lib/api'
@@ -9,16 +9,34 @@ import { usePlatformSettings } from '../../../hooks/usePlatformSettings'
 import { formatInr } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
+import { insufficientBalanceMessage, withdrawalLockedLine } from '../lib/lockedMoneyCopy'
 
 const DEFAULT_MIN_WITHDRAWAL_AMOUNT = 100
 
 interface WithdrawalRequestFormProps {
+  /**
+   * Server-computed spendable figure (ledger minus locked clipping rewards),
+   * never a client-side subtraction — the value the caller passes is the
+   * `available` the server produced (docs §4).
+   */
   availableBalance: number
+  /**
+   * Locked clipping rewards (server-sourced: the RPC's `locked_clips` or
+   * `creator_clipped_summary.locked_total`). Drives the muted lock line and
+   * the specific insufficient-balance message. Defaults to 0 — pre-Phase-9
+   * behaviour, no empty lock row (docs §9).
+   */
+  lockedClips?: number
   payoutReady: boolean
   onSuccess?: () => void
 }
 
-export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess }: WithdrawalRequestFormProps) {
+export function WithdrawalRequestForm({
+  availableBalance,
+  lockedClips = 0,
+  payoutReady,
+  onSuccess,
+}: WithdrawalRequestFormProps) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('')
@@ -44,11 +62,13 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
       } else {
         toast.success(`Withdrawal request for ${formatInr(Number(amount))} submitted for review.`)
       }
-      // Invalidate all finance queries
+      // Invalidate all finance queries (clips summary too: it carries the
+      // spendable/locked figures this form quotes)
       queryClient.invalidateQueries({ queryKey: queryKeys.balance(user?.id ?? null) })
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions(user?.id ?? null) })
       queryClient.invalidateQueries({ queryKey: queryKeys.withdrawals(user?.id ?? null) })
       queryClient.invalidateQueries({ queryKey: queryKeys.overview(user?.id ?? null) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.clipsSummary(user?.id ?? null) })
       onSuccess?.()
       setAmount('')
     },
@@ -77,7 +97,10 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
       return
     }
     if (numAmount > availableBalance) {
-      setLocalError(`Insufficient balance. Available: ${formatInr(availableBalance)}.`)
+      // Specific when locked money exists, generic otherwise (docs §15); a
+      // submission the server refuses still shows the server's own message —
+      // this is only the pre-submit mirror.
+      setLocalError(insufficientBalanceMessage(availableBalance, lockedClips))
       return
     }
     if (!payoutReady) {
@@ -104,6 +127,7 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
   }
 
   const pendingAmount = Number(amount) || 0
+  const lockedLine = withdrawalLockedLine(lockedClips)
 
   const handleAmountChange = (value: string) => {
     // Only allow digits
@@ -137,11 +161,17 @@ export function WithdrawalRequestForm({ availableBalance, payoutReady, onSuccess
             </h2>
           </div>
           <span className="rounded-full bg-surface-secondary px-3 py-1 text-xs font-semibold leading-4 text-muted">
-            Available {formatInr(availableBalance)}
+            Available to withdraw {formatInr(availableBalance)}
           </span>
         </div>
 
         <div className="space-y-4 px-4 py-4 sm:px-5">
+          {lockedLine ? (
+            <p className="flex items-start gap-2 rounded-xl bg-surface-secondary px-3 py-2.5 text-xs leading-4 text-muted">
+              <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span>{lockedLine}</span>
+            </p>
+          ) : null}
           <TextField
             id="amount"
             name="amount"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@heroui/react'
-import { ChevronDown, Receipt, RotateCcw, SlidersHorizontal, Wallet } from 'lucide-react'
+import { Award, ChevronDown, Receipt, RotateCcw, SlidersHorizontal, Wallet } from 'lucide-react'
 import { Amount } from '../../../components/ui/Amount'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { cn } from '../../../lib/utils'
@@ -14,6 +14,7 @@ const ICONS = {
   withdrawal: Wallet,
   withdrawal_reversal: RotateCcw,
   adjustment: SlidersHorizontal,
+  clip_reward: Award,
 } as const
 
 interface TransactionItemProps {
@@ -52,8 +53,19 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
             <h3 className="truncate text-sm font-semibold leading-5 tracking-tight text-foreground">{title}</h3>
             <StatusPill tone={meta.tone} label={meta.label} />
             {withdrawalMeta ? <StatusPill tone={withdrawalMeta.tone} label={withdrawalMeta.label} /> : null}
+            {transaction.type === 'clip_reward' && transaction.reward_status ? (
+              <StatusPill
+                tone={transaction.reward_status === 'locked' ? 'amber' : 'green'}
+                label={transaction.reward_status === 'locked' ? 'Locked' : 'Unlocked'}
+              />
+            ) : null}
           </div>
           <p className="mt-0.5 text-xs leading-4 text-muted">{formatDateTime(transaction.created_at)}</p>
+          {transaction.type === 'clip_reward' && transaction.reward_views != null ? (
+            <p className="mt-1 text-xs leading-4 text-muted">
+              Priced on {transaction.reward_views.toLocaleString()} verified views at the campaign rate
+            </p>
+          ) : null}
           {transaction.failure_reason ? (
             <p className="mt-1 text-xs font-medium leading-4 text-danger">{transaction.failure_reason}</p>
           ) : null}

@@ -65,7 +65,7 @@ export function useModerateProduct() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { product_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string }) =>
+    mutationFn: (input: { product_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string | null }) =>
       adminModerateProduct(input),
     onSuccess: (
       result: CatalogueWriteResult,
@@ -74,7 +74,7 @@ export function useModerateProduct() {
         status?: string | null
         is_featured?: boolean | null
         is_bestseller?: boolean | null
-        pin_token: string
+        pin_token: string | null
       },
     ) => {
       if (result.unchanged) {
@@ -98,11 +98,14 @@ export function useModerateProduct() {
       is_featured?: boolean | null
       is_bestseller?: boolean | null
     }) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }
@@ -112,7 +115,7 @@ export function useModerateSession() {
   const client = useQueryClient()
   const pin = useAdminPin()
   const mutation = useMutation({
-    mutationFn: (input: { session_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string }) =>
+    mutationFn: (input: { session_id: string; status?: string | null; is_featured?: boolean | null; is_bestseller?: boolean | null; pin_token: string | null }) =>
       adminModerateSession(input),
     onSuccess: (
       result: CatalogueWriteResult,
@@ -121,7 +124,7 @@ export function useModerateSession() {
         status?: string | null
         is_featured?: boolean | null
         is_bestseller?: boolean | null
-        pin_token: string
+        pin_token: string | null
       },
     ) => {
       if (result.unchanged) {
@@ -145,11 +148,14 @@ export function useModerateSession() {
       is_featured?: boolean | null
       is_bestseller?: boolean | null
     }) => {
-      if (!pin.hasValidToken) {
-        pin.openPinModal()
-        return
-      }
-      mutation.mutate({ pin_token: pin.token ?? '', ...input })
+      void (async () => {
+        try {
+          await pin.waitForUnlock()
+        } catch {
+          return // dismissed — silent cancel
+        }
+        mutation.mutate({ pin_token: null, ...input })
+      })()
     },
     isPending: mutation.isPending,
   }

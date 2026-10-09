@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, AtSign, History, Inbox, ScrollText, ShieldCheck } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { Card } from '../../../../components/ui/Card'
 import { StatusPill } from '../../../../components/ui/StatusPill'
@@ -74,12 +75,12 @@ export function AutoDMRequestDetailPage() {
     return (
       <div className="space-y-6">
         <DetailBackLink />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
+        </StatGrid>
         <ListSkeleton rows={3} />
       </div>
     )
@@ -171,7 +172,7 @@ export function AutoDMRequestDetailPage() {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={AtSign}
           label="Instagram"
@@ -196,7 +197,7 @@ export function AutoDMRequestDetailPage() {
           value={request.reviewer_username ? `@${request.reviewer_username}` : '—'}
           hint={request.reviewer_username ? 'Decided this request' : 'Awaiting a decision'}
         />
-      </div>
+      </StatGrid>
 
       {isPending ? (
         <Card padding="lg">

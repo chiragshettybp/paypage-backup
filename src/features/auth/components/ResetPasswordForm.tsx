@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button } from '@heroui/react'
 import { ArrowRight, KeyRound, Lock } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
+import { revokePinGrant } from '../../admin/lib/pin'
 import { errorMessage, isStrongPassword } from '../../../lib/validators'
 import { useResetPassword } from '../hooks/useAuthMutations'
 import { AuthScaffold } from './AuthScaffold'
@@ -38,6 +39,9 @@ export function ResetPasswordForm() {
 
     reset.mutate(password, {
       onSuccess: async () => {
+        // A credential change ends the login session: revoke any PIN grant so
+        // the next login starts unverified.
+        await revokePinGrant()
         await supabase.auth.signOut()
         navigate('/login', { replace: true, state: { passwordReset: true } })
       },

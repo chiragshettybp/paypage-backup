@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Banknote, CheckCircle2, Eye, EyeOff, Wallet } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../components/ui/PageHeader'
+import { StatGrid } from '../../../components/ui/StatGrid'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../components/ui/LoadingState'
@@ -11,9 +12,11 @@ import { StatusPill } from '../../../components/ui/StatusPill'
 import { StatCard } from '../../dashboard/components/StatCard'
 import { useAuth } from '../../../hooks/useAuth'
 import { useBalance } from '../../finance/hooks/useBalance'
+import { useClippedSummary } from '../../clips/hooks/useBrowseClipCampaigns'
+import { clipEarningsTotals } from '../../clips/lib/clippedSummary'
 import { useWithdrawals } from '../hooks/useWithdrawals'
 import { withdrawalStatusMeta } from '../../finance/lib/status'
-import { formatDateTime } from '../../../lib/format'
+import { formatDateTime, formatInr } from '../../../lib/format'
 import { parsePayoutDetails, hasPayoutDetails } from '../../profile/lib/payoutDetails'
 import { WithdrawalRequestForm } from './WithdrawalRequestForm'
 import type { Withdrawal } from '../../../lib/types'
@@ -131,10 +134,24 @@ function PayoutDetailsCard({ payoutReady }: { payoutReady: boolean }) {
 export function WithdrawalsView() {
   const { profile } = useAuth()
   const balance = useBalance()
+  const clipped = useClippedSummary()
   const withdrawals = useWithdrawals()
 
   const payoutReady = hasPayoutDetails(profile?.payout_details)
   const rows = withdrawals.data ?? []
+
+  // Phase 9: the figure this page quotes is spendable (ledger minus locked
+  // clipping rewards) and the lock line needs the locked half — both come
+  // from creator_clipped_summary, computed server-side; this view formats,
+  // it never subtracts. If that helper fails, withdrawals must keep working
+  // (docs §15): fall back to the balance summary's available with nothing
+  // locked, knowing create_withdrawal_reservation re-checks eligibility
+  // authoritatively either way.
+  const clipTotals = clipped.data ? clipEarningsTotals(clipped.data) : null
+  const availableToWithdraw = clipTotals ? clipTotals.available : (balance.data?.available ?? 0)
+  const lockedClips = clipTotals ? clipTotals.locked : 0
+  const moneyLoading = balance.isLoading || clipped.isLoading
+  const moneyUnreadable = balance.isError || !balance.data
 
   return (
     <div className="space-y-6">
@@ -143,12 +160,12 @@ export function WithdrawalsView() {
         description="Your available balance and the withdrawal requests you've submitted for review."
       />
 
-      {balance.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2" aria-live="polite">
+      {moneyLoading ? (
+        <StatGrid className="sm:grid-cols-2" aria-live="polite">
           <StatCardSkeleton />
           <StatCardSkeleton />
-        </div>
-      ) : balance.isError || !balance.data ? (
+        </StatGrid>
+      ) : moneyUnreadable ? (
         <ErrorState
           title="We couldn't load your balance"
           description="Something went wrong while fetching your available balance. Please try again."
@@ -160,16 +177,21 @@ export function WithdrawalsView() {
           <StatCard
             icon={Wallet}
             label="Available to withdraw"
-            value={<Amount value={balance.data.available} />}
-            hint="Settled and ready for payout"
+            value={<Amount value={availableToWithdraw} />}
+            hint={
+              lockedClips > 0
+                ? `Excludes ${formatInr(lockedClips)} locked in clipping campaigns`
+                : 'Settled and ready for payout'
+            }
           />
           <PayoutDetailsCard payoutReady={payoutReady} />
         </div>
       )}
 
-      {!balance.isLoading && balance.data && (
+      {!moneyLoading && !moneyUnreadable && (
         <WithdrawalRequestForm
-          availableBalance={balance.data.available}
+          availableBalance={availableToWithdraw}
+          lockedClips={lockedClips}
           payoutReady={payoutReady}
         />
       )}

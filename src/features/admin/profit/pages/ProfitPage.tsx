@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Banknote, Download, Percent, RefreshCw, Wallet } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { StatCardSkeleton } from '../../../../components/ui/LoadingState'
@@ -351,18 +352,18 @@ function StatCards({
 }) {
   if (isLoading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+      <StatGrid className="sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 4 }).map((_, index) => (
           <StatCardSkeleton key={index} />
         ))}
-      </div>
+      </StatGrid>
     )
   }
   if (!data) return null
 
   const feeTotal = data.totals.gateway_fee_actual + data.totals.gateway_fee_estimated
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         icon={Wallet}
         label="Platform take"
@@ -391,6 +392,6 @@ function StatCards({
         hint={`${data.totals.count} sales`}
         source={{ label: 'Orders + bookings', kind: 'authoritative' }}
       />
-    </div>
+    </StatGrid>
   )
 }

@@ -137,6 +137,14 @@ begin
   perform pg_temp.ok('razorpay_fee_rate default is 2.4',
     v_captured_default like '%2.4%', v_captured_default::text);
 
+  -- Clipping Phase 1: the clip default rate column exists, defaulted and bounded.
+  select column_default into v_margin_default
+    from information_schema.columns
+    where table_schema = 'public' and table_name = 'platform_settings'
+      and column_name = 'clip_default_rate_per_1k_views';
+  perform pg_temp.ok('clip_default_rate_per_1k_views default is 50',
+    v_margin_default like '%50%', v_margin_default::text);
+
   -- audit_retention_days is nullable (NULL = keep forever).
   perform pg_temp.ok('audit_retention_days is nullable',
     (select is_nullable = 'YES' from information_schema.columns
@@ -153,17 +161,22 @@ begin
                         'platform_settings_profit_margin_rate_check',
                         'platform_settings_razorpay_fee_rate_check')));
 
+  perform pg_temp.ok('platform_settings_clip_rate_positive check exists',
+    (select count(*) = 1 from pg_constraint
+      where conrelid = 'public.platform_settings'::regclass
+        and conname = 'platform_settings_clip_rate_positive'));
+
   -- RPC live, SECURITY DEFINER, executable by authenticated only.
   perform pg_temp.ok('update_platform_settings is SECURITY DEFINER',
     (select prosecdef from pg_proc
-      where oid = 'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,integer,text)'::regprocedure));
+      where oid = 'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,numeric,integer,text)'::regprocedure));
 
   perform pg_temp.ok('authenticated may execute update_platform_settings',
     has_function_privilege('authenticated',
-      'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,integer,text)', 'execute'));
+      'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,numeric,integer,text)', 'execute'));
   perform pg_temp.ok('anon may NOT execute update_platform_settings',
     not has_function_privilege('anon',
-      'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,integer,text)', 'execute'));
+      'public.update_platform_settings(numeric,numeric,numeric,integer,integer,integer,integer,numeric,numeric,numeric,integer,text)', 'execute'));
 
   -- Direct writes revoked; reads retained.
   perform pg_temp.ok('authenticated cannot INSERT platform_settings',
@@ -212,6 +225,9 @@ begin
 
   update pg_temp.test_ids set token = v_token;
   perform pg_temp.ok('token validates', public.admin_token_valid(v_token) is true);
+  -- End the session grant: later phases assert null-token refusal, so no live
+  -- verification may exist when they run. The HMAC token above is unaffected.
+  perform public.admin_pin_revoke_grant();
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -231,59 +247,67 @@ begin
   -- A cross-call helper is messy under SECURITY DEFINER tests, so each case
   -- is explicit. p_version = 0 guarantees any prior row (version >= 1) does
   -- not accidentally reach the write stage â€” bounds short-circuit first.
-  v_r := public.update_platform_settings(-1, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(-1, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('commission < 0 -> commission_out_of_range',
     (v_r ->> 'error') = 'commission_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(101, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(101, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('commission > 100 -> commission_out_of_range',
     (v_r ->> 'error') = 'commission_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 51, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 51, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('transaction_fee > 50 -> transaction_fee_out_of_range',
     (v_r ->> 'error') = 'transaction_fee_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(97, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(97, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('fee sum >= 100 -> fee_sum_invalid (R2 net-positive)',
     (v_r ->> 'error') = 'fee_sum_invalid', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, -1, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, -1, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('minimum < 0 -> minimum_withdrawal_out_of_range',
     (v_r ->> 'error') = 'minimum_withdrawal_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 0, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 0, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('pin_expiry < 1 -> pin_expiry_out_of_range',
     (v_r ->> 'error') = 'pin_expiry_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, 0, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, 0, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('audit_retention = 0 -> audit_retention_out_of_range',
     (v_r ->> 'error') = 'audit_retention_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 0, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 0, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('captured_age = 0 -> operational_captured_age_out_of_range',
     (v_r ->> 'error') = 'operational_captured_age_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 0, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 0, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('approved_age = 0 -> operational_approved_age_out_of_range',
     (v_r ->> 'error') = 'operational_approved_age_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 101, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 101, 2.4, 50, 0, v_token);
   perform pg_temp.ok('margin > 100 -> profit_margin_out_of_range',
     (v_r ->> 'error') = 'profit_margin_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 100.01, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 100.01, 50, 0, v_token);
   perform pg_temp.ok('razorpay fee rate > 100 -> razorpay_fee_out_of_range',
     (v_r ->> 'error') = 'razorpay_fee_out_of_range', v_r::text);
 
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, -1, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, -1, 50, 0, v_token);
   perform pg_temp.ok('razorpay fee rate < 0 -> razorpay_fee_out_of_range',
     (v_r ->> 'error') = 'razorpay_fee_out_of_range', v_r::text);
 
   -- hysteresis pin: a valid write must still be impossible at p_version 0.
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
   perform pg_temp.ok('stale p_version -> version_conflict (even valid call)',
-    (v_r ->> 'error') = 'version_conflict' and (v_r -> 'settings') is not null,
-    v_r::text);
+    (v_r ->> 'error') = 'version_conflict', v_r::text);
+
+  -- Clipping Phase 1: the clip default rate shares this writer's bounds.
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 0, 0, v_token);
+  perform pg_temp.ok('clip rate = 0 -> clip_rate_out_of_range',
+    (v_r ->> 'error') = 'clip_rate_out_of_range', v_r::text);
+
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 1000.01, 0, v_token);
+  perform pg_temp.ok('clip rate > 1000 -> clip_rate_out_of_range',
+    (v_r ->> 'error') = 'clip_rate_out_of_range', v_r::text);
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -304,7 +328,7 @@ begin
   perform pg_temp.impersonate(v_seller);
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   begin
-    v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 0, v_token);
+    v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, v_token);
     perform pg_temp.ok('non-admin denied update_platform_settings (42501)', false, v_r::text);
   exception when sqlstate '42501' then
     perform pg_temp.ok('non-admin denied update_platform_settings (42501)', true);
@@ -312,11 +336,11 @@ begin
 
   -- Admin + missing PIN: soft failure, not an exception.
   perform pg_temp.impersonate(v_admin);
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 0, null);
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, null);
   perform pg_temp.ok('missing PIN -> pin_required', (v_r ->> 'error') = 'pin_required', v_r::text);
 
   -- Admin + garbage PIN: same gate.
-  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 0, '0000000000000000');
+  v_r := public.update_platform_settings(8, 3, 100, 15, null, 24, 7, 25, 2.4, 50, 0, '0000000000000000');
   perform pg_temp.ok('bogus PIN -> pin_required', (v_r ->> 'error') = 'pin_required', v_r::text);
 end $$;
 
@@ -346,7 +370,7 @@ begin
   select * into v_live from public.platform_settings where id = 1;
 
   -- Stale version: must NOT write, must echo the live row.
-  v_r := public.update_platform_settings(9, 2, 150, 20, 365, 36, 10, 30, 2.4,
+  v_r := public.update_platform_settings(9, 2, 150, 20, 365, 36, 10, 30, 2.4, 50,
     v_live.version - 1, v_token);
   perform pg_temp.ok('stale p_version -> version_conflict with live row',
     (v_r ->> 'error') = 'version_conflict'
@@ -372,7 +396,7 @@ begin
     where action = 'admin.settings.update';
 
   -- Current version: single atomic write.
-  v_r := public.update_platform_settings(9, 2, 150, 20, 365, 36, 10, 30, 2.4,
+  v_r := public.update_platform_settings(9, 2, 150, 20, 365, 36, 10, 30, 2.4, 50,
     v_live.version, v_token);
   perform pg_temp.ok('current p_version write succeeds',
     (v_r ->> 'ok')::boolean is true, (v_r ->> 'error')::text || ' ' || v_r::text);
@@ -387,7 +411,8 @@ begin
       and v_after.minimum_withdrawal_amount = 150 and v_after.admin_pin_expiry_minutes = 20
       and v_after.audit_retention_days = 365 and v_after.operational_captured_age_hours = 36
       and v_after.operational_approved_age_days = 10 and v_after.profit_margin_rate = 30
-      and v_after.razorpay_fee_rate = 2.4);
+      and v_after.razorpay_fee_rate = 2.4
+      and v_after.clip_default_rate_per_1k_views = 50);
 
   select count(*) into v_audit_after from public.admin_audit_log
     where action = 'admin.settings.update';
@@ -402,6 +427,13 @@ begin
       and v_audit_row.entity_id = '00000000-0000-0000-0000-000000000001'
       and v_audit_row.details -> 'before' is not null
       and v_audit_row.details -> 'after' -> 'commission_rate' = '9',
+    v_audit_row.details::text);
+
+  -- Clipping Phase 1: the new setting is audited like every other one.
+  perform pg_temp.ok('audit before/after carry clip_default_rate_per_1k_views',
+    v_audit_row.details -> 'before' ? 'clip_default_rate_per_1k_views'
+      and v_audit_row.details -> 'after' ? 'clip_default_rate_per_1k_views'
+      and (v_audit_row.details -> 'after' ->> 'clip_default_rate_per_1k_views')::numeric = 50,
     v_audit_row.details::text);
 
   -- Future-only Fee Engine: split immediately reflects new config version

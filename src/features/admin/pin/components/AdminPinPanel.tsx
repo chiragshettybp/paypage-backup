@@ -13,20 +13,13 @@ import { setAdminPin } from '../../lib/pin'
 import { useAdminPin } from '../context/AdminPinProvider'
 import { useRefreshAdminPinStatus } from '../hooks/useAdminPinStatus'
 
-function formatCountdown(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
-
 export function AdminPinPanel() {
   const {
     pinInfo,
     pinStatusLoading,
     pinStatusError: statusError,
-    token,
-    hasValidToken,
-    secondsRemaining,
+    sessionVerified,
+    sessionExpiresAt,
     openPinModal,
     clearPin,
     rotateSecret,
@@ -102,7 +95,8 @@ export function AdminPinPanel() {
     }
     setBusy(true)
     try {
-      await setAdminPin({ pin: changePin, token })
+      // The session grant authorizes the change; no token is passed.
+      await setAdminPin({ pin: changePin, token: null })
       toast.success('Admin PIN changed.')
       setChangePin('')
       setChangeConfirm('')
@@ -130,7 +124,7 @@ export function AdminPinPanel() {
   return (
     <SettingsSection
       title="Admin PIN"
-      description="A 6-digit confirm-your-identity PIN for sensitive admin actions. Tokens live only in this browser tab and expire automatically."
+      description="A 6-digit confirm-your-identity PIN, asked once per login session. Verification is bound to your account on the server and ends when you log out or lock now."
     >
       {!pinInfo.pin_set ? (
         <form onSubmit={handleSetup} className="space-y-4" noValidate>
@@ -177,12 +171,12 @@ export function AdminPinPanel() {
           <dl className="grid gap-3 rounded-xl border border-border bg-surface-secondary p-4 text-sm leading-5 sm:grid-cols-2">
             <div className="flex items-center justify-between gap-4">
               <dt className="text-muted">Status</dt>
-              <dd>{hasValidToken ? <StatusPill tone="green" label="Session active" /> : <StatusPill tone="slate" label="Locked" />}</dd>
+              <dd>{sessionVerified ? <StatusPill tone="green" label="Session active" /> : <StatusPill tone="slate" label="Locked" />}</dd>
             </div>
-            {hasValidToken ? (
+            {sessionVerified && sessionExpiresAt ? (
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-muted">Unlocks for</dt>
-                <dd className="tabular-nums text-foreground">{formatCountdown(secondsRemaining)}</dd>
+                <dt className="text-muted">Verified until</dt>
+                <dd className="tabular-nums text-foreground">{formatDateTime(sessionExpiresAt)}</dd>
               </div>
             ) : null}
             {pinInfo.last_changed_at ? (
@@ -208,7 +202,7 @@ export function AdminPinPanel() {
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2">
-            {hasValidToken ? (
+            {sessionVerified ? (
               <Button variant="secondary" className="min-h-11" onPress={clearPin}>
                 <LogOut className="size-4" aria-hidden="true" />
                 Lock now
@@ -224,7 +218,7 @@ export function AdminPinPanel() {
           <div className="space-y-4 border-t border-separator pt-4">
             <div className="space-y-1">
               <h3 className="text-sm font-semibold leading-5 text-foreground">Change PIN</h3>
-              {hasValidToken ? (
+              {sessionVerified ? (
                 <form onSubmit={handleChange} className="space-y-4" noValidate>
                   <FormField
                     id="admin-pin-change"
@@ -283,7 +277,7 @@ export function AdminPinPanel() {
               <Button
                 variant="secondary"
                 className="min-h-11"
-                isDisabled={!hasValidToken || rotating}
+                isDisabled={!sessionVerified || rotating}
                 onPress={() => setRotateOpen(true)}
               >
                 <RefreshCcw className="size-4" aria-hidden="true" />

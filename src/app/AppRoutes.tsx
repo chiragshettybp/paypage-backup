@@ -10,6 +10,9 @@ import { AdminLayout } from '../components/layout/AdminLayout'
 import { AdminPage } from '../features/admin/pages/AdminPage'
 import { AdminForbiddenGate } from '../features/admin/components/AdminForbiddenGate'
 import { CreatorDetailPage } from '../features/admin/creators/pages/CreatorDetailPage'
+import { ClipCampaignDetailPage } from '../features/admin/clips/pages/ClipCampaignDetailPage'
+import { ClipCampaignCreatePage } from '../features/admin/clips/pages/ClipCampaignCreatePage'
+import { ClipSubmissionDetailPage } from '../features/admin/clips/pages/ClipSubmissionDetailPage'
 import { ProductDetailPage as AdminProductDetailPage } from '../features/admin/catalogue/pages/ProductDetailPage'
 import { SessionDetailPage as AdminSessionDetailPage } from '../features/admin/catalogue/pages/SessionDetailPage'
 import { OrderDetailPage as AdminOrderDetailPage } from '../features/admin/commerce/pages/OrderDetailPage'
@@ -164,6 +167,30 @@ export function AppRoutes() {
             element={
               <AdminForbiddenGate>
                 <CreatorDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/clips/campaigns/new"
+            element={
+              <AdminForbiddenGate>
+                <ClipCampaignCreatePage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/clips/campaigns/:id"
+            element={
+              <AdminForbiddenGate>
+                <ClipCampaignDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/clips/submissions/:id"
+            element={
+              <AdminForbiddenGate>
+                <ClipSubmissionDetailPage />
               </AdminForbiddenGate>
             }
           />

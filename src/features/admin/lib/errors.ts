@@ -102,6 +102,7 @@ const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
   operational_captured_age_out_of_range: 'Captured-payment age threshold must be at least 1 hour.',
   operational_approved_age_out_of_range: 'Approved-withdrawal age threshold must be at least 1 day.',
   profit_margin_out_of_range: 'Profit margin must be between 0 and 100%.',
+  clip_rate_out_of_range: 'Default clip rate must be above ₹0 and at most ₹1,000 per 1,000 views.',
   settings_not_found: 'Platform settings are missing — please contact support.',
   pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
   not_authorized: 'You don’t have access to this information.',
@@ -112,6 +113,67 @@ const AUTODM_ERROR_MESSAGES: Record<string, string> = {
   invalid_action: 'Invalid review action.',
   note_required: 'Please write a reason so the creator knows what to fix.',
   not_authorized: 'You don’t have access to this information.',
+}
+
+const CLIP_CAMPAIGN_ERROR_MESSAGES: Record<string, string> = {
+  campaign_not_found: 'That campaign no longer exists.',
+  campaign_not_deletable: 'Only an empty draft campaign can be deleted.',
+  campaign_has_participants: "Creators have already joined this campaign, so it can't be deleted. Pause it instead.",
+  campaign_not_published: "This campaign isn't published yet.",
+  campaign_closed: "This campaign is closed, so its details can no longer be changed.",
+  // Phase 8 close. The close RPC returns the draft case as the shared
+  // `invalid_status` code; this client-side code is what the drawer displays
+  // for it, so its name deliberately differs from the campaign_moderation
+  // "invalid_status" phrase that the review queue uses.
+  close_not_allowed: 'This campaign was never published — nothing to close.',
+  rate_locked: 'The ?/1K rate is frozen because this campaign has already paid out.',
+  unchanged: 'Nothing changed - the campaign already matches those values.',
+  invalid_payload: "We couldn't read those campaign details. Refresh the page and try again.",
+  invalid_title: 'Title must be between 3 and 120 characters.',
+  invalid_description: 'Please write a description of 2,000 characters or fewer.',
+  invalid_instructions: 'Please write instructions of 4,000 characters or fewer.',
+  invalid_drive_url: 'The drive link must start with https://drive.google.com/.',
+  invalid_platforms: 'Pick at least one platform: Instagram, YouTube or TikTok.',
+  invalid_budget: 'Total budget must be more than ?0.',
+  invalid_payout_rate: 'The ?/1K rate must be above ?0 and at most ?1,000.',
+  invalid_min_reward_threshold: "The minimum reward threshold can't be negative.",
+  invalid_max_reward: 'The maximum reward per submission must be more than ?0.',
+  invalid_participant_limit: 'The participant cap must be at least 1.',
+  invalid_max_clips: 'The clips-per-creator cap must be at least 1.',
+  invalid_schedule: 'The end date must be after the start date.',
+  invalid_banner_url: 'The banner must be an image from the clip-banners bucket.',
+  pin_required: 'Your PIN session has expired. Enter your PIN to continue.',
+  not_authorized: "You don't have access to this information.",
+  // Phase 3 participation errors
+  campaign_not_open: 'This campaign is not accepting new participants right now.',
+  campaign_full: 'This campaign has reached its participant limit or has no budget remaining.',
+  not_participant: "You can't join this campaign — you don't have an active participation.",
+  already_stopped: 'You have already stopped participating in this campaign.',
+  code_generation_failed: 'Could not generate a unique code. Please try again.',
+  invalid_reason: 'Please enter a reason for this action.',
+  // Phase 5 review queue
+  //
+  // `invalid_status` and `invalid_note` here are the clip review ones. They share
+  // their names with the moderation status filter and the participant-removal
+  // reason, and each map is consulted before the next, so the first match wins -
+  // which is why the clip-specific wording below is written to read correctly for
+  // the review queue rather than borrowing either phrase.
+  clip_not_found: 'That clip no longer exists.',
+  invalid_status: 'This clip has already been decided, so it can’t be changed.',
+  already_claimed: 'Another reviewer is already looking at this clip.',
+  invalid_rejection_reason: 'Please choose a reason for the rejection.',
+  invalid_note: 'Please write a note explaining this - the creator will see it.',
+  invalid_checklist: 'The verification checklist has an unexpected answer.',
+  invalid_checklist_outcome: 'Please choose a valid checklist filter.',
+  // Phase 7 approve-and-credit
+  already_approved: 'This clip has already been approved and paid out.',
+  checklist_not_passed: 'The review checklist has to pass before this clip can be approved.',
+  views_not_recorded: 'Record the valid view count before approving this clip.',
+  verification_incomplete: 'Tick all eight approval checks before approving.',
+  budget_exceeded: "This campaign's budget is fully committed. No money was moved.",
+  // Views recalc: an approved clip should always carry its reward; if it does
+  // not, the ledger is inconsistent and the edit is refused with nothing written.
+  reward_not_found: "This clip's reward record is missing, so the views can't be repriced. No money was moved.",
 }
 
 const NOT_AUTHORIZED = 'You don’t have access to this information.'
@@ -144,6 +206,7 @@ export function adminRpcError(error: ErrorLike): Error {
   if (RECONCILIATION_ERROR_MESSAGES[haystack]) return map(RECONCILIATION_ERROR_MESSAGES[haystack])
   if (SETTINGS_ERROR_MESSAGES[haystack]) return map(SETTINGS_ERROR_MESSAGES[haystack])
   if (AUTODM_ERROR_MESSAGES[haystack]) return map(AUTODM_ERROR_MESSAGES[haystack])
+  if (CLIP_CAMPAIGN_ERROR_MESSAGES[haystack]) return map(CLIP_CAMPAIGN_ERROR_MESSAGES[haystack])
 
   const FILTER_MESSAGES = [
     'Invalid status filter.',

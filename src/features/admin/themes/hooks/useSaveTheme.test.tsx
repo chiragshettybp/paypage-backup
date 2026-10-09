@@ -38,7 +38,7 @@ const { rpc, saveCalls } = vi.hoisted(() => {
 })
 
 vi.mock('../../../../lib/supabase', () => ({ supabase: { rpc } }))
-vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: true }) }))
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAdmin: true, user: { id: 'admin-1' } }) }))
 
 function TestHarness() {
   const pin = useAdminPin()
@@ -85,7 +85,7 @@ function renderHarness() {
 }
 
 describe('useSaveTheme unlock-resume', () => {
-  it('waits for the PIN modal, then auto-fires the save with the issued token', async () => {
+  it('waits for the PIN modal, then auto-fires the save under the session grant', async () => {
     renderHarness()
 
     fireEvent.click(screen.getByText('Save theme'))
@@ -94,7 +94,7 @@ describe('useSaveTheme unlock-resume', () => {
     fireEvent.click(screen.getByText('Unlock pin'))
 
     await waitFor(() => expect(saveCalls).toHaveLength(1))
-    expect(saveCalls[0]).toEqual(expect.objectContaining({ p_pin_token: 'tok-1' }))
+    expect(saveCalls[0]).toEqual(expect.objectContaining({ p_pin_token: null }))
     await waitFor(() => expect(screen.getByTestId('save-result')).toHaveTextContent('ok:theme-1'))
   })
 
