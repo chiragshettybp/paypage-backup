@@ -250,10 +250,10 @@ export function useDeleteClipCampaign() {
 export function useRotateClipCode() {
   const client = useQueryClient()
   const pin = useAdminPin()
-  const mutation = useMutation({
+  const mutation = useMutation<AdminClipRotateCodeSuccess, Error, { participation_id: string; pin_token: string | null; campaign_id: string }>({
     mutationFn: (input: { participation_id: string; pin_token: string | null; campaign_id: string }) =>
       adminRotateClipCode(input),
-    onSuccess: (result: AdminClipRotateCodeSuccess, variables: { campaign_id: string }) => {
+    onSuccess: (result: AdminClipRotateCodeSuccess, variables: { participation_id: string; pin_token: string | null; campaign_id: string }) => {
       toast.success(
         result.unchanged
           ? 'That code is already current.'
@@ -304,10 +304,10 @@ export function useRotateClipCode() {
 export function useRemoveClipParticipant() {
   const client = useQueryClient()
   const pin = useAdminPin()
-  const mutation = useMutation({
+  const mutation = useMutation<AdminClipRemoveParticipantSuccess, Error, { participation_id: string; reason: string; pin_token: string | null; campaign_id: string }>({
     mutationFn: (input: { participation_id: string; reason: string; pin_token: string | null; campaign_id: string }) =>
       adminRemoveClipParticipant(input),
-    onSuccess: (result: AdminClipRemoveParticipantSuccess, variables: { campaign_id: string }) => {
+    onSuccess: (result: AdminClipRemoveParticipantSuccess, variables: { participation_id: string; reason: string; pin_token: string | null; campaign_id: string }) => {
       toast.success(
         result.unchanged
           ? 'That participant was already removed.'

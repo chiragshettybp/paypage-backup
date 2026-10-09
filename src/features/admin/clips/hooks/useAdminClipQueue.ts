@@ -85,6 +85,16 @@ export function useAdminClip(id: string | null): UseQueryResult<AdminClipDetailR
 /** What every review RPC can answer on success, as far as the toast cares. */
 interface ReviewSuccess {
   unchanged?: boolean
+  [key: string]: unknown
+}
+
+/** Base vars for review mutations. */
+interface ReviewMutationVars {
+  clipId: string
+  checklist?: AdminClipReviewWriteInput
+  pin_token?: string | null
+  note?: string
+  reason?: ClipRejectionReason
 }
 
 /**
@@ -94,17 +104,17 @@ interface ReviewSuccess {
  * their confirmation says, so they share one implementation. Copying the unlock
  * and cancel handling four times would have meant four places to fix it.
  */
-function useReviewMutation<TVars extends { clipId: string; checklist?: AdminClipReviewWriteInput }>(config: {
-  call: (vars: TVars, pinToken: string | null) => Promise<ReviewSuccess>
+function useReviewMutation(config: {
+  call: (vars: ReviewMutationVars, pinToken: string | null) => Promise<ReviewSuccess>
   /** The shape `call` resolves to, so the hooks below can rely on `unchanged`. */
   successMessage: (result: ReviewSuccess & Record<string, unknown>) => string
 }) {
   const client = useQueryClient()
   const pin = useAdminPin()
 
-  const mutation = useMutation({
-    mutationFn: (input: TVars & { pin_token: string | null }) => config.call(input, input.pin_token),
-    onSuccess: (result: ReviewSuccess & Record<string, unknown>, variables: TVars & { pin_token: string | null }) => {
+  const mutation = useMutation<ReviewSuccess, Error, ReviewMutationVars>({
+    mutationFn: (input: ReviewMutationVars) => config.call(input, input.pin_token ?? null),
+    onSuccess: (result: ReviewSuccess, variables: ReviewMutationVars) => {
       toast.success(config.successMessage(result))
       invalidateClipReview(client, variables.clipId)
     },
@@ -119,7 +129,7 @@ function useReviewMutation<TVars extends { clipId: string; checklist?: AdminClip
    * the null token then authorizes the RPC through the session grant.
    */
   return {
-    run: (vars: TVars, onDone?: () => void) => {
+    run: (vars: ReviewMutationVars, onDone?: () => void) => {
       void (async () => {
         try {
           await pin.waitForUnlock()
@@ -133,7 +143,7 @@ function useReviewMutation<TVars extends { clipId: string; checklist?: AdminClip
       })()
     },
     /** Await the outcome, for a caller that wants to react to success itself. */
-    mutateAsync: async (vars: TVars) => {
+    mutateAsync: async (vars: ReviewMutationVars) => {
       await pin.waitForUnlock()
       return mutation.mutateAsync({ ...vars, pin_token: null })
     },
@@ -150,7 +160,7 @@ function useReviewMutation<TVars extends { clipId: string; checklist?: AdminClip
  * reported as "already yours" rather than a toast claiming something changed.
  */
 export function useClaimClip() {
-  return useReviewMutation<{ clipId: string; checklist?: AdminClipReviewWriteInput }>({
+  return useReviewMutation({
     call: (vars, pinToken) =>
       adminClaimClip({ clip_id: vars.clipId, pin_token: pinToken, checklist: vars.checklist }),
     successMessage: (result) =>
@@ -160,7 +170,7 @@ export function useClaimClip() {
 
 /** Drop your own claim so someone else can pick the clip up. */
 export function useReleaseClip() {
-  return useReviewMutation<{ clipId: string; checklist?: AdminClipReviewWriteInput }>({
+  return useReviewMutation({
     call: (vars, pinToken) =>
       adminReleaseClip({ clip_id: vars.clipId, pin_token: pinToken, checklist: vars.checklist }),
     successMessage: (result) =>
@@ -175,11 +185,11 @@ export function useReleaseClip() {
  * bare "deferred" reads like a decision, and this phase does not decide.
  */
 export function useDeferClip() {
-  return useReviewMutation<{ clipId: string; note: string; checklist?: AdminClipReviewWriteInput }>({
+  return useReviewMutation({
     call: (vars, pinToken) =>
       adminDeferClip({
         clip_id: vars.clipId,
-        note: vars.note,
+        note: vars.note ?? '',
         pin_token: pinToken,
         checklist: vars.checklist,
       }),
@@ -195,17 +205,12 @@ export function useDeferClip() {
  * is not quietly a clawback.
  */
 export function useRejectClip() {
-  return useReviewMutation<{
-    clipId: string
-    reason: ClipRejectionReason
-    note: string
-    checklist?: AdminClipReviewWriteInput
-  }>({
+  return useReviewMutation({
     call: (vars, pinToken) =>
       adminRejectClip({
         clip_id: vars.clipId,
-        reason: vars.reason,
-        note: vars.note,
+        reason: vars.reason as ClipRejectionReason,
+        note: vars.note ?? '',
         pin_token: pinToken,
         checklist: vars.checklist,
       }),
