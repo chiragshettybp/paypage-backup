@@ -13,6 +13,7 @@ import { Amount } from '../../../../components/ui/Amount'
 import { Pagination } from '../../../finance/components/Pagination'
 import { formatDate } from '../../../../lib/format'
 import { PAGE_SIZE } from '../../../../lib/api'
+import { StatGrid } from '../../../../components/ui/StatGrid'
 import { useAdminBalances, useAdminBalancesTotals } from '../hooks/useAdminFinance'
 import { BALANCE_SORT_KEYS } from '../lib/financeMeta'
 import {

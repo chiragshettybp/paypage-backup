@@ -104,7 +104,7 @@ function useReviewMutation<TVars extends { clipId: string; checklist?: AdminClip
 
   const mutation = useMutation({
     mutationFn: (input: TVars & { pin_token: string | null }) => config.call(input, input.pin_token),
-    onSuccess: (result: ReviewSuccess & Record<string, unknown>, variables: TVars & { pin_token: string }) => {
+    onSuccess: (result: ReviewSuccess & Record<string, unknown>, variables: TVars & { pin_token: string | null }) => {
       toast.success(config.successMessage(result))
       invalidateClipReview(client, variables.clipId)
     },
@@ -359,15 +359,20 @@ export function useApproveClip() {
     await pin.waitForUnlock()
   }
 
-  const mutation = useMutation({
-    mutationFn: (input: { clipId: string; verification: AdminApproveVerification; checklist?: AdminClipReviewWriteInput; pinToken: string | null }) =>
-      adminApproveClip({
-        clip_id: input.clipId,
-        pin_token: input.pinToken,
-        verification: input.verification,
-        checklist: input.checklist,
-      }),
-    onSuccess: (result: AdminClipApproveSuccess, variables: { clipId: string }) => {
+  const mutation = useMutation<AdminClipApproveSuccess, Error, {
+  clipId: string
+  verification: AdminApproveVerification
+  checklist?: AdminClipReviewWriteInput
+  pinToken: string | null
+}>({
+  mutationFn: (input: { clipId: string; verification: AdminApproveVerification; checklist?: AdminClipReviewWriteInput; pinToken: string | null }) =>
+    adminApproveClip({
+      clip_id: input.clipId,
+      pin_token: input.pinToken,
+      verification: input.verification,
+      checklist: input.checklist,
+    }),
+    onSuccess: (result: AdminClipApproveSuccess, variables: { clipId: string; verification: AdminApproveVerification; checklist?: AdminClipReviewWriteInput; pinToken: string | null }) => {
       if (result.already_approved) {
         toast.success(`Already approved — ${formatInr(result.amount)} stands and nothing moved twice.`)
       } else if (result.amount > 0) {
