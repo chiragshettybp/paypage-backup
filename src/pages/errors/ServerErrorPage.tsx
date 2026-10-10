@@ -7,7 +7,7 @@ export function ServerErrorPage() {
     <StatusPage
       code="500"
       title="Something went wrong"
-      description="An unexpected error interrupted this page. Please try again in a moment."
+      description="An unexpected error stopped this page. Try again, or go home and continue from there."
       icon={<ServerCrash className="size-7" aria-hidden="true" />}
       primaryAction={
         <Button variant="primary" onPress={() => window.location.reload()}>

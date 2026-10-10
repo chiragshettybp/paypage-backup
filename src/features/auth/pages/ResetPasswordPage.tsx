@@ -16,11 +16,11 @@ export function ResetPasswordPage() {
 
   if (!session) {
     return (
-      <AuthScaffold title="Reset Password" backTo="/forgot-password">
+      <AuthScaffold title="Reset password" backTo="/forgot-password">
         <AuthHero
           icon={<ShieldAlert aria-hidden="true" />}
           title="Reset link invalid or expired"
-          subtitle="Password reset links are single-use and expire quickly. Request a new one to continue."
+          subtitle="This link expired or was already used. Request a new one."
         />
         <AuthCard className="space-y-4">
           <Alert status="warning">

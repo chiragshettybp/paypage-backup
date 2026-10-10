@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@heroui/react'
@@ -264,7 +264,7 @@ export function StorefrontBuilderView() {
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-foreground">Link In Bio</span>
+          <span className="text-sm font-semibold text-foreground">Storefront</span>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           <div className="w-full max-w-md">
@@ -277,7 +277,7 @@ export function StorefrontBuilderView() {
 
   if (storefront.isError) {
     return (
-      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Link In Bio visual builder">
+      <div className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background" role="region" aria-label="Storefront visual builder">
         <div className="flex h-14 shrink-0 items-center gap-1 border-b border-separator bg-surface px-2 sm:px-3">
           <button
             type="button"
@@ -287,7 +287,7 @@ export function StorefrontBuilderView() {
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <span className="text-sm font-semibold text-foreground">Link In Bio</span>
+          <span className="text-sm font-semibold text-foreground">Storefront</span>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           <div className="w-full max-w-md">
@@ -370,7 +370,7 @@ export function StorefrontBuilderView() {
     <div
       className="editor-shell fixed inset-0 z-50 flex flex-col overflow-hidden bg-background"
       role="region"
-aria-label="Link In Bio visual builder"
+aria-label="Storefront visual builder"
     >
       <EditorToolbar
         username={username}
@@ -478,8 +478,8 @@ aria-label="Link In Bio visual builder"
       <ConfirmDialog
         isOpen={confirmPublish}
         onOpenChange={setConfirmPublish}
-        title="Publish your storefront?"
-        description="Your theme, sections and content will go live on your public PayPage."
+        title="Publish your page?"
+        description="Your page will go live at your public link."
         confirmLabel="Publish"
         isPending={isBusy}
         onConfirm={() => {
@@ -492,8 +492,8 @@ aria-label="Link In Bio visual builder"
         isOpen={confirmUnpublish}
         onOpenChange={setConfirmUnpublish}
         tone="danger"
-        title="Unpublish your storefront?"
-        description="Your page will revert to its default appearance. Your saved design is kept and can be published again."
+        title="Unpublish your page?"
+        description="Your page will be hidden. Your design is saved and can be republished."
         confirmLabel="Unpublish"
         isPending={isBusy}
         onConfirm={() => {
@@ -510,3 +510,5 @@ aria-label="Link In Bio visual builder"
     </div>
   )
 }
+
+

@@ -435,7 +435,7 @@ export function TrustSafetyPage() {
               ]}
             />
           </SubSection>
-          <SubSection title="What we do do">
+          <SubSection title="What we do">
             <BulletList
               items={[
                 'We surface resources to the person publishing, once, in a way that is easy to act on and easy to dismiss. We do not repeat it on every save or every upload.',

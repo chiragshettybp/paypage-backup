@@ -23,13 +23,11 @@ import { RealtimeSmokePage } from '../smoke/pages/RealtimeSmokePage'
 import { ClipsCampaignsPage } from '../clips/pages/ClipsCampaignsPage'
 
 interface StubCopy {
-  phase: number
   description: string
 }
 
 const FALLBACK_PLACEHOLDER: StubCopy = {
-  phase: 99,
-  description: 'This admin surface is still being built.',
+  description: 'This admin section is not available.',
 }
 
 const ADMIN_PLACEHOLDERS: Record<string, StubCopy> = {}
@@ -173,7 +171,7 @@ export function AdminPage() {
         const copy = ADMIN_PLACEHOLDERS[view] ?? FALLBACK_PLACEHOLDER
         return (
           <AdminForbiddenGate>
-            <Placeholder phase={copy.phase} title={viewTitle(view)} description={copy.description} />
+            <Placeholder title={viewTitle(view)} description={copy.description} />
           </AdminForbiddenGate>
         )
       }

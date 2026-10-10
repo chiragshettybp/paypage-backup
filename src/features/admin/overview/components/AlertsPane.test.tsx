@@ -36,7 +36,7 @@ describe('AlertsPane', () => {
         <AlertsPane alerts={alerts} />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Operational alerts')).toBeInTheDocument()
+    expect(screen.getByText('Needs attention')).toBeInTheDocument()
     expect(screen.getByText('Payments awaiting completion')).toBeInTheDocument()
     expect(screen.getByText('Approved withdrawals pending payout')).toBeInTheDocument()
     expect(screen.getByText('Reconciliation findings')).toBeInTheDocument()

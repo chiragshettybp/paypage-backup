@@ -45,7 +45,7 @@ export function HealthPane({ summary }: HealthPaneProps) {
           icon={CalendarClock}
           label="Aged payments"
           value={<HealthValue count={health?.aged_payments ?? 0} />}
-          hint="created/pending > 2 days or authorized stalled"
+          hint="Pending or authorized payments stuck over two days"
         />
         <StatCard
           icon={ShieldAlert}
@@ -57,7 +57,7 @@ export function HealthPane({ summary }: HealthPaneProps) {
           icon={Banknote}
           label="Stale approved withdrawals"
           value={<HealthValue count={health?.approved_stale_withdrawals ?? 0} />}
-          hint="approved > 7 days without completion"
+          hint="Approved withdrawals unpaid for over 7 days"
         />
         <StatCard
           icon={BellOff}

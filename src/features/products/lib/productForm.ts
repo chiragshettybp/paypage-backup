@@ -94,10 +94,10 @@ export function validatePricingFields(values: {
   const errors: PricingErrors = validatePricingConfig(config, { maxAmount: PRODUCT_LIMITS.maxPrice })
 
   if (config.type === 'fixed' && !values.fixed_price.trim()) {
-    errors.fixed_price = 'A price is required.'
+    errors.fixed_price = 'Enter a price.'
   }
   if (config.type === 'customer_decides' && !values.minimum_price.trim()) {
-    errors.minimum_price = 'A minimum price is required.'
+    errors.minimum_price = 'Enter a minimum price.'
   }
 
   return errors
@@ -110,19 +110,19 @@ export function validateProductForm(
   const errors: ProductFormErrors = {}
 
   const title = values.title.trim()
-  if (!title) errors.title = 'A title is required.'
+  if (!title) errors.title = 'Enter a title.'
   else if (title.length < PRODUCT_LIMITS.titleMin)
-    errors.title = `Use at least ${PRODUCT_LIMITS.titleMin} characters.`
+    errors.title = `Title needs at least ${PRODUCT_LIMITS.titleMin} characters.`
   else if (title.length > PRODUCT_LIMITS.title)
-    errors.title = `Keep the title under ${PRODUCT_LIMITS.title} characters.`
+    errors.title = `Keep title under ${PRODUCT_LIMITS.title} characters.`
 
   if (values.description.length > PRODUCT_LIMITS.description)
-    errors.description = `Keep the description under ${PRODUCT_LIMITS.description} characters.`
+    errors.description = `Keep description under ${PRODUCT_LIMITS.description} characters.`
 
   Object.assign(errors, validatePricingFields(values))
 
   if (options.requireFile && !values.file_path && !values.file)
-    errors.file = 'Add the digital file before publishing.'
+    errors.file = 'Upload the file before publishing.'
 
   return errors
 }

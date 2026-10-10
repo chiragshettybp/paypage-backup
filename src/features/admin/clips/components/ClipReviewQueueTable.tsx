@@ -2,6 +2,7 @@ import { ClipboardList } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '../../../../components/admin/DataTable'
 import { FilterBar } from '../../../../components/admin/FilterBar'
 import { SearchInput } from '../../../../components/admin/SearchInput'
+import { safeHref } from '../../../../lib/safeUrl'
 import { StatusPill } from '../../../../components/ui/StatusPill'
 import { EmptyState } from '../../../../components/ui/EmptyState'
 import { Amount } from '../../../../components/ui/Amount'
@@ -103,7 +104,7 @@ export function ClipReviewQueueTable({
       render: (row) => (
         <div className="min-w-0">
           <a
-            href={row.canonical_url}
+            href={safeHref(row.canonical_url)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}

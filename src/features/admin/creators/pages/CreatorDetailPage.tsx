@@ -29,10 +29,11 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
 import { Pagination } from '../../../finance/components/Pagination'
-import { formatDate, formatDateTime } from '../../../../lib/format'
+import { formatDate, formatDateTime, formatInr } from '../../../../lib/format'
 import { PAGE_SIZE } from '../../../../lib/api'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAdminCreator, useAdminCreatorAudit, useSetCreatorRole, useSetCreatorStatus, useSetStorefrontVisible } from '../hooks/useAdminCreators'
+import { CreatorClipsSection } from './CreatorClipsSection'
 import {
   auditActionMeta,
   creatorRoleMeta,
@@ -54,26 +55,20 @@ function isTab(value: string | null): value is 'overview' | 'activity' | 'audit'
   return value === 'overview' || value === 'activity' || value === 'audit'
 }
 
-interface ConferenceRowProps {
+interface PhaseNoteProps {
   icon: LucideIcon
   title: string
   description: string
-  phase: number
 }
 
-function PhaseNote({ icon: Icon, title, description, phase }: ConferenceRowProps) {
+function PhaseNote({ icon: Icon, title, description }: PhaseNoteProps) {
   return (
     <li className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold leading-5 tracking-tight text-foreground">
-          {title}
-          <span className="rounded-full border border-separator/70 bg-surface-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
-            Phase {phase}
-          </span>
-        </p>
+        <p className="text-sm font-semibold leading-5 tracking-tight text-foreground">{title}</p>
         <p className="mt-0.5 text-xs leading-4 text-muted">{description}</p>
       </div>
     </li>
@@ -208,7 +203,7 @@ export function CreatorDetailPage() {
               icon={Banknote}
               label="Total earned"
               value={<Amount value={balance?.total_earned} />}
-              hint={`${balance?.pending ?? 0} pending in flight`}
+              hint={`${formatInr(Number(balance?.pending ?? 0))} pending in flight`}
               source={{ label: 'Ledger-derived', kind: 'derived' }}
             />
             <StatCard
@@ -223,7 +218,7 @@ export function CreatorDetailPage() {
               label="Lifetime GTV"
               value={<Amount value={counts?.gtv} />}
               hint="Paid orders + confirmed bookings"
-              source={{ label: 'Phase 3 definition', kind: 'derived' }}
+              source={{ label: 'Paid orders + confirmed bookings', kind: 'derived' }}
             />
             <StatCard
               icon={ShoppingBag}
@@ -236,8 +231,8 @@ export function CreatorDetailPage() {
 
           {balance?.invariant_ok === false ? (
             <div className="rounded-xl border border-danger/30 bg-danger-soft/60 p-4 text-sm leading-5 text-danger">
-              The ledger invariant check failed for this creator — while the numbers here are derived
-              directly from the ledger, devs should inspect this account before any payout.
+              The ledger invariant check failed for this creator. These figures come straight from the
+              ledger, but flag this account for engineering review before any payout.
             </div>
           ) : null}
 
@@ -290,6 +285,8 @@ export function CreatorDetailPage() {
               <InfoRow label="Withdrawals" value={counts ? `${counts.withdrawals_count} (${counts.pending_withdrawals_count} pending)` : undefined} />
             </dl>
           </section>
+
+          <CreatorClipsSection creatorId={creatorId} />
         </div>
       ),
     },
@@ -301,32 +298,28 @@ export function CreatorDetailPage() {
           <ul className="grid gap-3 sm:grid-cols-2">
             <PhaseNote
               icon={ShoppingBag}
-              phase={8}
               title="Orders"
-              description="Full purchase ledger for this creator with refunds, commission and fee inspection."
+              description="Paid, failed and refunded purchases for this creator."
             />
             <PhaseNote
               icon={CalendarCheck}
-              phase={8}
               title="Bookings"
-              description="Full booking ledger with cancellations, refunds and fee inspection."
+              description="Confirmed, completed and cancelled bookings."
             />
             <PhaseNote
               icon={Banknote}
-              phase={10}
               title="Ledger & financials"
-              description="Transactions, balance posture, hold status and creator_balance_summary reconciliation."
+              description="Balance, pending funds and the full transaction history."
             />
             <PhaseNote
               icon={UserCog}
-              phase={11}
               title="Withdrawals"
-              description="Payout history, review actions and the request → approved → completed lifecycle."
+              description="Withdrawal requests and where each one stands."
             />
           </ul>
           <div className="rounded-xl border border-border bg-surface p-4 text-sm leading-5 text-muted">
-            Per-module breakdown (orders, bookings, transactions, withdrawals) lands here in later phases.
-            The summary above is already live and ledger-derived.
+            The summary above is live and drawn straight from the ledger. Open each module to review this
+            creator's detailed activity.
           </div>
         </div>
       ),

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 import { Skeleton } from '@heroui/react'
 import { cn } from '../../../../lib/utils'
 import type { AlertSeverity, OverviewAlert } from '../lib/alerts'
@@ -14,7 +14,7 @@ export function AlertsPane({ alerts }: { alerts: readonly OverviewAlert[] }) {
   return (
     <section aria-labelledby="overview-alerts-title" className="space-y-3">
       <h2 id="overview-alerts-title" className="text-base font-semibold leading-6 tracking-tight text-foreground">
-        Operational alerts
+        Needs attention
       </h2>
       <ul className="space-y-3" aria-live="polite">
         {alerts.map((alert) => {
@@ -51,7 +51,7 @@ export function AlertsPane({ alerts }: { alerts: readonly OverviewAlert[] }) {
 
 export function AlertsPaneSkeleton() {
   return (
-    <section aria-label="Operational alerts" className="space-y-3">
+    <section aria-label="Needs attention" className="space-y-3">
       <Skeleton className="skeleton-wash h-5 w-40 rounded-md" aria-hidden="true" />
       <div className="space-y-3" aria-hidden="true">
         {Array.from({ length: 3 }).map((_, index) => (

@@ -10,9 +10,9 @@ export type UsernameCheck =
 
 export function usernameRules(): Record<string, string> {
   return {
-    length: '3–20 characters',
-    format: 'Starts with a letter, uses only lowercase letters, numbers and single underscores',
-    reserved: 'Not a reserved name',
+    length: '3-20 characters',
+    format: 'Starts with a letter, uses lowercase letters, numbers, and single underscores',
+    reserved: 'Not a reserved word like admin',
   }
 }
 
@@ -104,7 +104,7 @@ export const PASSWORD_RULES: PasswordRule[] = [
   { key: 'lower', label: 'At least one lowercase letter' },
   { key: 'upper', label: 'At least one uppercase letter' },
   { key: 'digit', label: 'At least one number' },
-  { key: 'symbol', label: 'At least one symbol (@$!%*?& etc.)' },
+  { key: 'symbol', label: 'At least one symbol, like ! or @' },
 ]
 
 export function passwordChecks(password: string): Record<string, boolean> {
@@ -131,7 +131,7 @@ export function passwordStrength(password: string): 'none' | 'weak' | 'medium' |
 }
 
 export function errorMessage(error: unknown): string {
-  if (!error) return 'Something went wrong.'
+  if (!error) return 'Something went wrong. Try again.'
   if (typeof error === 'string') return error
   if (error instanceof Error) {
     const message = error.message
@@ -146,26 +146,26 @@ export function errorMessage(error: unknown): string {
     const details = typeof e.details === 'string' ? e.details : ''
     if (code === '23505' || /duplicate key/i.test(message)) {
       if (/username/i.test(message) || /username/i.test(details)) {
-        return 'That username was just taken. Please choose another.'
+        return 'That username was just taken. Choose another.'
       }
-      return 'That value is already in use.'
+      return 'Already in use. Try another.'
     }
     if (message) return friendlyAuthError(message)
   }
-  return 'Something went wrong.'
+  return 'Something went wrong. Try again.'
 }
 
 function friendlyAuthError(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login credentials')) return 'Invalid email or password.'
-  if (m.includes('already registered')) return 'An account with this email already exists.'
-  if (m.includes('email not confirmed')) return 'Please verify your email before signing in.'
-  if (m.includes('password should be at least')) return 'Password must be at least 8 characters.'
-  if (m.includes('new password should be different from the old password')) return 'New password must be different from the current password.'
-  if (m.includes('recovery')) return 'Password reset link is invalid or has expired. Please request a new one.'
-  if (m.includes('invalid otp') || m.includes('otp')) return 'The verification link is invalid or has expired.'
-  if (m.includes('rate limit')) return 'Too many attempts. Please try again in a few minutes.'
-  if (m.includes('too many requests')) return 'Too many attempts. Please try again in a few minutes.'
+  if (m.includes('already registered')) return 'An account with this email already exists. Log in instead.'
+  if (m.includes('email not confirmed')) return 'Verify your email before logging in.'
+  if (m.includes('password should be at least')) return 'Password must be 8+ characters with upper, lower, number, and symbol.'
+  if (m.includes('new password should be different from the old password')) return 'Choose a different password from your current one.'
+  if (m.includes('recovery')) return 'This reset link is invalid or expired. Request a new one.'
+  if (m.includes('invalid otp') || m.includes('otp')) return 'This link is invalid or expired. Request a new one.'
+  if (m.includes('rate limit')) return 'Too many tries. Wait a few minutes, then try again.'
+  if (m.includes('too many requests')) return 'Too many tries. Wait a few minutes, then try again.'
   return message
 }
 

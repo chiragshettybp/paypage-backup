@@ -114,10 +114,10 @@ export function CheckoutPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="Checkout not found"
-          description="This checkout link is invalid or has expired."
+          title="Checkout unavailable"
+          description="This link is invalid or expired."
           onRetry={() => navigate('/')}
-          retryLabel="Go to home"
+          retryLabel="Go home"
         />
       </div>
     )
@@ -129,8 +129,8 @@ export function CheckoutPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="We couldn’t load this checkout"
-          description="Something went wrong while preparing your order. Please try again."
+          title="We couldn't load checkout"
+          description="Check your connection and try again."
           isRetrying={itemQuery.isFetching}
           onRetry={() => void itemQuery.refetch()}
         />
@@ -142,11 +142,11 @@ export function CheckoutPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title={type === 'session' ? 'That time slot is no longer available' : 'This item is no longer available'}
+          title={type === 'session' ? 'This slot is booked' : 'This item is unavailable'}
           description={
             type === 'session'
-              ? 'Someone may have just booked it. Head back to the session to pick another time.'
-              : 'The creator may have unpublished it. Head back to the storefront to browse other items.'
+              ? 'Pick another time on the session page.'
+              : 'It was removed. Browse other items on the storefront.'
           }
           onRetry={() => navigate(-1)}
           retryLabel="Go back"
@@ -164,9 +164,9 @@ export function CheckoutPage() {
 
   function validate(): boolean {
     const next: { name?: string; email?: string } = {}
-    if (!name.trim()) next.name = 'Please enter your name.'
-    if (!buyerEmail.trim()) next.email = 'Please enter your email address.'
-    else if (!EMAIL_RE.test(buyerEmail.trim())) next.email = 'Please enter a valid email address.'
+    if (!name.trim()) next.name = 'Enter your name.'
+    if (!buyerEmail.trim()) next.email = 'Enter your email.'
+    else if (!EMAIL_RE.test(buyerEmail.trim())) next.email = 'Enter a valid email.'
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -176,7 +176,7 @@ export function CheckoutPage() {
     if (!isCheckoutType(type) || !id) return
     if (!validate()) return
     if (resolvedAmount === null) {
-      toast.danger('Please choose an amount to continue.')
+      toast.danger('Choose an amount to continue.')
       return
     }
 
@@ -205,7 +205,7 @@ export function CheckoutPage() {
         clearCheckoutIdempotencyKey(idempotencyScope)
         if (!intent) {
           setStage('idle')
-          toast.danger('Could not complete your free purchase. Please try again.')
+          toast.danger("Couldn't complete your order. Try again.")
           return
         }
         setStage('idle')
@@ -224,7 +224,7 @@ export function CheckoutPage() {
       const intent = await createIntent.mutateAsync(input)
       if (!intent) {
         setStage('idle')
-        toast.danger('Could not start checkout. Please try again.')
+        toast.danger("Couldn't start checkout. Try again.")
         return
       }
       if (intent.status === 'captured') {
@@ -248,7 +248,7 @@ export function CheckoutPage() {
 
       if (outcome.status === 'unavailable') {
         setStage('idle')
-        toast.danger('The secure payment window could not open. Please try again.')
+        toast.danger("Payment window didn't open. Try again.")
         return
       }
 
@@ -337,7 +337,7 @@ export function CheckoutPage() {
 
         {!canPay && amountIsValid ? (
           <p role="note" className="rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm leading-5 text-warning-soft-foreground">
-            Online payments aren’t available right now. Please try again later.
+            Online payments are down. Try again later.
           </p>
         ) : null}
 
@@ -345,7 +345,7 @@ export function CheckoutPage() {
           <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm leading-5 text-danger-soft-foreground">
             {parseMoney(selectedAmount) === null
               ? 'Enter a valid amount to continue.'
-              : `Please choose at least ${formatInrWhole(getMinimumPrice(pricing))}.`}
+              : `Minimum is ${formatInrWhole(getMinimumPrice(pricing))}.`}
           </p>
         ) : null}
 
@@ -360,7 +360,7 @@ export function CheckoutPage() {
           {isFreeAmount ? (
             <>
               <CheckCircle2 className="size-4" aria-hidden="true" />
-              Get it for free
+              Get for free
             </>
           ) : (
             <>
@@ -372,20 +372,20 @@ export function CheckoutPage() {
 
         <p className="text-center text-xs leading-4 text-muted">
           {isFreeAmount
-            ? 'No payment needed — you’ll get instant access right away.'
-            : 'Payments are processed securely by Razorpay. You’ll get a receipt by email.'}
+            ? 'Free — instant access after you confirm.'
+            : 'Secured by Razorpay. Receipt by email.'}
         </p>
       </div>
 
       <ProcessingModal
         isOpen={stage === 'creating' || stage === 'verifying'}
-        title={stage === 'verifying' ? 'Confirming your payment' : isFreeAmount ? 'Getting your item' : 'Opening secure payment'}
+        title={stage === 'verifying' ? 'Confirming payment' : isFreeAmount ? 'Preparing your item' : 'Opening payment'}
         description={
           stage === 'verifying'
-            ? 'Please wait while we verify this with the payment provider.'
+            ? 'Verifying with the payment provider…'
             : isFreeAmount
-              ? 'Setting everything up for you…'
-              : 'Contacting the payment provider…'
+              ? 'Preparing your item…'
+              : 'Connecting to Razorpay…'
         }
       />
       {stage === 'awaiting' ? (
@@ -393,7 +393,7 @@ export function CheckoutPage() {
           role="status"
           className="rounded-xl border border-accent/30 bg-accent-soft p-4 text-center text-sm leading-5 text-accent-soft-foreground"
         >
-          Secure Razorpay window is open — complete your payment there to continue. Do not refresh this page.
+          Complete payment in the Razorpay window. Do not refresh this page.
         </p>
       ) : null}
     </div>

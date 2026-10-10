@@ -4,6 +4,7 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../components/ui/LoadingState'
 import { formatDate, formatDateTime } from '../../../lib/format'
+import { safeHref } from '../../../lib/safeUrl'
 import { useClipHistory, useMyClips } from '../hooks/useMyClips'
 import { clipPlatformLabel, clipRejectionReasonCopy } from '../lib/clipMeta'
 import type { ClipMyClipRow } from '../lib/types'
@@ -118,7 +119,7 @@ export function ClipSubmissionDetailView({ clipId, onBack }: ClipSubmissionDetai
             Your video
           </h2>
           <a
-            href={clip.canonical_url}
+            href={safeHref(clip.canonical_url)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm leading-5 text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

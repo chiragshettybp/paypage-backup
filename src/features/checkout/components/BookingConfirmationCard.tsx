@@ -47,20 +47,20 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
         {delivery.duration_minutes ? (
           <div className="flex items-center gap-3 text-muted">
             <Clock className="size-4 shrink-0" aria-hidden="true" />
-            <span>{delivery.duration_minutes} minute session</span>
+            <span>{delivery.duration_minutes}-min session</span>
           </div>
         ) : null}
       </div>
 
       <p className="rounded-xl bg-surface-secondary p-3 text-xs leading-5 text-muted">
-        The creator will reach out at{' '}
-        <span className="font-medium text-foreground">{delivery.buyer_email}</span> to confirm the
-        meeting details. Keep an eye on your inbox.
+        The creator will email{' '}
+        <span className="font-medium text-foreground">{delivery.buyer_email}</span> with meeting
+        details.
       </p>
 
       <p className="inline-flex items-center gap-2 text-xs leading-4 text-muted">
         <Mail className="size-3.5" aria-hidden="true" />
-        Confirmation sent to your email
+        Sent to your email
       </p>
     </div>
   )

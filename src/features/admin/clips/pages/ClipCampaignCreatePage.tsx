@@ -46,7 +46,7 @@ export function ClipCampaignCreatePage() {
           title="New campaign"
           description="Drafts are invisible to creators until published. Publishing, pausing and closing happen on the campaign page after creation."
         />
-        <PageMetaBar sources={[{ label: 'Creates a draft via admin_clip_create_campaign', kind: 'authoritative' }]} />
+        <PageMetaBar sources={[{ label: 'Creates a draft', kind: 'authoritative' }]} />
       </div>
 
       <Card padding="lg">

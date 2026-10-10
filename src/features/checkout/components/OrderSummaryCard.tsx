@@ -74,7 +74,7 @@ export function OrderSummaryCard({
         </div>
         <span className="shrink-0 text-base font-semibold leading-6 text-foreground">
           {awaitingChoice ? (
-            <span className="text-muted">Choose an amount</span>
+            <span className="text-muted">Select amount</span>
           ) : isFree ? (
             'Free'
           ) : (
@@ -92,7 +92,7 @@ export function OrderSummaryCard({
 
       <div className="border-t border-separator px-4 py-3 sm:px-5">
         <div className="flex items-center justify-between text-sm leading-5">
-          <span className="text-muted">{isFree ? 'Total' : 'Total to pay'}</span>
+          <span className="text-muted">Total</span>
           <span className="text-base font-semibold leading-6 text-foreground">
             {awaitingChoice ? (
               <span className="text-base font-normal text-muted">—</span>
@@ -105,8 +105,8 @@ export function OrderSummaryCard({
         </div>
         <p className="mt-1 text-xs leading-4 text-muted">
           {isFree
-            ? 'No payment needed — you’ll get instant access once you confirm.'
-            : 'You pay exactly this amount — no extra charges. Verified secure payment via Razorpay.'}
+            ? 'Free — instant access after you confirm.'
+            : 'No extra charges. Secured by Razorpay.'}
         </p>
       </div>
     </section>

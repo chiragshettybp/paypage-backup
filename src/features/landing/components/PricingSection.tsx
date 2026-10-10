@@ -19,8 +19,8 @@ export function PricingSection() {
             Priced to grow with you
           </h2>
           <p className="mt-3 text-sm leading-5 text-muted sm:text-base sm:leading-6">
-            No subscription, no setup fee and no monthly cost. PayPage takes a small commission only
-            when you make a sale — so we only win when you win.
+            No subscription, no setup fee, no monthly cost. PayPage takes a platform fee only
+            when a sale completes.
           </p>
 
           <dl className="mt-8 space-y-6">
@@ -29,9 +29,9 @@ export function PricingSection() {
                 <BadgeCheck className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <dt className="text-sm font-semibold leading-5 text-foreground">0% upfront</dt>
+                <dt className="text-sm font-semibold leading-5 text-foreground">Free to start</dt>
                 <dd className="mt-0.5 text-sm leading-5 text-muted">
-                  Create your page and list products for free.
+                  Create your page and list unlimited products for free.
                 </dd>
               </div>
             </div>
@@ -45,18 +45,18 @@ export function PricingSection() {
                   {isLoading ? (
                     <Skeleton className="skeleton-wash inline-block h-4 w-40 rounded" />
                   ) : isError || !data ? (
-                    'A small commission per sale'
+                    '5% platform fee per sale'
                   ) : (
-                    `${data.commission_rate}% commission per sale`
+                    `${data.commission_rate}% platform fee per sale`
                   )}
                 </dt>
                 <dd className="mt-0.5 text-sm leading-5 text-muted">
                   {isLoading ? (
                     <Skeleton className="skeleton-wash mt-1 inline-block h-4 w-56 rounded" />
                   ) : isError || !data ? (
-                    'Charged only when you earn, never before.'
+                    'Charged only when a sale completes.'
                   ) : (
-                    <>Payment gateway fees (about {data.transaction_fee_rate}%) apply separately.</>
+                    <>Razorpay processing fees (about {data.transaction_fee_rate}%) apply separately.</>
                   )}
                 </dd>
               </div>
@@ -67,10 +67,9 @@ export function PricingSection() {
                 <Wallet className="size-5" aria-hidden="true" />
               </span>
               <div>
-                <dt className="text-sm font-semibold leading-5 text-foreground">Earnings are always net</dt>
+                <dt className="text-sm font-semibold leading-5 text-foreground">Your balance shows net earnings</dt>
                 <dd className="mt-0.5 text-sm leading-5 text-muted">
-                  Fees are deducted at the time of sale, so your balance only ever shows what you
-                  actually earned.
+                  Fees are deducted at sale time, so your balance shows what you earned after fees.
                 </dd>
               </div>
             </div>
@@ -88,7 +87,7 @@ export function PricingSection() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted">
-                Payment gateway fee{data ? ` (${data.transaction_fee_rate}%)` : ''}
+                Razorpay processing fee{data ? ` (${data.transaction_fee_rate}%)` : ''}
               </dt>
               <dd className="font-medium text-danger">
                 {breakdown ? `− ${formatInrWhole(breakdown.transactionFeeAmount)}` : '—'}
@@ -96,7 +95,7 @@ export function PricingSection() {
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted">
-                PayPage commission{data ? ` (${data.commission_rate}%)` : ''}
+                PayPage platform fee{data ? ` (${data.commission_rate}%)` : ''}
               </dt>
               <dd className="font-medium text-danger">
                 {breakdown ? `− ${formatInrWhole(breakdown.commissionAmount)}` : '—'}
@@ -112,7 +111,7 @@ export function PricingSection() {
 
           {isError ? (
             <p className="mt-4 text-xs leading-4 text-muted">
-              Live fee rates are temporarily unavailable. Final amounts are always shown at checkout.
+              Live fee rates are temporarily unavailable. Final amounts are shown at checkout before payment.
             </p>
           ) : null}
         </Card>

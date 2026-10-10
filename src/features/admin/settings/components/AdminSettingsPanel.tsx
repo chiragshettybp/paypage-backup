@@ -453,6 +453,36 @@ export function AdminSettingsPanel() {
         />
       </SettingsSection>
 
+      <SettingsSection
+        title="Clipping"
+        description="The platform default pre-fill for a new campaign's ₹ per 1,000 valid views. Existing campaigns keep their own rate; this only fills the form."
+      >
+        <NumberField
+          id="clip-default-rate"
+          label="Default payout per 1,000 valid views"
+          value={draft?.clip_default_rate_per_1k_views ?? null}
+          onChange={(value) => {
+            if (value !== null) updateField('clip_default_rate_per_1k_views', value)
+          }}
+          adornment="₹"
+          inputMode="decimal"
+          placeholder="e.g. 50"
+          required
+          description="Must stay within ₹0–₹1,000 per 1,000 views. The campaign form shows this as the platform default and still stores whatever the admin submits."
+        />
+        <GroupSaveBar
+          dirty={dirty}
+          saving={isSaving}
+          onSave={() =>
+            openRoundedConfirm(
+              { label: 'Type APPLY CLIPPING to confirm', value: 'APPLY CLIPPING' },
+              'Apply new clipping default rate?',
+              'Only new campaigns pick this up as a pre-fill. Campaigns already published keep the rate they were created with.',
+            )
+          }
+        />
+      </SettingsSection>
+
       <AdminsSection />
 
       <AdminPinPanel />

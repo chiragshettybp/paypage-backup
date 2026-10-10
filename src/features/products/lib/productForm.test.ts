@@ -26,7 +26,7 @@ describe('product pricing form', () => {
   })
 
   it('still rejects an empty fixed price', () => {
-    expect(validateProductForm(form({ fixed_price: '' })).fixed_price).toBe('A price is required.')
+    expect(validateProductForm(form({ fixed_price: '' })).fixed_price).toBe('Enter a price.')
   })
 
   it('rejects a negative price', () => {
@@ -62,7 +62,7 @@ describe('product pricing form', () => {
   it('requires a minimum price in customer_decides mode', () => {
     expect(
       validateProductForm(form({ pricing_type: 'customer_decides', minimum_price: '' })).minimum_price,
-    ).toBe('A minimum price is required.')
+    ).toBe('Enter a minimum price.')
   })
 
   it('rejects a suggestion below the minimum', () => {
@@ -194,7 +194,7 @@ describe('session pricing mirrors product pricing', () => {
   it('requires a minimum in customer_decides mode', () => {
     expect(
       validateSessionForm(session({ pricing_type: 'customer_decides', minimum_price: '' })).minimum_price,
-    ).toBe('A minimum price is required.')
+    ).toBe('Enter a minimum price.')
   })
 
   it('forces price to 0 for customer_decides sessions', () => {
@@ -224,3 +224,4 @@ describe('session pricing mirrors product pricing', () => {
     )
   })
 })
+

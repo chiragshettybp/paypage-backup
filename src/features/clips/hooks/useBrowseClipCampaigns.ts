@@ -126,8 +126,8 @@ export function useStopClipCampaign() {
 
       toast.success(
         result.unlocked_amount > 0
-          ? `Your ${formatInr(result.unlocked_amount)} locked rewards are now unlocked — they become withdrawable with the balance update.`
-          : 'Stopped. No locked rewards were released.',
+          ? `Your ${formatInr(result.unlocked_amount)} locked rewards are now unlocked and available to withdraw after the balance updates.`
+          : 'Left campaign. No locked rewards were released.',
       )
     },
 

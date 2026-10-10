@@ -39,8 +39,8 @@ export function StorefrontPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="We couldn't load this PayPage"
-          description="Something went wrong on our end. Please try again."
+          title="We couldn't load this page"
+          description="Check your connection and try again."
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />

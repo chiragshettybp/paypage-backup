@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+﻿import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@heroui/react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
@@ -90,7 +90,7 @@ export function LegalShell({
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {updated ? <p className="text-xs leading-4 text-muted">Last updated {updated}</p> : null}
+            {updated ? <p className="text-xs leading-4 text-muted">Last updated: {updated}</p> : null}
             {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
           </div>
         </div>

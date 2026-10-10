@@ -203,8 +203,8 @@ export function FeaturesPage() {
                 {PRODUCT_LIMITS.description}.
               </>,
               <>
-                One or more files per product, released together as a single download up to{' '}
-                {PRODUCT_FILE_MAX_BYTES / (1024 * 1024)} MB.
+                One file per product, up to {PRODUCT_FILE_MAX_BYTES / (1024 * 1024)} MB, delivered as a
+                single download.
               </>,
               'A thumbnail in PNG, JPEG, WebP or GIF so the listing is not a blank rectangle in a feed.',
               'Draft, published and archived states, so you can write a listing without going live.',

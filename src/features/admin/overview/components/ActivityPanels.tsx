@@ -101,21 +101,18 @@ export function ModuleGuardPanel({
   title,
   icon: Icon,
   view,
-  phase,
   moduleLabel,
 }: {
   title: string
   icon: LucideIcon
   view: string
-  phase: number
   moduleLabel: string
 }) {
   return (
     <PanelCard title={title} icon={Icon} headerAction={<ViewAllLink to={`/admin?view=${view}`} />}>
-      <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-        <p className="tabular-nums text-2xl font-bold leading-8 tracking-tight text-muted">—</p>
-        <p className="max-w-[16rem] text-xs leading-4 text-muted">
-          Live data lands with the {moduleLabel} module in Phase {phase}.
+      <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+        <p className="max-w-[20rem] text-xs leading-4 text-muted">
+          Open {moduleLabel.toLowerCase()} to see the latest activity.
         </p>
       </div>
     </PanelCard>
@@ -126,12 +123,11 @@ export function ActivityPanels() {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <RecentWithdrawalsPanel />
-      <ModuleGuardPanel title="Recent orders" icon={Receipt} view="orders" phase={8} moduleLabel="Orders" />
+      <ModuleGuardPanel title="Recent orders" icon={Receipt} view="orders" moduleLabel="Orders" />
       <ModuleGuardPanel
         title="Recent payments"
         icon={CreditCard}
         view="payments"
-        phase={9}
         moduleLabel="Payments"
       />
     </div>

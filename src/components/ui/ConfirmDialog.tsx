@@ -82,7 +82,7 @@ export function ConfirmDialog({
                 />
                 <p id="confirm-dialog-hint" className="text-xs leading-4 text-muted" aria-live="polite">
                   {!typedMatch
-                    ? 'The text does not match yet — confirm stays disabled until it does.'
+                    ? 'The text does not match yet — Confirm stays disabled until it does.'
                     : confirmDisabled
                       ? 'Confirm stays disabled until the required field above is filled in.'
                       : 'Confirm is enabled once the text matches exactly.'}

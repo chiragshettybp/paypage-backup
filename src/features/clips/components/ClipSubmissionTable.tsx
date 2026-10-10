@@ -6,6 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../components/ui/LoadingState'
 import { formatDateTime } from '../../../lib/format'
+import { safeHref } from '../../../lib/safeUrl'
 import { cn } from '../../../lib/utils'
 import { useClipHistory } from '../hooks/useMyClips'
 import {
@@ -149,7 +150,7 @@ function ClipRow({ clip, detailHref }: { clip: ClipMyClipRow; detailHref: boolea
         */}
         <div className="col-span-full flex flex-wrap gap-2 sm:col-span-2">
           <Link
-            href={clip.canonical_url}
+            href={safeHref(clip.canonical_url)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 flex-1 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm leading-5 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto sm:flex-none"

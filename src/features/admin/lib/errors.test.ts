@@ -7,7 +7,7 @@ describe('adminRpcError', () => {
       'The order or booking for this finding no longer exists.',
     )
     expect(adminRpcError('adjustment_failed').message).toBe(
-      'The ledged adjustment behind this fix couldn’t be written.',
+      'The ledger adjustment for this fix couldn’t be written.',
     )
   })
 

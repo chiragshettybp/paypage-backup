@@ -53,7 +53,7 @@ export function BookingCard({ booking, role }: BookingCardProps) {
             </div>
             <p className="mt-0.5 flex items-center gap-1 text-xs leading-4 text-muted">
               <User className="size-3.5" aria-hidden="true" />
-              {role === 'seller' ? 'Client' : 'Creator'}: {counterparty}
+              {role === 'seller' ? 'Booked by' : 'Creator'}: {counterparty}
             </p>
             {startTime ? (
               <p className="text-xs leading-4 text-muted">
@@ -78,7 +78,7 @@ export function BookingCard({ booking, role }: BookingCardProps) {
                 +<Amount value={booking.creator_net_amount} />
               </span>
             ) : (
-              <span className="text-xs text-muted">{role === 'seller' ? 'Earning' : 'Paid'}</span>
+              <span className="text-xs text-muted">{role === 'seller' ? 'Earned' : 'Paid'}</span>
             )}
           </div>
         </div>
@@ -98,10 +98,10 @@ export function BookingCard({ booking, role }: BookingCardProps) {
               }
             >
               {isCompleting ? <InlineLoader /> : <Check className="size-4" aria-hidden="true" />}
-              Mark completed
+              Mark as completed
             </Button>
             {!hasStarted ? (
-              <p className="text-xs text-muted">Available once the session time has started.</p>
+              <p className="text-xs text-muted">Available after the start time.</p>
             ) : null}
           </div>
         ) : null}
@@ -109,3 +109,4 @@ export function BookingCard({ booking, role }: BookingCardProps) {
     </li>
   )
 }
+

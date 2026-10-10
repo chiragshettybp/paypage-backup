@@ -253,7 +253,7 @@ function MyCampaignCard({
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-secondary px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60"
         >
           <PauseCircle className="size-4" aria-hidden="true" />
-          {stopPending ? 'Stopping…' : 'Stop campaign'}
+          {stopPending ? 'Leaving…' : 'Leave campaign'}
         </button>
       ) : null}
     </article>

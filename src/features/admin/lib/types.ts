@@ -817,6 +817,11 @@ export const RECONCILIATION_KINDS = [
   'dangling_identifier',
   'revenue_crosscheck',
   'orphan_payments',
+  'clip_missing_ledger',
+  'clip_orphan_ledger',
+  'clip_reward_amount_mismatch',
+  'clip_budget_mismatch',
+  'clip_locked_after_close',
 ] as const
 export type ReconciliationKind = (typeof RECONCILIATION_KINDS)[number]
 
@@ -830,6 +835,8 @@ export type ReconciliationEntityType =
   | 'booking'
   | 'payment'
   | 'withdrawal'
+  | 'clip_campaign'
+  | 'clip_reward'
   | 'platform'
 
 /** One immutable reconciliation finding row (server-shaped). */
@@ -1344,6 +1351,60 @@ export interface AdminClipCampaignDetail {
    *  answers null because the Stop & close dialog never opens for it. */
   close_preview: AdminClipClosePreview | null
 }
+
+/**
+ * `admin_clip_campaign_report` payload (Phase 10). The whole campaign report
+ * in one request: stored budget/counter figures, pending liability (locked
+ * rewards - committed but not yet withdrawable), the submission funnel,
+ * per-platform clips+views, and per-participant money read from
+ * `clip_rewards`. An empty campaign returns zeros and empty arrays, never
+ * nulls. Money here is `clip_rewards` truth, in server numeric precision.
+ */
+export interface AdminClipCampaignReport {
+  campaign: {
+    id: string
+    title: string
+    status: AdminClipCampaign['status']
+    platforms: string[]
+    budget_total: number
+    budget_committed: number
+    budget_remaining: number
+    reward_totals: number
+    views_total: number
+    rewarded_clips_count: number
+    /** Locked rewards: committed, not yet withdrawable. */
+    pending_liability: number
+    avg_reward_per_clip: number
+    /** Achieved spend per 1,000 verified views; 0 when views_total is 0. */
+    spend_per_1k: number
+    offered_rate: number
+  }
+  funnel: {
+    submitted: number
+    approved: number
+    rejected: number
+  }
+  platforms: {
+    platform: string
+    clips: number
+    views: number
+  }[]
+  participants: {
+    creator_id: string
+    creator_name: string
+    status: 'active' | 'stopped' | 'removed_by_admin' | 'completed'
+    clips: number
+    views: number
+    earned: number
+    locked: number
+    unlocked: number
+  }[]
+  generated_at: string
+}
+
+export type AdminClipCampaignReportResult =
+  | ({ ok: true } & AdminClipCampaignReport)
+  | { ok: false; error: 'campaign_not_found' | 'not_authorized' | string }
 
 /** What closing the campaign would do, counted by `admin_clip_get_campaign`
  *  under the campaign lock so the confirm dialog previews real figures. */

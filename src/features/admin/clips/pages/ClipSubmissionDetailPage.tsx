@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { safeHref } from '../../../../lib/safeUrl'
 import { ArrowLeft, Inbox, VideoOff } from 'lucide-react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
 import { PageMetaBar } from '../../../../components/admin/PageMetaBar'
@@ -135,7 +136,7 @@ export function ClipSubmissionDetailPage() {
           actions={<StatusPill tone={statusMeta.tone} label={statusMeta.label} size="md" />}
         />
         <PageMetaBar
-          sources={[{ label: 'Live clip from admin_clip_get_clip', kind: 'authoritative' }]}
+          sources={[{ label: 'Live clip data', kind: 'authoritative' }]}
           updatedAt={clip.updated_at}
         />
       </div>
@@ -216,7 +217,7 @@ export function ClipSubmissionDetailPage() {
                     label="Resource"
                     value={
                       <a
-                        href={briefCampaign.drive_url}
+                        href={safeHref(briefCampaign.drive_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

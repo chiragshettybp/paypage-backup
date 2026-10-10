@@ -1,4 +1,4 @@
-import { Activity, CalendarCheck, Receipt, Wallet } from 'lucide-react'
+﻿import { Activity, CalendarCheck, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { StatusPill } from '../../../components/ui/StatusPill'
@@ -85,7 +85,7 @@ export function RecentActivity(props: RecentActivityProps) {
       <EmptyState
         icon={Activity}
         title="No activity yet"
-        description="Orders, bookings and transactions will show up here as soon as they happen."
+        description="Orders, bookings, and transactions will appear here."
       />
     )
   }
@@ -119,9 +119,10 @@ export function RecentActivity(props: RecentActivityProps) {
           to="/dashboard?view=earnings"
           className="text-sm font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
         >
-          View transaction details
+          View all transactions
         </Link>
       </div>
     </div>
   )
 }
+

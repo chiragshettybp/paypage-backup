@@ -80,7 +80,7 @@ export function ReconciliationPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <PageHeader
             title="Reconciliation"
-            description="Drift against Razorpay surfaced by the sweep: capture coverage, orphan payments, fee snapshots, ledger invariants and operational health. Op findings are what to act on."
+            description="Drift against Razorpay surfaced by the sweep: capture coverage, orphan payments, fee snapshots, ledger invariants and operational health. Open findings are the ones to act on."
           />
           <Button
             variant="secondary"

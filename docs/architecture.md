@@ -3304,3 +3304,63 @@ You do **not** need dozens of modules or routes. The minimum complete product is
 **Authentication → Onboarding → Creator Dashboard → Link-in-Bio Storefront → Digital Products → 1:1 Sessions → Checkout → Razorpay → Payment Verification → Delivery/Booking → Fee Calculation → Ledger → Balance → Withdrawal → Admin Management.**
 
 Everything else should be resisted unless it becomes genuinely necessary for these flows.
+
+---
+
+# 80. Clipping Campaigns (creator rewards for short-form video)
+
+> **Authoritative:** `docs/clippingfeature.md` (WHAT), `docs/clippingphase.md` (build order).
+> This section is the product-architecture summary only; the two documents above
+> govern every detail.
+
+PayPage lets the admin publish funded **Clipping Campaigns**. Creators join a
+campaign, receive a server-issued 6-digit code, post a Reel / Short / TikTok
+video with the code in the caption, and submit the URL. An admin manually
+reviews each submission, types the verified view count, and approves — the
+server computes the reward (`round(valid_views / 1000.0 × rate, 2)`), credits
+it, and locks it until the creator stops the campaign or the admin closes it.
+
+## Creator surface — `/dashboard?view=clips`
+
+One `case 'clips'` in the dashboard switch, three tabs: **Browse** (joinable
+campaigns with budget/schedule/platforms and the join reason when not
+joinable), **My campaigns** (the copyable 6-digit code, status, clip counts,
+earned/locked, Stop campaign), **My clips** (submit form, status, views, the
+labelled non-persisted preview, the full review trail). Nav: creator Money
+group + mobile overflow.
+
+## Earnings integration
+
+- The Earnings view shows a Clipping block (earned / locked / available) only
+  when the creator has clipping history; locked money is labelled with its
+  release conditions, never promised.
+- `TransactionItem` renders `clip_reward` rows with the campaign title and a
+  Locked/Unlocked pill. The ledger stays the only money record.
+
+## Ledger integration
+
+- One new `ledger_entries.type`: `clip_reward` — always non-negative, one row
+  per approved clip (`unique (clip_id)`, `unique (ledger_entry_id)` on
+  `clip_rewards`), chained like every other credit.
+- The lock lives in `clip_rewards.status`, not in the ledger. Unlocking writes
+  **no** ledger row.
+
+## Withdrawal integration
+
+- `creator_spendable_balance() = ledger balance − locked clipping rewards` is
+  the single withdrawability definition, enforced inside
+  `create_withdrawal_reservation` (both call sites). The failure shape gains
+  only the additive `locked_clips` key; the withdrawal form explains the gap.
+- No clipping wallet, payout rail, currency, fee or tax handling: clipping
+  reuses the existing withdrawal system end to end.
+
+## Invariants (re-asserted by the Phase 12 regression suite)
+
+1. `sum(clip_rewards) <= budget_total`, enforced under a campaign row lock.
+2. `sum(rewards) = reward_totals = budget_committed`; ledger clip credits =
+   rewards, per campaign and per creator.
+3. `valid_views` is written only by the PIN-gated admin RPC; no RPC accepts a
+   client amount, rate, budget or creator id.
+4. `clip_reviews` is append-only; rewards are immutable and undeletable.
+5. Realtime extends the existing creator hook and admin registry; no second
+   realtime system.

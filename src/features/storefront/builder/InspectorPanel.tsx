@@ -213,20 +213,49 @@ export function InspectorPanel({
             <p className="mt-0.5 text-xs leading-4 text-muted">Colours and type apply to every section.</p>
           </div>
           <div className="space-y-2">
-            <DesignGroup title="Typography">
-              <Field label="Font">
-                <select
-                  className={selectClass}
-                  value={theme.fontFamily}
-                  onChange={(e) => onPatchTheme({ fontFamily: e.target.value })}
-                >
-                  {FONT_OPTIONS.map((option) => (
-                    <option key={option.key} value={option.key} style={{ fontFamily: option.key }}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+            <DesignGroup title="Typography & Structure">
+              <div className="space-y-3">
+                <Field label="Font">
+                  <select
+                    className={selectClass}
+                    value={theme.fontFamily}
+                    onChange={(e) => onPatchTheme({ fontFamily: e.target.value })}
+                  >
+                    {FONT_OPTIONS.map((option) => (
+                      <option key={option.key} value={option.key} style={{ fontFamily: option.key }}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Corners">
+                    <select
+                      className={selectClass}
+                      value={theme.radius || 'xl'}
+                      onChange={(e) => onPatchTheme({ radius: e.target.value as StorefrontTheme['radius'] })}
+                    >
+                      <option value="sm">Small</option>
+                      <option value="md">Medium</option>
+                      <option value="lg">Large</option>
+                      <option value="xl">Extra Large</option>
+                      <option value="full">Round</option>
+                    </select>
+                  </Field>
+                  <Field label="Shadows">
+                    <select
+                      className={selectClass}
+                      value={theme.shadow || 'sm'}
+                      onChange={(e) => onPatchTheme({ shadow: e.target.value as StorefrontTheme['shadow'] })}
+                    >
+                      <option value="none">Flat</option>
+                      <option value="sm">Subtle</option>
+                      <option value="md">Medium</option>
+                      <option value="lg">Elevated</option>
+                    </select>
+                  </Field>
+                </div>
+              </div>
             </DesignGroup>
             {COLOR_GROUPS.map((group) => (
               <DesignGroup key={group.title} title={group.title}>

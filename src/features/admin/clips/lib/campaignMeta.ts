@@ -145,23 +145,29 @@ export function clipPublishReadiness(
   campaign: Partial<Record<keyof AdminClipCampaignInput, unknown>>,
 ): PublishReadiness {
   const missing: string[] = []
-  const text = (key: 'title' | 'description' | 'instructions' | 'drive_url') => {
-    if (String(campaign[key] ?? '').trim() === '') missing.push(key)
+  const TEXT_LABELS: Record<'title' | 'description' | 'instructions' | 'drive_url', string> = {
+    title: 'a title',
+    description: 'a description',
+    instructions: 'instructions for creators',
+    drive_url: 'the Drive brief link',
   }
-  const positive = (key: 'budget_total' | 'payout_per_1k_views', label: string) => {
+  const text = (key: 'title' | 'description' | 'instructions' | 'drive_url') => {
+    if (String(campaign[key] ?? '').trim() === '') missing.push(TEXT_LABELS[key])
+  }
+  const positive = (key: 'budget_total' | 'payout_per_1k_views') => {
     const value = Number(campaign[key] ?? 0)
-    if (!Number.isFinite(value) || value <= 0) missing.push(label)
+    if (!Number.isFinite(value) || value <= 0) missing.push(CLIP_FINANCIAL_FIELD_LABELS[key])
   }
 
   text('title')
   text('description')
   text('instructions')
   text('drive_url')
-  positive('budget_total', 'budget_total')
-  positive('payout_per_1k_views', 'payout_per_1k_views')
+  positive('budget_total')
+  positive('payout_per_1k_views')
 
   const platforms = campaign.platforms
-  if (!Array.isArray(platforms) || platforms.length === 0) missing.push('platforms')
+  if (!Array.isArray(platforms) || platforms.length === 0) missing.push('at least one platform')
 
   return { ready: missing.length === 0, missing }
 }

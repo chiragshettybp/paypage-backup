@@ -45,7 +45,7 @@ export function StorefrontProfileHeader({
       className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-xs font-semibold leading-4 shadow-sm transition-standard hover:brightness-110 press-subtle motion-reduce:transform-none"
       style={{ backgroundColor: 'var(--storefront-header-text)', color: 'var(--storefront-header-bg)' }}
     >
-      Start your page
+      Create your page
     </span>
   )
 
@@ -72,7 +72,7 @@ export function StorefrontProfileHeader({
           <Link
             to="/signup"
             className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-            aria-label="Start your page on PayPage"
+            aria-label="Create your page on PayPage"
           >
             {cta}
           </Link>
@@ -89,6 +89,8 @@ export function StorefrontProfileHeader({
                 <img
                   src={profile.avatar_url}
                   alt={`${name} avatar`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-center"
                 />
               ) : (
@@ -102,7 +104,7 @@ export function StorefrontProfileHeader({
             </div>
             <img
               src="/badge.png"
-              alt="Verified"
+              alt="Verified creator"
               className="absolute -bottom-1.5 -right-1.5 h-7 w-7 object-contain"
               width={28}
               height={28}

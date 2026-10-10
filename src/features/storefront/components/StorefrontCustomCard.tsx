@@ -1,4 +1,5 @@
 import { cn } from '../../../lib/utils'
+import { safeHref } from '../../../lib/safeUrl'
 import type { CustomCardContent } from '../../../lib/types'
 
 interface StorefrontCustomCardProps {
@@ -33,7 +34,7 @@ export function StorefrontCustomCard({ card }: StorefrontCustomCardProps) {
       </div>
       {linkLabel ? (
         <a
-          href={linkUrl ?? '#'}
+          href={safeHref(linkUrl)}
           target={linkUrl ? '_blank' : undefined}
           rel={linkUrl ? 'noreferrer' : undefined}
           className={cn(

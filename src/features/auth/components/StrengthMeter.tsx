@@ -3,7 +3,7 @@ import { passwordStrength } from '../../../lib/validators'
 
 const CONFIG = {
   weak: { label: 'Weak', segments: 1, bar: 'bg-danger', text: 'text-danger' },
-  medium: { label: 'Fair', segments: 2, bar: 'bg-warning', text: 'text-warning' },
+  medium: { label: 'Medium', segments: 2, bar: 'bg-warning', text: 'text-warning' },
   strong: { label: 'Strong', segments: 4, bar: 'bg-success', text: 'text-success' },
 } as const
 
@@ -29,7 +29,7 @@ export function StrengthMeter({ password }: { password: string }) {
         className={cn('mt-1 text-xs font-medium', config ? config.text : 'text-muted')}
         aria-live="polite"
       >
-        Password strength: {config ? config.label : 'None'}
+        {config ? config.label : 'Enter a password'}
       </p>
     </div>
   )

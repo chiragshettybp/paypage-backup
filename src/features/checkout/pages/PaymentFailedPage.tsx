@@ -10,17 +10,15 @@ type FailureReason = 'cancelled' | 'failed' | 'timeout'
 const COPY: Record<FailureReason, { title: string; description: string }> = {
   cancelled: {
     title: 'Payment cancelled',
-    description: 'You closed the payment window before finishing. You haven’t been charged.',
+    description: "You closed the payment window before finishing. You haven't been charged.",
   },
   failed: {
     title: 'Payment failed',
-    description:
-      'The payment didn’t go through. No money has left your account — you can try again safely.',
+    description: 'Not charged. Try again.',
   },
   timeout: {
-    title: 'Payment wasn’t completed',
-    description:
-      'We didn’t hear back from the payment provider in time. If you were charged, your payment will still be confirmed and emailed to you.',
+    title: 'Payment incomplete',
+    description: "No confirmation yet. If charged, we'll email your receipt.",
   },
 }
 
@@ -48,8 +46,8 @@ export function PaymentFailedPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="Good news — your payment went through"
-          description="We’ve confirmed your payment after all. Open your confirmation to continue."
+          title="Payment confirmed"
+          description="Your payment went through. View your confirmation."
           onRetry={() => navigate(`/payment/success?payment=${paymentId}`)}
           retryLabel="View confirmation"
         />
@@ -89,7 +87,7 @@ export function PaymentFailedPage() {
             </Button>
           ) : (
             <Button variant="secondary" onPress={() => navigate('/')}>
-              Go to home
+              Go home
             </Button>
           )}
         </div>
@@ -97,13 +95,13 @@ export function PaymentFailedPage() {
         {statusQuery.isLoading || status === 'created' || status === 'pending' || status === 'authorized' ? (
           <p className="inline-flex items-center gap-2 text-xs text-muted" role="status">
             <Clock className="size-3.5" aria-hidden="true" />
-            Checking with the payment provider…
+            Checking payment…
           </p>
         ) : null}
 
         {type === 'session' && id && username ? (
           <p className="text-xs text-muted">
-            Tip: pick a different time on the{' '}
+            Pick another time on the{' '}
             <Link to={retryPath ?? `/@${username}`} className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
               session page
             </Link>

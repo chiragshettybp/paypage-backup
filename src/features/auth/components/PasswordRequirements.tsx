@@ -4,10 +4,10 @@ import { PASSWORD_RULES, passwordChecks } from '../../../lib/validators'
 
 const SHORT_LABELS: Record<string, string> = {
   min: '8+ characters',
-  lower: 'Lowercase',
-  upper: 'Uppercase',
-  digit: 'Number (0–9)',
-  symbol: 'Symbol',
+  lower: 'One lowercase letter',
+  upper: 'One uppercase letter',
+  digit: 'One number',
+  symbol: 'One symbol',
 }
 
 export function PasswordRequirements({ password }: { password: string }) {

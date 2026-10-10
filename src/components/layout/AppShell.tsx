@@ -59,7 +59,7 @@ function SidebarNav({
                   rel="noopener noreferrer"
                   onClick={onNavigate}
                   className={cn(
-                    'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
+                    'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-subtle)] motion-reduce:transform-none',
                     'font-medium text-muted hover:bg-surface-secondary hover:text-foreground',
                   )}
                 >
@@ -77,7 +77,7 @@ function SidebarNav({
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none',
+                  'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm leading-5 transition-[background-color,color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-subtle)] motion-reduce:transform-none',
                   active
                     ? 'bg-accent-soft font-semibold text-accent-soft-foreground'
                     : 'font-medium text-muted hover:bg-surface-secondary hover:text-foreground',
@@ -119,7 +119,7 @@ function BottomNav({
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96] motion-reduce:transform-none',
+                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-strong)] motion-reduce:transform-none',
                   active ? 'font-semibold text-foreground' : 'font-medium text-muted',
                 )}
               >
@@ -143,7 +143,7 @@ function BottomNav({
             aria-expanded={moreActive}
             aria-haspopup="dialog"
             className={cn(
-              'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96] motion-reduce:transform-none',
+              'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-strong)] motion-reduce:transform-none',
               moreActive ? 'font-semibold text-foreground' : 'font-medium text-muted',
             )}
           >
@@ -178,7 +178,7 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
               rel="noopener noreferrer"
               onClick={onNavigate}
               className={cn(
-                'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[0.99] motion-reduce:transition-none',
+                'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[var(--press-subtle)] motion-reduce:transition-none',
                 'font-medium text-foreground hover:bg-surface-secondary',
               )}
             >
@@ -196,7 +196,7 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[0.99] motion-reduce:transition-none',
+              'group flex min-h-12 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm leading-5 transition-[background-color,color,translate,scale] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:translate-x-0.5 active:scale-[var(--press-subtle)] motion-reduce:transition-none',
               active
                 ? 'bg-accent-soft font-semibold text-accent-soft-foreground'
                 : 'font-medium text-foreground hover:bg-surface-secondary',
@@ -284,7 +284,7 @@ export function AppShell({
                 <Logo to={brandTo} size="sm" />
                 <Drawer.CloseTrigger
                   aria-label="Close navigation menu"
-                  className="inline-flex size-10 items-center justify-center rounded-lg text-muted transition-colors duration-[var(--motion-fast)] hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.96]"
+                  className="inline-flex size-10 items-center justify-center rounded-lg text-muted transition-colors duration-[var(--motion-fast)] hover:bg-surface-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-strong)]"
                 >
                   <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
                 </Drawer.CloseTrigger>

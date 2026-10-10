@@ -57,15 +57,15 @@ export function LoginForm() {
     email.length === 0 ? null : validateEmail(email) ? (
       <FieldBadge tone="success">Valid</FieldBadge>
     ) : (
-      <FieldBadge tone="neutral">Incomplete</FieldBadge>
+      <FieldBadge tone="neutral">Check email</FieldBadge>
     )
 
   return (
-    <AuthScaffold title="Sign In" backTo="/">
+    <AuthScaffold title="Log in" backTo="/">
       <div className="mb-4 flex flex-col items-center text-center">
         <img
           src="/login-man.png"
-          alt="Login illustration"
+          alt=""
           width={1308}
           height={1203}
           className="pointer-events-none block h-auto w-[45%] rounded-xl"
@@ -73,7 +73,7 @@ export function LoginForm() {
       </div>
       <AuthHero
         title="Welcome back"
-        subtitle="Log in to manage payments, invoices and payouts."
+        subtitle="Manage your payments, invoices, and payouts."
       />
 
       <AuthCard>
@@ -83,7 +83,7 @@ export function LoginForm() {
               <Alert.Indicator />
               <Alert.Content>
                 <Alert.Description>
-                  Your password was updated. Log in with your new password.
+                  Password updated. Log in with your new password.
                 </Alert.Description>
               </Alert.Content>
             </Alert>
@@ -154,11 +154,11 @@ export function LoginForm() {
                 isPending={resend.isPending}
                 onPress={() => resend.mutate(email)}
               >
-                Resend verification email
+                Resend email
               </Button>
               {resend.isSuccess ? (
                 <p className="mt-1.5 text-xs font-medium leading-4 text-success" role="status">
-                  Verification email sent.
+                  Verification email sent. Check your inbox.
                 </p>
               ) : null}
             </div>
@@ -169,7 +169,7 @@ export function LoginForm() {
       <p className="mt-6 text-center text-sm leading-5 text-muted">
         New to PayPage?{' '}
         <Link to="/signup" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-          Create an account
+          Create account
         </Link>
       </p>
     </AuthScaffold>

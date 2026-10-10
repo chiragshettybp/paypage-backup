@@ -31,7 +31,7 @@ export function SessionStatusActions({ session }: SessionStatusActionsProps) {
 
   function setStatus(status: Session['status'], successMessage: string) {
     if (status === 'active' && !canPublish) {
-      toast.danger('Verify your email address before activating a session.')
+      toast.danger('Verify your email to activate sessions.')
       return
     }
     statusMutation.mutate(
@@ -75,16 +75,16 @@ export function SessionStatusActions({ session }: SessionStatusActionsProps) {
                   if (publicHref) window.open(publicHref, '_blank', 'noopener,noreferrer')
                   break
                 case 'activate':
-                  setStatus('active', 'Session activated.')
+                  setStatus('active', 'Active.')
                   break
                 case 'deactivate':
-                  setStatus('inactive', 'Session deactivated.')
+                  setStatus('inactive', 'Inactive.')
                   break
                 case 'archive':
-                  setStatus('archived', 'Session archived.')
+                  setStatus('archived', 'Archived.')
                   break
                 case 'restore':
-                  setStatus('inactive', 'Session restored.')
+                  setStatus('inactive', 'Moved to inactive.')
                   break
                 case 'delete':
                   setConfirmOpen(true)
@@ -150,3 +150,4 @@ export function SessionStatusActions({ session }: SessionStatusActionsProps) {
     </>
   )
 }
+

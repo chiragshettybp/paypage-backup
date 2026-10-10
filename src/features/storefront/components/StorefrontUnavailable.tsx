@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+﻿import { useNavigate } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { UserX } from 'lucide-react'
 
@@ -15,7 +15,7 @@ export function StorefrontUnavailable({ username }: StorefrontUnavailableProps) 
         <UserX className="size-6" aria-hidden="true" />
       </span>
       <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">
-        This PayPage isn’t available
+        This page isn't available
       </h1>
       <p className="max-w-sm text-sm leading-5 text-muted">
         {username ? (
@@ -33,3 +33,4 @@ export function StorefrontUnavailable({ username }: StorefrontUnavailableProps) 
     </div>
   )
 }
+

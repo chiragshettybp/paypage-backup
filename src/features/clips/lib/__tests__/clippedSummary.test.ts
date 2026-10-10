@@ -152,13 +152,13 @@ describe('clipStopDialogCopy', () => {
   it('still states the two hard facts when nothing is locked', () => {
     const copy = clipStopDialogCopy(0, 'Diwali Reels')
     expect(copy).toMatch(/releases no locked money/i)
-    expect(copy).toMatch(/cannot submit more videos/i)
-    expect(copy).toMatch(/cannot be undone/i)
+    expect(copy).toMatch(/submit more videos/i)
+    expect(copy).toMatch(/can't be undone/i)
   })
 
-  it('never promises a withdrawal surface Phase 9 has not wired yet', () => {
-    // Phase 8 wording: the money becomes available with the balance update, not
+  it('never promises instant withdrawal — money unlocks with the balance update', () => {
+    // The money becomes available with the balance update, not
     // "you can withdraw it now".
-    expect(clipStopDialogCopy(500, 'Diwali Reels')).toMatch(/becomes withdrawable with the balance update/i)
+    expect(clipStopDialogCopy(500, 'Diwali Reels')).toMatch(/available to withdraw after the balance updates/i)
   })
 })

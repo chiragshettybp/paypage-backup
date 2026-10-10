@@ -67,10 +67,6 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
       </div>
 
       <div className="space-y-4">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Social links</h2>
-          <p className="text-xs leading-4 text-muted">Add at least one.</p>
-        </div>
         {SOCIAL_PLATFORMS.map((platform) => {
           const Icon = ICONS[platform.key]
           return (
@@ -95,7 +91,7 @@ export function OnboardingStepPayPage({ onBack, onNext }: OnboardingStepPayPageP
         })}
         {requireOne ? (
           <p role="alert" className="text-xs font-medium leading-4 text-danger">
-            Add at least one social link to continue.
+            Add one link to continue.
           </p>
         ) : null}
       </div>

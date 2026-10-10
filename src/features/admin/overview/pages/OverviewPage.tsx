@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+﻿import { useMemo } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { RotateCw } from 'lucide-react'
@@ -127,7 +127,7 @@ export function OverviewPage() {
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader
         title="Overview"
-        description="Platform health at a glance — money in, money out, and what needs attention."
+        description="Platform revenue, payouts, and items needing attention."
         actions={
           <Button
             variant="secondary"

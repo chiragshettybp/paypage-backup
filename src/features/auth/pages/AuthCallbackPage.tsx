@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button } from '@heroui/react'
+import { Button } from '@heroui/react'
 import { MailCheck, ShieldAlert } from 'lucide-react'
 import { InlineLoader } from '../../../components/ui/LoadingState'
 import { useAuth } from '../../../hooks/useAuth'
@@ -34,31 +34,23 @@ export function AuthCallbackPage() {
 
   if (hasError || (resolved && !session)) {
     return (
-      <AuthScaffold title="Verify Email" backTo="/login" showBack={false}>
+      <AuthScaffold title="Verify email" backTo="/login" showBack={false}>
         <AuthHero
           icon={<ShieldAlert aria-hidden="true" />}
           title="We couldn't confirm your link"
           subtitle={
             errorDescription ??
-            'This verification link is invalid or has expired. Request a new one and try again.'
+            'This link is invalid or expired. Request a new one.'
           }
         />
         <AuthCard className="space-y-4">
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Description>
-                Links expire after a short time and can only be used once.
-              </Alert.Description>
-            </Alert.Content>
-          </Alert>
           <Button
             variant="primary"
             fullWidth
             className="h-12 rounded-xl font-semibold"
             onPress={() => navigate('/login')}
           >
-            Go to log in
+            Back to log in
           </Button>
         </AuthCard>
       </AuthScaffold>
@@ -66,14 +58,14 @@ export function AuthCallbackPage() {
   }
 
   return (
-    <AuthScaffold title="Verify Email" backTo="/login" showBack={false}>
+    <AuthScaffold title="Verify email" backTo="/login" showBack={false}>
       <AuthHero
         icon={<MailCheck aria-hidden="true" />}
-        title="Confirming your email"
-        subtitle="This only takes a moment."
+        title="Checking your link…"
+        subtitle="Hold on while we check your link."
       />
       <AuthCard className="flex items-center justify-center py-8">
-        <InlineLoader />
+        <InlineLoader label="Checking your link…" />
       </AuthCard>
     </AuthScaffold>
   )

@@ -33,6 +33,39 @@ describe('reconciliation kind meta', () => {
     expect(reconciliationKindMeta('revenue_crosscheck').label).toBe('Revenue cross-check')
   })
 
+  it('labels the five clipping money-integrity kinds', () => {
+    expect(reconciliationKindMeta('clip_missing_ledger')).toEqual({
+      tone: 'red',
+      label: 'Clip reward without ledger',
+    })
+    expect(reconciliationKindMeta('clip_orphan_ledger')).toEqual({
+      tone: 'red',
+      label: 'Orphan clip ledger entry',
+    })
+    expect(reconciliationKindMeta('clip_reward_amount_mismatch')).toEqual({
+      tone: 'red',
+      label: 'Clip reward amount mismatch',
+    })
+    expect(reconciliationKindMeta('clip_budget_mismatch')).toEqual({
+      tone: 'amber',
+      label: 'Clip budget mismatch',
+    })
+    expect(reconciliationKindMeta('clip_locked_after_close')).toEqual({
+      tone: 'amber',
+      label: 'Locked after campaign close',
+    })
+    // Clipping findings resolve as manual notes: the sweep never repairs.
+    for (const kind of [
+      'clip_missing_ledger',
+      'clip_orphan_ledger',
+      'clip_reward_amount_mismatch',
+      'clip_budget_mismatch',
+      'clip_locked_after_close',
+    ]) {
+      expect(reconciliationActionExplanation(kind)).toContain('Manual note only')
+    }
+  })
+
   it('falls back to the raw value for unknown kinds', () => {
     expect(reconciliationKindMeta('nonsense').label).toBe('nonsense')
     expect(reconciliationKindMeta(undefined).label).toBe('Unknown')
@@ -53,6 +86,11 @@ describe('reconciliation entity type labels', () => {
     expect(reconciliationEntityTypeLabel('booking')).toBe('Booking')
     expect(reconciliationEntityTypeLabel('platform')).toBe('Platform')
     expect(reconciliationEntityTypeLabel('payment')).toBe('Payment')
+  })
+
+  it('labels the clipping entity types', () => {
+    expect(reconciliationEntityTypeLabel('clip_campaign')).toBe('Clipping campaign')
+    expect(reconciliationEntityTypeLabel('clip_reward')).toBe('Clip reward')
   })
 
   it('falls back to a dash', () => {

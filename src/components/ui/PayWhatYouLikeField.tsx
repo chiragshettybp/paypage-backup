@@ -67,7 +67,7 @@ export function PayWhatYouLikeField({
 
   return (
     <fieldset className={cn('space-y-3', className)} disabled={isDisabled}>
-      <legend className="text-sm font-medium leading-5 text-foreground">Choose what to pay</legend>
+      <legend className="text-sm font-medium leading-5 text-foreground">Choose your price</legend>
 
       <div
         role="radiogroup"
@@ -129,7 +129,7 @@ export function PayWhatYouLikeField({
             onChange={() => setOtherOpen(true)}
             className="sr-only"
           />
-          <span>Other amount</span>
+          <span>Custom amount</span>
         </label>
       </div>
 
@@ -152,7 +152,7 @@ export function PayWhatYouLikeField({
 
       {!otherSelected && minimum > 0 ? (
         <p className="text-xs text-muted">
-          Pay {formatInrWhole(minimum)} or more. Every amount above the minimum is welcome.
+          Pay {formatInrWhole(minimum)} or more.
         </p>
       ) : null}
 

@@ -11,7 +11,7 @@ export function LandingCta() {
           Ready to share one link that sells?
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-5 text-muted sm:text-base sm:leading-6">
-          Claim your username, add your first product or session, and start earning from your
+          Claim your username, add your first product or session, and share your link with your
           audience.
         </p>
         <div className="mt-8 flex justify-center">

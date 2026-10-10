@@ -28,7 +28,7 @@ export function AuthScaffold({
             <button
               type="button"
               onClick={() => navigate(backTo)}
-              aria-label="Go back"
+              aria-label="Back to log in"
               className="-ml-2 inline-flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-secondary active:bg-default"
             >
               <ArrowLeft className="size-5" />
@@ -50,7 +50,7 @@ export function AuthScaffold({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium leading-5 text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <ArrowLeft className="size-4" />
-              Back
+              Back to log in
             </Link>
           ) : null}
         </div>
@@ -59,7 +59,7 @@ export function AuthScaffold({
 
         {showLegal ? (
           <p className="mt-8 text-center text-xs leading-5 text-muted">
-            By continuing you agree to our{' '}
+            By continuing, you agree to our{' '}
             <Link to="/terms" className="rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
               Terms &amp; Conditions
             </Link>{' '}

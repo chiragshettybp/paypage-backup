@@ -6,7 +6,7 @@ export function NotFoundPage() {
     <StatusPage
       code="404"
       title="Page not found"
-      description="The page you are looking for does not exist or may have been moved."
+      description="This link does not exist or was moved. Check the address or return home."
       icon={<Compass className="size-7" aria-hidden="true" />}
     />
   )

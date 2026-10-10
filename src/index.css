@@ -949,7 +949,8 @@ img {
 }
 
 /*
- * Layout system utilities — mirror `layout` in design-tokens.ts.
+ * Layout system utilities — the canonical layout tokens (this stylesheet is
+ * the single source; there is no separate token module).
  * Prefer these over one-off max-w/px/py strings so every page shares
  * the same containers, gutters and vertical rhythm.
  *
@@ -1133,8 +1134,8 @@ img {
 
 /* ================================================================
  * Storefront Editor workspace — scoped under .editor-shell so none
- * of this chrome can leak into the public storefront. Dimensions
- * mirror the `editor` tokens in design-tokens.ts.
+ * of this chrome can leak into the public storefront. Dimensions are
+ * defined here, next to the chrome they size.
  * ============================================================== */
 .editor-shell {
   --editor-toolbar: 3.5rem;

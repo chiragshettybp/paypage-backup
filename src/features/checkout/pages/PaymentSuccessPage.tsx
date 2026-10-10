@@ -64,10 +64,10 @@ export function PaymentSuccessPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="We couldn’t find that payment"
-          description="The link may be incomplete or has expired."
+          title="We couldn't find that payment"
+          description="This link is incomplete or expired."
           onRetry={() => navigate('/')}
-          retryLabel="Go to home"
+          retryLabel="Go home"
         />
       </div>
     )
@@ -81,8 +81,8 @@ export function PaymentSuccessPage() {
     return (
       <div className="page-narrow page-pad-airy">
         <ErrorState
-          title="We couldn’t check your payment"
-          description="This is usually a temporary network problem. Please try again."
+          title="We couldn't check payment"
+          description="Network issue. Try again."
           isRetrying={statusQuery.isFetching}
           onRetry={() => void statusQuery.refetch()}
         />
@@ -105,13 +105,13 @@ export function PaymentSuccessPage() {
       <div className="page-narrow page-pad-airy">
         <div className="space-y-4 rounded-xl border border-border bg-surface p-6 text-center shadow-sm">
           <AlertTriangle className="mx-auto size-8 text-danger" aria-hidden="true" />
-          <h1 className="text-balance text-xl font-bold leading-7 tracking-tight text-foreground">Payment not completed</h1>
+          <h1 className="text-balance text-xl font-bold leading-7 tracking-tight text-foreground">Payment didn't go through</h1>
           <p className="mx-auto max-w-md text-sm leading-5 text-muted">
             {status === 'refunded'
-              ? 'This payment was refunded. If you have questions, contact the creator.'
+              ? 'Refunded. Contact the creator with questions.'
               : statusQuery.data?.is_free
-                ? 'This was a free item, so there was nothing to charge — but that time slot was booked by someone else moments before. Please go back and choose another.'
-                : 'Your payment didn’t go through, so you haven’t been charged.'}
+                ? 'That slot was just booked. Pick another time.'
+                : "Your payment didn't go through, so you haven't been charged."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button onPress={() => navigate(-1)}>Try again</Button>
@@ -121,7 +121,7 @@ export function PaymentSuccessPage() {
               </Button>
             ) : (
               <Button variant="secondary" onPress={() => navigate('/')}>
-                Go to home
+                Go home
               </Button>
             )}
           </div>
@@ -138,7 +138,7 @@ export function PaymentSuccessPage() {
         <div className="space-y-3 text-center">
           <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden="true" />
           <h1 className="text-balance text-2xl font-bold leading-8 tracking-tight text-foreground">
-            {isFreePurchase ? 'It’s yours' : 'Payment successful'}
+            {isFreePurchase ? "You're all set" : 'Payment successful'}
           </h1>
           <p className="mx-auto max-w-md text-sm leading-5 text-muted">
             {statusQuery.data?.item_title ? (
@@ -156,9 +156,9 @@ export function PaymentSuccessPage() {
                 )}
               </>
             ) : isFreePurchase ? (
-              'This one was free — no payment was needed.'
+              'This was free.'
             ) : (
-              'Your payment has been confirmed.'
+              'Payment confirmed.'
             )}
           </p>
         </div>
@@ -167,11 +167,10 @@ export function PaymentSuccessPage() {
           <div className="space-y-2 rounded-xl border border-warning/30 bg-warning-soft p-4 shadow-sm sm:p-5">
             <div className="flex items-center gap-2 text-sm font-semibold leading-5 text-warning-soft-foreground">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-              Slot was taken
+              Slot just taken
             </div>
             <p className="text-sm leading-5 text-warning-soft-foreground">
-              Your payment was received, but the time slot was booked by someone else moments before.
-              The creator will contact you at{' '}
+              Paid, but that slot was just booked. The creator will email{' '}
               <span className="font-medium text-foreground">{statusQuery.data?.buyer_email}</span> to
               arrange a refund or a new time.
             </p>
@@ -205,14 +204,13 @@ export function PaymentSuccessPage() {
       <div className="space-y-4 rounded-xl border border-border bg-surface p-6 text-center shadow-sm sm:p-8">
         <Clock className="mx-auto size-9 text-muted" aria-hidden="true" />
         <StatusPill tone="amber" label="Confirming payment" />
-        <h1 className="text-balance text-xl font-bold leading-7 tracking-tight text-foreground">Confirming your payment…</h1>
+        <h1 className="text-balance text-xl font-bold leading-7 tracking-tight text-foreground">Confirming payment…</h1>
         <p className="mx-auto max-w-md text-sm leading-5 text-muted">
-          This usually takes a few seconds. Please don’t close this page — we’ll show your
-          confirmation here as soon as the payment provider confirms it.
+          Takes a few seconds. Keep this page open.
         </p>
         {slow ? (
           <p className="text-xs leading-4 text-muted" role="status">
-            This is taking longer than usual. Your payment is safe — you can refresh to check again.
+            Taking longer than usual. Safe to refresh.
           </p>
         ) : null}
         <Button

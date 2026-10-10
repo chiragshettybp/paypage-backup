@@ -1,4 +1,5 @@
 import { cn } from '../../../lib/utils'
+import { safeHref } from '../../../lib/safeUrl'
 import type { ButtonContent, TextContent } from '../../../lib/types'
 
 interface StorefrontTextBlockProps {
@@ -38,7 +39,7 @@ export function StorefrontButtonBlock({ button }: StorefrontButtonBlockProps) {
   }
   if (button.url.startsWith('http')) {
     return (
-      <a href={button.url} target="_blank" rel="noreferrer" className={className} style={style}>
+      <a href={safeHref(button.url)} target="_blank" rel="noreferrer" className={className} style={style}>
         {button.label}
       </a>
     )

@@ -152,7 +152,7 @@ function renderBody({
     </MemoryRouter>,
   )
 
-  fireEvent.click(screen.getByRole('button', { name: 'Step 3: approve & credit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Approve and credit this clip' }))
 }
 
 // The approve hook resolves its preview on a microtask; flush it inside act
@@ -267,7 +267,7 @@ describe('ClipReviewBody: approving and crediting', () => {
     // Nothing ran, and the row is still the pending, claimed, approvable clip
     // it was before the attempt.
     expect(h.state.runs).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Step 3: approve & credit' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve and credit this clip' })).toBeInTheDocument()
     // The approved-clip block ("…paid out when the campaign unlocks it") never
     // appears: the clip is exactly where it started.
     expect(screen.queryByText(/paid out when the campaign unlocks it/i)).not.toBeInTheDocument()

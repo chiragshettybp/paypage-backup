@@ -115,8 +115,8 @@ export function PricingFields({
           error={errors.fixed_price}
           description={
             isFreeFixed
-              ? 'Free — customers get instant access with no payment step.'
-              : 'Customers pay exactly this amount at checkout.'
+              ? 'Free — buyers get instant access with no payment step.'
+              : 'Buyers pay exactly this amount at checkout.'
           }
           placeholder="299"
           inputMode="decimal"
@@ -133,8 +133,8 @@ export function PricingFields({
             error={errors.minimum_price}
             description={
               floor === 0
-                ? 'Customers may pay any amount, including ₹0.'
-                : `Customers pay any amount from this figure.`
+                ? 'Buyers can pay any amount, including ₹0.'
+                : `Buyers pay this minimum amount or more.`
             }
             placeholder="199"
             inputMode="decimal"
@@ -147,7 +147,7 @@ export function PricingFields({
             value={values.suggested_price}
             onChange={(value) => onChange({ suggested_price: value })}
             error={errors.suggested_price}
-            description="Optional. Highlighted as the recommended amount on your storefront."
+            description="Optional. Shown as the recommended amount on your storefront."
             placeholder="299"
             inputMode="decimal"
             isDisabled={isDisabled}
@@ -157,7 +157,7 @@ export function PricingFields({
 
       {maxAmount !== undefined ? (
         <p className="text-xs text-muted">
-          Prices are capped at ₹{maxAmount.toLocaleString('en-IN')}.
+          Maximum price: ₹{maxAmount.toLocaleString('en-IN')}.
         </p>
       ) : null}
     </fieldset>

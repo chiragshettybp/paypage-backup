@@ -10,6 +10,7 @@ import {
   adminRemoveClipParticipant,
   adminCloseClipCampaign,
   fetchAdminClipCampaign,
+  fetchAdminClipCampaignReport,
   fetchAdminClipCampaigns,
 } from '../../lib/api'
 import { adminQueryKeys, invalidateClipCampaigns } from '../../lib/invalidation'
@@ -20,6 +21,7 @@ import type {
   AdminClipCampaign,
   AdminClipCampaignDetail,
   AdminClipCampaignInput,
+  AdminClipCampaignReport,
   AdminClipCampaignWriteSuccess,
   AdminClipCloseSuccess,
   AdminClipRemoveParticipantSuccess,
@@ -58,6 +60,22 @@ export function useAdminClipCampaign(id: string): UseQueryResult<AdminClipCampai
   return useQuery({
     queryKey: adminQueryKeys.clipCampaign(id),
     queryFn: () => fetchAdminClipCampaign(id),
+    enabled: Boolean(id),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * Campaign financial report (Phase 10): stored budget/counter figures, pending
+ * liability, funnel, per-platform splits and per-participant money in one
+ * request. A deleted campaign resolves to null (empty state, not an error).
+ * Explicitly a snapshot with a `generated_at` line - the tab never pretends
+ * to be live.
+ */
+export function useAdminClipCampaignReport(id: string): UseQueryResult<AdminClipCampaignReport | null, Error> {
+  return useQuery({
+    queryKey: adminQueryKeys.clipReport(id),
+    queryFn: () => fetchAdminClipCampaignReport(id),
     enabled: Boolean(id),
     placeholderData: keepPreviousData,
   })

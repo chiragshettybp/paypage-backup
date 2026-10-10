@@ -57,20 +57,20 @@ it('switches fields when the pricing mode changes', () => {
     expect(screen.getByLabelText(/^Price \(₹\)/)).toBeDefined()
     expect(screen.queryByLabelText(/Minimum price/)).toBeNull()
 
-    fireEvent.click(screen.getByLabelText(/^Customers decide price/))
+    fireEvent.click(screen.getByLabelText(/^Buyers decide price/))
     expect(onChange).toHaveBeenCalledWith({ pricing_type: 'customer_decides' })
   })
 
   it('does not re-emit when the active mode is re-selected', () => {
     const onChange = vi.fn()
     render(<PricingFields values={base} onChange={onChange} errors={{}} />)
-    fireEvent.click(screen.getByLabelText(/^Fixed Price/))
+    fireEvent.click(screen.getByLabelText(/^Fixed price/))
     expect(onChange).not.toHaveBeenCalled()
   })
 
   it('explains the free path when a fixed price is zero', () => {
     render(<PricingFields values={{ ...base, fixed_price: '0' }} onChange={vi.fn()} errors={{}} />)
-    expect(screen.getByText(/Free — customers get instant access/)).toBeDefined()
+    expect(screen.getByText(/Free — buyers get instant access/)).toBeDefined()
   })
 
   it('shows minimum and suggested fields for customer_decides', () => {
@@ -98,7 +98,7 @@ describe('PayWhatYouLikeField', () => {
 
     expect(screen.getByLabelText(/^₹100/)).toBeDefined()
     expect(screen.getByText('Recommended')).toBeDefined()
-    expect(screen.getByText('Other amount')).toBeDefined()
+    expect(screen.getByText('Custom amount')).toBeDefined()
   })
 
   it('emits the preset amount when one is chosen', () => {

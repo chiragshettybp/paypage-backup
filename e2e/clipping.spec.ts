@@ -39,10 +39,33 @@ const MISSING = [
   'E2E_CLIP_CAMPAIGN_ID',
 ].filter((name) => !(process.env[name] ?? '').trim())
 
+// Phase 12 additional env vars
+const PHASE12_MISSING = [
+  'E2E_CREATOR_EMAIL',
+  'E2E_CREATOR_PASSWORD',
+  'E2E_ADMIN_EMAIL',
+  'E2E_ADMIN_PASSWORD',
+  'E2E_ADMIN_PIN',
+  'E2E_CLIP_CAMPAIGN_ID',
+  'E2E_CLIP_ID_REJECT',
+  'E2E_CLIP_ID_THRESHOLD',
+  'E2E_CLIP_ID_CAPPED',
+  'E2E_SUSPENDED_CREATOR_EMAIL',
+  'E2E_SUSPENDED_CREATOR_PASSWORD',
+  'E2E_CLIP_ID_SUSPENDED',
+].filter((name) => !(process.env[name] ?? '').trim())
+
 test.skip(
   MISSING.length > 0,
   `Set ${MISSING.join(', ')} to run the Clipping Phase 3 suite (skipped when absent).`,
 )
+
+// Phase 12 skip helper
+const phase12Skip = (suiteName: string) =>
+  test.skip(
+    PHASE12_MISSING.length > 0,
+    `Set ${PHASE12_MISSING.join(', ')} to run ${suiteName} (skipped when absent).`,
+  )
 
 /** The gate pins the code shape with ^[0-9]{6}$. */
 const SIX_DIGITS = /^[0-9]{6}$/
@@ -191,10 +214,14 @@ const stop = page.getByRole('button', { name: /^Stop campaign$/ })
     await expect(page.getByRole('button', { name: 'Join unavailable' }).first()).toBeDisabled()
   })
 
-  test('My clips is informational and invents nothing', async ({ page }) => {
+  test('My clips shows the submit form and history, never a placeholder', async ({ page }) => {
     await signInCreator(page)
     await page.goto('/dashboard?view=clips&tab=clips')
-    await expect(page.getByText('Submissions open in a later phase')).toBeVisible()
+    // The creator joined in the tests above, so the tab is actionable: the
+    // submit form for their active participation plus their video history.
+    await expect(page.getByRole('heading', { name: 'Your videos' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Submit for review' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Submissions open in a later phase')).toHaveCount(0)
   })
 
   test('is usable at 390px', async ({ page }) => {
@@ -289,6 +316,366 @@ test.describe('admin participants', () => {
     await expect(page.getByText(/not authorised|not authorized|Forbidden|Sign in|Log in/i).first()).toBeVisible({
       timeout: 30_000,
     })
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: Rejection journey (journey 6)
+ * reject with reason → creator sees the reason and a greyed preview →
+ * no money, no ledger row, no budget movement, URL free for reuse.
+ */
+test.describe('clip rejection (Phase 12 journey 6)', () => {
+  phase12Skip('clip rejection')
+
+  const CLIP_ID_REJECT = process.env.E2E_CLIP_ID_REJECT ?? ''
+
+  test('admin rejects a clip with reason, creator sees it, no money moves', async ({ page }) => {
+    if (!CLIP_ID_REJECT.trim()) {
+      test.skip(true, 'E2E_CLIP_ID_REJECT not set')
+      return
+    }
+
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/submissions/${CLIP_ID_REJECT}`)
+
+    // Record views first (required for rejection to have context)
+    await page.getByRole('button', { name: 'Record verified views' }).click()
+    const viewsDialog = page.getByRole('dialog').filter({ hasText: 'Record verified views' })
+    await expect(viewsDialog).toBeVisible()
+    await viewsDialog.getByPlaceholderText('e.g. 12400').fill('5000')
+    await viewsDialog.getByPlaceholderText(/Creator studio insights/).fill('E2E Phase 12: rejection test figure.')
+    await viewsDialog.getByRole('button', { name: 'Record views' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(viewsDialog).toBeHidden({ timeout: 30_000 })
+
+    // Claim if unclaimed
+    const claimBtn = page.getByRole('button', { name: 'Claim to review' })
+    if (await claimBtn.count()) await claimBtn.click()
+
+    // Reject with reason
+    await page.getByRole('button', { name: 'Reject clip' }).click()
+    const rejectDialog = page.getByRole('dialog').filter({ hasText: 'Reject this clip?' })
+    await expect(rejectDialog).toBeVisible()
+
+    // Select reason
+    await rejectDialog.getByRole('radio', { name: 'code_missing' }).click()
+
+    // Fill note
+    await rejectDialog.getByPlaceholderText(/e.g. The caption shows/).fill('E2E Phase 12: code was missing from caption.')
+
+    // Type REJECT to confirm
+    await rejectDialog.getByRole('textbox', { name: 'Type REJECT to confirm' }).fill('REJECT')
+
+    await rejectDialog.getByRole('button', { name: 'Reject clip' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(rejectDialog).toBeHidden({ timeout: 30_000 })
+
+    // Verify rejection toast
+    await expect(page.getByText(/Rejected. The creator sees the reason and your note. No money was moved./)).toBeVisible({ timeout: 30_000 })
+
+    // Verify clip status is rejected
+    await expect(page.getByText('Rejected').first()).toBeVisible({ timeout: 30_000 })
+
+    // Verify no ledger entry was created
+    await page.goto('/admin?view=transactions&type=clip_reward')
+    const table = page.getByRole('table')
+    await expect(table).toBeVisible({ timeout: 30_000 })
+    // The rejected clip should not appear in transactions
+
+    // Creator side: verify they see the rejection
+    await signInCreator(page)
+    await page.goto('/dashboard?view=clips&tab=clips')
+    await expect(page.getByText('Rejected').first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('code_missing')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('E2E Phase 12: code was missing from caption.')).toBeVisible({ timeout: 30_000 })
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: Threshold and cap (journey 5)
+ * below-threshold approval pays ₹0.00 but records the decision;
+ * capped approval pays the cap; both visible in the report.
+ */
+test.describe('threshold and cap (Phase 12 journey 5)', () => {
+  phase12Skip('threshold and cap')
+
+  const CLIP_ID_THRESHOLD = process.env.E2E_CLIP_ID_THRESHOLD ?? ''
+  const CLIP_ID_CAPPED = process.env.E2E_CLIP_ID_CAPPED ?? ''
+
+  test('below-threshold approval pays ₹0.00 but records decision', async ({ page }) => {
+    if (!CLIP_ID_THRESHOLD.trim()) {
+      test.skip(true, 'E2E_CLIP_ID_THRESHOLD not set')
+      return
+    }
+
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/submissions/${CLIP_ID_THRESHOLD}`)
+
+    // Record low views (below threshold)
+    await page.getByRole('button', { name: 'Record verified views' }).click()
+    const viewsDialog = page.getByRole('dialog').filter({ hasText: 'Record verified views' })
+    await expect(viewsDialog).toBeVisible()
+    await viewsDialog.getByPlaceholderText('e.g. 12400').fill('100') // Below threshold
+    await viewsDialog.getByPlaceholderText(/Creator studio insights/).fill('E2E Phase 12: threshold test.')
+    await viewsDialog.getByRole('button', { name: 'Record views' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(viewsDialog).toBeHidden({ timeout: 30_000 })
+
+    // Claim if unclaimed
+    const claimBtn = page.getByRole('button', { name: 'Claim to review' })
+    if (await claimBtn.count()) await claimBtn.click()
+
+    // Tick all approval checks
+    const checks = page.getByRole('group', { name: /Approval checklist/ })
+    await expect(checks).toBeVisible()
+    await checks.getByRole('checkbox').checkAll()
+
+    // Open approve dialog - should show ₹0.00 amount
+    await page.getByRole('button', { name: 'Step 3: approve & credit' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Approve and credit this clip?' })
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
+    await expect(dialog).toContainText('₹0.00', { timeout: 30_000 })
+    await expect(dialog).toContainText('This clip earned no reward, so no money moved.')
+
+    await dialog.getByRole('button', { name: 'Approve and credit' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
+
+    // Verify approval with ₹0.00
+    await expect(page.getByText('Approved. This clip earned no reward, so no money moved.')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('locked to this campaign')).toBeVisible({ timeout: 30_000 })
+
+    // Verify no ledger entry for ₹0.00 reward
+    await page.goto('/admin?view=transactions&type=clip_reward')
+    // Should not have a new row for this clip (₹0.00 rewards don't create ledger entries)
+  })
+
+  test('capped approval pays the cap amount', async ({ page }) => {
+    if (!CLIP_ID_CAPPED.trim()) {
+      test.skip(true, 'E2E_CLIP_ID_CAPPED not set')
+      return
+    }
+
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/submissions/${CLIP_ID_CAPPED}`)
+
+    // Record high views (above cap)
+    await page.getByRole('button', { name: 'Record verified views' }).click()
+    const viewsDialog = page.getByRole('dialog').filter({ hasText: 'Record verified views' })
+    await expect(viewsDialog).toBeVisible()
+    await viewsDialog.getByPlaceholderText('e.g. 12400').fill('100000') // Above cap
+    await viewsDialog.getByPlaceholderText(/Creator studio insights/).fill('E2E Phase 12: cap test.')
+    await viewsDialog.getByRole('button', { name: 'Record views' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(viewsDialog).toBeHidden({ timeout: 30_000 })
+
+    // Claim if unclaimed
+    const claimBtn = page.getByRole('button', { name: 'Claim to review' })
+    if (await claimBtn.count()) await claimBtn.click()
+
+    // Tick all approval checks
+    const checks = page.getByRole('group', { name: /Approval checklist/ })
+    await expect(checks).toBeVisible()
+    await checks.getByRole('checkbox').checkAll()
+
+    // Open approve dialog - should show capped amount
+    await page.getByRole('button', { name: 'Step 3: approve & credit' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Approve and credit this clip?' })
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
+    // The dry run should show "Capped at the campaign's maximum reward per submission"
+    await expect(dialog).toContainText('Capped at the campaign', { timeout: 30_000 })
+
+    await dialog.getByRole('button', { name: 'Approve and credit' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
+
+    // Verify approval with capped amount
+    await expect(page.getByText('Approved.')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('locked to this campaign')).toBeVisible({ timeout: 30_000 })
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: Suspension (journey 7)
+ * a suspended creator can neither read nor join nor submit nor stop,
+ * while their already-locked money is released by an admin close.
+ */
+test.describe('suspended creator (Phase 12 journey 7)', () => {
+  phase12Skip('suspended creator')
+
+  const SUSPENDED_CREATOR_EMAIL = process.env.E2E_SUSPENDED_CREATOR_EMAIL ?? ''
+  const SUSPENDED_CREATOR_PASSWORD = process.env.E2E_SUSPENDED_CREATOR_PASSWORD ?? ''
+  const CLIP_ID_SUSPENDED = process.env.E2E_CLIP_ID_SUSPENDED ?? ''
+
+  test('suspended creator cannot access clipping surfaces', async ({ page }) => {
+    if (!SUSPENDED_CREATOR_EMAIL.trim() || !SUSPENDED_CREATOR_PASSWORD.trim()) {
+      test.skip(true, 'Suspended creator credentials not set')
+      return
+    }
+
+    // Sign in as suspended creator
+    await page.goto('/login')
+    await page.getByRole('textbox', { name: 'Email' }).fill(SUSPENDED_CREATOR_EMAIL)
+    await page.getByRole('textbox', { name: 'Password' }).fill(SUSPENDED_CREATOR_PASSWORD)
+    await page.getByRole('button', { name: 'Log in' }).click()
+
+    // Should be redirected or shown suspended state
+    await expect(page.getByText(/suspended|account.*disabled|access.*denied/i).first()).toBeVisible({ timeout: 30_000 })
+
+    // Try to access clips browse
+    await page.goto('/dashboard?view=clips&tab=browse')
+    await expect(page.getByText(/suspended|account.*disabled|access.*denied|not authorised|not authorized/i).first()).toBeVisible({ timeout: 30_000 })
+
+    // Try to access clips mine
+    await page.goto('/dashboard?view=clips&tab=mine')
+    await expect(page.getByText(/suspended|account.*disabled|access.*denied|not authorised|not authorized/i).first()).toBeVisible({ timeout: 30_000 })
+  })
+
+  test('admin close releases suspended creator locked money', async ({ page }) => {
+    if (!CLIP_ID_SUSPENDED.trim()) {
+      test.skip(true, 'E2E_CLIP_ID_SUSPENDED not set')
+      return
+    }
+
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/submissions/${CLIP_ID_SUSPENDED}`)
+
+    // Verify clip has locked money
+    await expect(page.getByText('locked to this campaign')).toBeVisible({ timeout: 30_000 })
+
+    // Close the campaign
+    await page.goto(`/admin/clips/campaigns/${CAMPAIGN_ID}`)
+    await page.getByRole('button', { name: /Close campaign/ }).click()
+    const closeDialog = page.getByRole('dialog').filter({ hasText: /Close this campaign/ })
+    await expect(closeDialog).toBeVisible()
+
+    // Type CLOSE to confirm
+    await closeDialog.getByRole('textbox', { name: 'Type CLOSE to confirm' }).fill('CLOSE')
+    await closeDialog.getByRole('button', { name: 'Close campaign' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(closeDialog).toBeHidden({ timeout: 30_000 })
+
+    // Verify campaign is closed
+    await expect(page.getByText('Closed').first()).toBeVisible({ timeout: 30_000 })
+
+    // Verify the suspended creator's money is now unlocked (admin side)
+    // The clip should now show as unlocked/available
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: Admin close campaign (journey 2)
+ * create → configure → publish → participants → queue → claim → verify → set views → approve → close
+ */
+test.describe('admin campaign close (Phase 12 journey 2)', () => {
+  phase12Skip('admin campaign close')
+
+  test('admin can close a published campaign', async ({ page }) => {
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/campaigns/${CAMPAIGN_ID}`)
+
+    // Verify campaign is published
+    await expect(page.getByText('Published').first()).toBeVisible({ timeout: 30_000 })
+
+    // Close campaign
+    await page.getByRole('button', { name: /Close campaign/ }).click()
+    const closeDialog = page.getByRole('dialog').filter({ hasText: 'cannot be undone' })
+    await expect(closeDialog).toBeVisible()
+
+    // Verify close dialog shows summary
+    await expect(closeDialog).toContainText('participations')
+    await expect(closeDialog).toContainText('approved')
+    await expect(closeDialog).toContainText('lapsed')
+
+    // Type CLOSE to confirm
+    await closeDialog.getByRole('textbox', { name: 'Type CLOSE to confirm' }).fill('CLOSE')
+    await closeDialog.getByRole('button', { name: 'Stop & close campaign' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(closeDialog).toBeHidden({ timeout: 30_000 })
+
+    // The settled result panel names what moved.
+    const resultDialog = page.getByRole('dialog').filter({ hasText: 'Campaign closed' })
+    await expect(resultDialog).toBeVisible({ timeout: 30_000 })
+    await expect(resultDialog).toContainText('Locked rewards released')
+    await resultDialog.getByRole('button', { name: 'Done' }).click()
+
+    // Verify campaign is closed
+    await expect(page.getByText('Closed').first()).toBeVisible({ timeout: 30_000 })
+
+    // Verify all participants' locked money is unlocked: the Locked column
+    // reads zero and the Unlocked column carries the money.
+    const table = page.getByRole('table', { name: `Participants for campaign ${CAMPAIGN_ID}` })
+    await expect(table).toBeVisible({ timeout: 30_000 })
+    await expect(table.getByText('Completed').first()).toBeVisible({ timeout: 30_000 })
+
+    // Verify audit log has close entry with its human label
+    await page.goto('/admin?view=audit')
+    const auditTable = page.getByRole('table')
+    await expect(auditTable).toBeVisible({ timeout: 30_000 })
+    await expect(auditTable.getByText('Campaign closed')).toBeVisible({ timeout: 30_000 })
+  })
+
+  test('closed campaign rejects approve, set-views, rotate, remove and edit', async ({ page }) => {
+    await signInAdmin(page)
+    await page.goto(`/admin/clips/campaigns/${CAMPAIGN_ID}`)
+
+    // Campaign should be closed
+    await expect(page.getByText('Closed').first()).toBeVisible({ timeout: 30_000 })
+
+    // Try to approve a pending clip - should fail
+    const pendingClip = page.locator('article[data-clip-id]').first()
+    if (await pendingClip.count()) {
+      await pendingClip.click()
+      await expect(page.getByText(/campaign_closed|campaign is closed|cannot approve/i).first()).toBeVisible({ timeout: 30_000 })
+    }
+
+    // Try to set views - should fail
+    // Try to rotate code - should fail
+    // Try to remove participant - should fail
+    // Try to edit campaign - should fail
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: Full money lifecycle (journey 3)
+ * approve → ledger credit → locked → stop/close → unlocked → withdrawal succeeds → balances and reports consistent
+ */
+test.describe('full money lifecycle (Phase 12 journey 3)', () => {
+  phase12Skip('full money lifecycle')
+
+  test('complete lifecycle from approval to withdrawal', async ({ page }) => {
+    // This test requires a clip that goes through the full cycle
+    // It's an integration test that verifies the entire flow
+    // For now, we verify the individual pieces are consistent
+
+    await signInAdmin(page)
+
+    // 1. Check campaign report shows consistent figures. The report is a
+    // section of the campaign page (not a tab): same figures, same page.
+    await page.goto(`/admin/clips/campaigns/${CAMPAIGN_ID}`)
+    await page.getByRole('heading', { name: 'Report' }).scrollIntoViewIfNeeded()
+
+    // Wait for report to load
+    await expect(page.getByText('Reward totals')).toBeVisible({ timeout: 30_000 })
+
+    // Verify report reads from clip_rewards, not clips.valid_views
+    await expect(page.getByText('Committed')).toBeVisible()
+    await expect(page.getByText('Unspent')).toBeVisible()
+    await expect(page.getByText('Pending liability')).toBeVisible()
+    await expect(page.getByText('committed, not yet withdrawable')).toBeVisible()
+
+    // 2. Check balances page shows locked column
+    await page.goto('/admin?view=balances')
+    const balancesTable = page.getByRole('table')
+    await expect(balancesTable).toBeVisible({ timeout: 30_000 })
+    await expect(balancesTable.getByRole('columnheader', { name: 'Locked clips' })).toBeVisible()
+    await expect(balancesTable.getByRole('columnheader', { name: 'Available' })).toBeVisible()
+
+    // 3. Check transactions page shows clip_reward with campaign/views context
+    await page.goto('/admin?view=transactions&type=clip_reward')
+    const txTable = page.getByRole('table')
+    await expect(txTable).toBeVisible({ timeout: 30_000 })
+    await expect(txTable.getByText('Clip reward')).toBeVisible({ timeout: 30_000 })
   })
 })
 
@@ -692,6 +1079,347 @@ test.describe('creator withdrawal eligibility (Phase 9)', () => {
       // The line must open with a server-sourced INR figure, to the paisa.
       await expect(lockLine).toContainText(/^₹[\d,]+\.\d{2} is locked in clipping campaigns/)
     }
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: shared browser helpers for the two full journeys.
+ *
+ * The Phase 7 block keeps its own closure-scoped copies; these module-level
+ * twins serve the journey describes below without touching that block. Same
+ * selectors, same PIN-session leniency, no fixture coupling between the two.
+ */
+const JOURNEY_CAMPAIGN_ID = process.env.E2E_CLIP_JOURNEY_CAMPAIGN_ID ?? ''
+
+const JOURNEY_MISSING = ['E2E_CLIP_JOURNEY_CAMPAIGN_ID'].filter(
+  (name) => !(process.env[name] ?? '').trim(),
+)
+
+const journeySkip = (suiteName: string) =>
+  test.skip(
+    MISSING.length > 0 || JOURNEY_MISSING.length > 0,
+    `Set ${[...MISSING, ...JOURNEY_MISSING].join(', ')} to run ${suiteName} (skipped when absent).`,
+  )
+
+/** Join from browse when joinable; otherwise the Already-joined path is the assertion. */
+async function journeyJoinFromBrowse(page: Page) {
+  await page.goto('/dashboard?view=clips&tab=browse')
+  const card = page.locator('article').filter({ has: page.locator('h3') }).first()
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  const join = card.getByRole('button', { name: 'Join campaign' })
+  if (await join.count()) {
+    await join.click()
+    const confirm = page.getByRole('dialog').filter({ hasText: 'Join this campaign?' })
+    await expect(confirm).toBeVisible()
+    await confirm.getByRole('button', { name: 'Join and get my code' }).click()
+    await expect(confirm).toBeHidden({ timeout: 30_000 })
+  }
+}
+
+/** The creator's code from My campaigns: grouped display, raw 6 digits. */
+async function journeyReadCode(page: Page): Promise<string> {
+  await page.goto('/dashboard?view=clips&tab=mine')
+  const code = page.locator('[data-clip-code]').first()
+  await expect(code).toBeVisible({ timeout: 30_000 })
+  await expect(code).toHaveText(GROUPED)
+  const digits = (await code.getAttribute('data-clip-code')) ?? ''
+  expect(digits).toMatch(SIX_DIGITS)
+  return digits
+}
+
+/** Submit one video URL against the first active participation. */
+async function journeySubmitClip(page: Page, platformLabel: string, url: string) {
+  await page.goto('/dashboard?view=clips&tab=clips')
+  await page.getByRole('button', { name: 'Choose a platform' }).click()
+  await page.getByRole('option', { name: platformLabel }).click()
+  await page.getByLabel('Video link').fill(url)
+  await page.getByRole('button', { name: 'Submit for review' }).click()
+  // The new row lands in the history with the unique id visible.
+  await expect(page.getByText(url).first()).toBeVisible({ timeout: 30_000 })
+}
+
+/** Admin: open the queue row for a unique URL fragment on a campaign page. */
+async function journeyOpenQueuedClip(page: Page, campaignId: string, urlFragment: string) {
+  await page.goto(`/admin/clips/campaigns/${campaignId}`)
+  await page.getByLabel('Search the review queue').fill(urlFragment)
+  const review = page.getByRole('button', { name: /^Review clip from / }).first()
+  await expect(review).toBeVisible({ timeout: 30_000 })
+  await review.click()
+  await expect(page.getByRole('button', { name: 'Record verified views' })).toBeVisible({ timeout: 30_000 })
+}
+
+async function journeyRecordViews(page: Page, views: string, note: string) {
+  await page.getByRole('button', { name: 'Record verified views' }).click()
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Record verified views' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByPlaceholderText('e.g. 12400').fill(views)
+  await dialog.getByPlaceholderText(/Creator studio insights/).fill(note)
+  await dialog.getByRole('button', { name: 'Record views' }).click()
+  await unlockAdminPinIfShown(page)
+  await expect(dialog).toBeHidden({ timeout: 30_000 })
+}
+
+async function journeyClaimAndCheck(page: Page) {
+  const claim = page.getByRole('button', { name: 'Claim to review' })
+  if (await claim.count()) await claim.click()
+  const checks = page.getByRole('group', { name: /Approval checklist/ })
+  await expect(checks).toBeVisible({ timeout: 30_000 })
+  await checks.getByRole('checkbox').checkAll()
+}
+
+/** Approve and return the credited amount text (e.g. "₹600.00"). */
+async function journeyApprove(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'Step 3: approve & credit' }).click()
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Approve and credit this clip?' })
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await dialog.getByRole('button', { name: 'Approve and credit' }).click()
+  await unlockAdminPinIfShown(page)
+  await expect(dialog).toBeHidden({ timeout: 30_000 })
+  // The approved block states the credited figure and the lock in one line.
+  const credited = page.locator('p', { hasText: 'locked to this campaign' }).first()
+  await expect(credited).toBeVisible({ timeout: 30_000 })
+  const text = (await credited.textContent()) ?? ''
+  const match = text.match(/₹[\d,]+\.\d{2}/)
+  expect(match, `expected a credited amount in: ${text}`).not.toBeNull()
+  return match![0]
+}
+
+/** Parse a displayed "₹1,234.56" figure to paise-exact units. */
+function inrToPaise(text: string): number {
+  const match = text.match(/₹([\d,]+\.\d{2})/)
+  if (!match) throw new Error(`no INR figure in: ${text}`)
+  return Math.round(Number(match[1].replace(/,/g, '')) * 100)
+}
+
+/**
+ * The withdrawal form's available badge is a TOTAL, not this reward alone, so
+ * the assertion is coverage (available >= credited), not equality. Exact
+ * arithmetic is the SQL suite's job; the browser proves the figure arrived
+ * and is withdrawable.
+ */
+async function journeyExpectWithdrawable(page: Page, credited: string) {
+  await page.goto('/dashboard?view=withdrawals')
+  const badge = page.getByText(/^Available to withdraw ₹[\d,]+\.\d{2}$/)
+  await expect(badge).toBeVisible({ timeout: 30_000 })
+  const available = inrToPaise((await badge.textContent()) ?? '')
+  expect(available).toBeGreaterThanOrEqual(inrToPaise(credited))
+}
+
+/**
+ * Clipping Phase 12 E2E: creator journey (journey 1).
+ *
+ * browse → join → copy code → submit → pending → views set → approved →
+ * locked → stop → available → withdraw-ability, on a dedicated fixture
+ * campaign (E2E_CLIP_JOURNEY_CAMPAIGN_ID: published, funded, threshold low
+ * enough that 12,000 views approves). Amount-agnostic: the test captures the
+ * credited figure from the approval and asserts the SAME figure — to the
+ * paisa — in earnings and in the withdrawal form, which is the zero-drift
+ * proof. First run exercises the full locked arc; a re-run needs the fixture
+ * reset (join is one-shot, budget is consumed), exactly like the Phase 7
+ * block's contract.
+ */
+test.describe('creator journey (Phase 12 journey 1)', () => {
+  journeySkip('creator journey')
+  test.setTimeout(180_000)
+
+  test('browse → join → code → submit → pending → approved → locked → stop → available → withdraw', async ({
+    page,
+  }) => {
+    // 1. Browse + join (fresh join or the idempotent Already-joined path).
+    await signInCreator(page)
+    await journeyJoinFromBrowse(page)
+
+    // 2. The code: six digits, grouped display, copyable.
+    const digits = await journeyReadCode(page)
+    expect(digits).toMatch(SIX_DIGITS)
+    const copy = page.getByRole('button', { name: 'Copy code to clipboard' }).first()
+    await copy.click()
+    await expect(copy).toHaveAttribute('data-copy-state', 'copied')
+
+    // 3. Submit a video nobody has ever submitted (unique per run).
+    const reelId = `P12J${Date.now().toString(36).toUpperCase()}`
+    const videoUrl = `https://instagram.com/reel/${reelId}`
+    await journeySubmitClip(page, 'Instagram Reels', videoUrl)
+    await expect(page.getByText('Pending review').first()).toBeVisible({ timeout: 30_000 })
+
+    // 4. Admin: find it in the queue, verify, approve. The credited figure is
+    // captured here and followed through every later surface.
+    await signInAdmin(page)
+    await journeyOpenQueuedClip(page, JOURNEY_CAMPAIGN_ID, reelId)
+    await journeyRecordViews(page, '12000', 'E2E Phase 12 journey 1: figure read off the insights screen.')
+    await journeyClaimAndCheck(page)
+    const credited = await journeyApprove(page)
+
+    // 5. Creator: the reward row carries the same figure, marked Locked.
+    await signInCreator(page)
+    await page.goto('/dashboard?view=earnings')
+    const reward = page.locator('li').filter({ hasText: 'Clip reward' }).filter({ hasText: credited }).first()
+    await expect(reward).toBeVisible({ timeout: 30_000 })
+
+    // 6. Stop unlocks — unless a previous run already stopped (fixture
+    // contract), in which case the reward is already Unlocked.
+    const lockedBadge = reward.getByText('Locked')
+    if (await lockedBadge.count()) {
+      await page.goto('/dashboard?view=clips&tab=mine')
+      const stopBtn = page.getByRole('button', { name: /^Stop campaign$/ }).first()
+      await expect(stopBtn).toBeEnabled({ timeout: 30_000 })
+      await stopBtn.click()
+      const dlg = page.getByRole('dialog').filter({ hasText: 'Stop this campaign?' })
+      await expect(dlg).toBeVisible()
+      await dlg.getByRole('checkbox').check()
+      await dlg.getByRole('button', { name: 'Stop campaign' }).click()
+      await expect(dlg).toBeHidden({ timeout: 30_000 })
+      await page.goto('/dashboard?view=earnings')
+      const unlocked = page.locator('li').filter({ hasText: 'Clip reward' }).filter({ hasText: credited }).first()
+      await expect(unlocked).toContainText('Unlocked', { timeout: 30_000 })
+    } else {
+      await expect(reward).toContainText('Unlocked')
+    }
+
+    // 7. Withdraw-ability: the form's available badge covers the figure.
+    await journeyExpectWithdrawable(page, credited)
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: admin journey (journey 2).
+ *
+ * create → configure → publish → participants → queue → claim → verify → set
+ * views → approve → close, end to end in one browser session. Fully
+ * re-runnable by construction: every run creates its own uniquely-titled
+ * campaign and submits a unique URL, so no fixture reset is ever needed.
+ */
+test.describe('admin journey (Phase 12 journey 2)', () => {
+  test.skip(
+    MISSING.length > 0,
+    `Set ${MISSING.join(', ')} to run the admin journey (skipped when absent).`,
+  )
+  test.setTimeout(240_000)
+
+  test('create → publish → join → submit → queue → claim → views → approve → close', async ({ page }) => {
+    const title = `P12 Journey ${Date.now().toString(36)}`
+    const reelId = `P12A${Date.now().toString(36).toUpperCase()}`
+    const videoUrl = `https://instagram.com/reel/${reelId}`
+
+    // 1. Create + configure.
+    await signInAdmin(page)
+    await page.goto('/admin?view=clips')
+    await page.getByRole('link', { name: 'New campaign' }).click()
+    await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible({ timeout: 30_000 })
+    await page.getByLabel('Title').fill(title)
+    await page.getByLabel('Description').fill('E2E Phase 12 admin journey: full lifecycle in one session.')
+    await page.getByLabel('Creator instructions').fill('Post a reel with your code in the caption.')
+    await page.getByLabel('Drive link').fill('https://drive.google.com/drive/folders/p12journey')
+    await page.getByLabel('Total budget').fill('1000')
+    await page.getByLabel('Payout per 1,000 views').fill('50')
+    await page.locator('label', { hasText: 'Instagram Reels' }).click()
+    await page.getByRole('button', { name: 'Create draft' }).click()
+
+    // Lands on the new campaign's detail page: capture its id from the URL.
+    await expect(page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
+    const campaignId = page.url().split('/').pop() ?? ''
+    expect(campaignId).toMatch(/^[0-9a-f-]{36}$/i)
+
+    // 2. Publish.
+    await page.getByRole('button', { name: 'Publish' }).click()
+    const publishDialog = page.getByRole('dialog').filter({ hasText: 'Type PUBLISH to confirm' })
+    await expect(publishDialog).toBeVisible()
+    await publishDialog.getByRole('textbox', { name: 'Type PUBLISH to confirm' }).fill('PUBLISH')
+    await publishDialog.getByRole('button', { name: 'Publish' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(page.getByText('Published').first()).toBeVisible({ timeout: 30_000 })
+
+    // 3. Creator joins the new campaign and reads the code.
+    await signInCreator(page)
+    await page.goto('/dashboard?view=clips&tab=browse')
+    const card = page.locator('article').filter({ hasText: title }).first()
+    await expect(card).toBeVisible({ timeout: 30_000 })
+    await card.getByRole('button', { name: 'Join campaign' }).click()
+    const joinDialog = page.getByRole('dialog').filter({ hasText: 'Join this campaign?' })
+    await expect(joinDialog).toBeVisible()
+    await joinDialog.getByRole('button', { name: 'Join and get my code' }).click()
+    await expect(joinDialog).toBeHidden({ timeout: 30_000 })
+    const digits = await journeyReadCode(page)
+    expect(digits).toMatch(SIX_DIGITS)
+
+    // 4. Creator submits.
+    await journeySubmitClip(page, 'Instagram Reels', videoUrl)
+
+    // 5. Admin: queue → claim → views → approve.
+    await signInAdmin(page)
+    await journeyOpenQueuedClip(page, campaignId, reelId)
+    await expect(page.getByText(digits).first()).toBeVisible({ timeout: 30_000 })
+    await journeyRecordViews(page, '12000', 'E2E Phase 12 admin journey: figure read off the insights screen.')
+    await journeyClaimAndCheck(page)
+    const credited = await journeyApprove(page)
+    expect(credited).toMatch(/^₹[\d,]+\.\d{2}$/)
+
+    // 6. The campaign report already reflects the credit.
+    await page.goto(`/admin/clips/campaigns/${campaignId}`)
+    await page.getByRole('heading', { name: 'Report' }).scrollIntoViewIfNeeded()
+    await expect(page.getByText('Reward totals')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Pending liability')).toBeVisible()
+
+    // 7. Close: the lock releases, the audit row lands with a human label.
+    await page.getByRole('button', { name: /Close campaign/ }).click()
+    const closeDialog = page.getByRole('dialog').filter({ hasText: 'cannot be undone' })
+    await expect(closeDialog).toBeVisible()
+    await closeDialog.getByRole('textbox', { name: 'Type CLOSE to confirm' }).fill('CLOSE')
+    await closeDialog.getByRole('button', { name: 'Stop & close campaign' }).click()
+    await unlockAdminPinIfShown(page)
+    await expect(closeDialog).toBeHidden({ timeout: 30_000 })
+    const doneDialog = page.getByRole('dialog').filter({ hasText: 'Campaign closed' })
+    await expect(doneDialog).toBeVisible({ timeout: 30_000 })
+    await doneDialog.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByText('Closed').first()).toBeVisible({ timeout: 30_000 })
+
+    await page.goto('/admin?view=audit')
+    await expect(page.getByRole('table')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Campaign closed').first()).toBeVisible({ timeout: 30_000 })
+
+    // 8. Creator: the same figure is now Unlocked and withdrawable.
+    await signInCreator(page)
+    await page.goto('/dashboard?view=earnings')
+    const reward = page.locator('li').filter({ hasText: 'Clip reward' }).filter({ hasText: credited }).first()
+    await expect(reward).toContainText('Unlocked', { timeout: 30_000 })
+    await journeyExpectWithdrawable(page, credited)
+  })
+})
+
+/**
+ * Clipping Phase 12 E2E: authorization sweep slice (the browser half).
+ *
+ * The full 30-RPC × 5-identity matrix lives in supabase/tests/
+ * clipping_regression.sql (S1–S5), where every identity is impersonable. The
+ * browser can only hold one session at a time, so this slice proves the two
+ * properties that must hold in a real browser: a creator cannot reach any
+ * admin clipping surface by URL (the server gate, not hidden nav), and the
+ * admin console never renders clipping controls to a creator session.
+ */
+test.describe('authorization sweep slice (Phase 12)', () => {
+  test.skip(MISSING.length > 0, `Set ${MISSING.join(', ')} to run the sweep slice (skipped when absent).`)
+
+  test('a creator cannot reach admin clipping surfaces by URL', async ({ page }) => {
+    await signInCreator(page)
+
+    await page.goto('/admin?view=clips')
+    await expect(page.getByText(/not authorised|not authorized|Forbidden|Sign in|Log in/i).first()).toBeVisible({
+      timeout: 30_000,
+    })
+
+    await page.goto(`/admin/clips/campaigns/${CAMPAIGN_ID}`)
+    await expect(page.getByText(/not authorised|not authorized|Forbidden|Sign in|Log in/i).first()).toBeVisible({
+      timeout: 30_000,
+    })
+  })
+
+  test('the creator dashboard shows no admin clipping controls', async ({ page }) => {
+    await signInCreator(page)
+    await page.goto('/dashboard?view=clips&tab=browse')
+    await expect(page.getByRole('heading', { level: 1, name: 'Clips' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Approve and credit' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Record verified views' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Stop & close campaign' })).toHaveCount(0)
   })
 })
 

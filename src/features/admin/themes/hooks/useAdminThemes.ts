@@ -157,8 +157,10 @@ export function useSetThemeStatus() {
         toast.warning('No change — the theme already has this status.')
       } else if (input.status === 'archived') {
         toast.success('Theme archived. Existing storefronts keep their applied look.')
+      } else if (input.status === 'published') {
+        toast.success('Theme published. New storefronts can use it.')
       } else {
-        toast.success(`Theme moved to ${input.status}.`)
+        toast.success('Theme reverted to draft.')
       }
       invalidateThemes(client)
       client.invalidateQueries({ queryKey: ['admin-theme', result.id] })

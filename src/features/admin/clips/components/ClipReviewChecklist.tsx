@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { cn } from '../../../../lib/utils'
 import {
+  CLIP_CHECKLIST_OUTCOME_META,
   CLIP_CHECKLIST_VALUE_META,
   clipChecklistOutcome,
   clipExpectedChecklistItems,
@@ -124,7 +125,7 @@ export function ClipReviewChecklist({
       <p className="text-xs leading-4 text-muted" role="status">
         Current answers read as{' '}
         <span className="font-medium text-foreground">
-          {outcome.replace(/_/g, ' ')}
+          {CLIP_CHECKLIST_OUTCOME_META[outcome].label}
         </span>
         . The final outcome is stored by the server when you save.
       </p>

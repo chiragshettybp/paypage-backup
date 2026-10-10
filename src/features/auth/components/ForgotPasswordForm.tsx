@@ -38,12 +38,11 @@ export function ForgotPasswordForm() {
         <AuthHero
           icon={<MailCheck aria-hidden="true" />}
           title="Check your email"
-          subtitle={`If an account exists for ${email}, we sent a password reset link.`}
+          subtitle={`We sent a reset link to ${email} if an account exists.`}
         />
         <AuthCard className="space-y-4">
           <p className="text-sm leading-relaxed text-muted">
-            The link expires shortly and can only be used once. Be sure to check your spam folder if
-            it does not arrive within a few minutes.
+            The link expires soon and works once. Check spam if you do not see it in a few minutes.
           </p>
           <Button
             variant="secondary"
@@ -59,11 +58,11 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <AuthScaffold title="Forgot Password" backTo="/login">
+    <AuthScaffold title="Forgot password" backTo="/login">
       <AuthHero
         icon={<KeyRound aria-hidden="true" />}
-        title="Reset your password"
-        subtitle="Enter your email and we will send you a secure reset link."
+        title="Get a reset link"
+        subtitle="Enter your email to get a reset link."
       />
 
       <AuthCard>
@@ -109,7 +108,7 @@ export function ForgotPasswordForm() {
       </AuthCard>
 
       <p className="mt-6 text-center text-sm text-muted">
-        Remembered it?{' '}
+        Remember your password?{' '}
         <Link to="/login" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Log in
         </Link>

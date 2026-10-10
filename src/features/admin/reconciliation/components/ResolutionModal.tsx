@@ -63,7 +63,7 @@ export function ResolutionModal({ finding, onClose }: ResolutionModalProps) {
               </div>
 
               <p className="text-sm leading-5 text-muted">
-                FIN-class action, recorded with the audit trail. {reasonExplanation(finding.kind)}
+                Recorded in the audit trail against your admin account. {reasonExplanation(finding.kind)}
               </p>
 
               <TextareaField

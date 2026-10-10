@@ -36,7 +36,7 @@ export function ProductStatusActions({ product }: ProductStatusActionsProps) {
         return
       }
       if (!product.file_path) {
-        toast.danger('Add the digital file before publishing.')
+        toast.danger('Upload the file before publishing.')
         return
       }
     }
@@ -81,16 +81,16 @@ export function ProductStatusActions({ product }: ProductStatusActionsProps) {
                   if (publicHref) window.open(publicHref, '_blank', 'noopener,noreferrer')
                   break
                 case 'publish':
-                  setStatus('published', 'Product published.')
+                  setStatus('published', 'Published.')
                   break
                 case 'unpublish':
-                  setStatus('draft', 'Product unpublished.')
+                  setStatus('draft', 'Moved to drafts.')
                   break
                 case 'archive':
-                  setStatus('archived', 'Product archived.')
+                  setStatus('archived', 'Archived.')
                   break
                 case 'restore':
-                  setStatus('draft', 'Product restored to drafts.')
+                  setStatus('draft', 'Restored to drafts.')
                   break
                 case 'delete':
                   setConfirmOpen(true)
@@ -114,9 +114,9 @@ export function ProductStatusActions({ product }: ProductStatusActionsProps) {
                 Publish
               </Dropdown.Item>
             ) : (
-              <Dropdown.Item id="unpublish" textValue="Unpublish">
+              <Dropdown.Item id="unpublish" textValue="Move to draft">
                 <Download className="size-4" aria-hidden="true" />
-                Unpublish
+                Move to draft
               </Dropdown.Item>
             )}
             {product.status !== 'archived' ? (
@@ -144,11 +144,11 @@ export function ProductStatusActions({ product }: ProductStatusActionsProps) {
         title="Delete this product?"
         description={
           <>
-            <strong className="font-medium text-foreground">{product.title}</strong> and its uploaded file will be
-            permanently removed. This can’t be undone.
+            <strong className="font-medium text-foreground">{product.title}</strong> and its file will be
+            deleted permanently.
           </>
         }
-        confirmLabel="Delete product"
+        confirmLabel="Delete"
         tone="danger"
         isPending={deleteMutation.isPending}
         onConfirm={handleDelete}

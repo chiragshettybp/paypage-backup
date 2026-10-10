@@ -48,29 +48,29 @@ export function VerifyEmailPanel({ email }: { email: string }) {
     }
     setChecking(false)
     setCheckMessage(
-      'We have not confirmed your email yet. Open the link in your inbox and try again.',
+      'No confirmation found yet. Open the email link, then try again.',
     )
   }
 
   return (
-    <AuthScaffold title="Verify Email" backTo="/login">
+    <AuthScaffold title="Verify email" backTo="/login">
       <AuthHero
         icon={<MailCheck aria-hidden="true" />}
         title="Verify your email"
-        subtitle="We are waiting for you to confirm your email address."
+        subtitle="Confirm your email to continue."
       />
 
       <AuthCard className="space-y-5">
         <div className="rounded-xl bg-surface-secondary px-4 py-3 text-center">
           <p className="text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
-            Verification sent to
+            We sent a link to
           </p>
           <p className="mt-0.5 break-all text-sm font-semibold leading-5 text-foreground">{email}</p>
         </div>
 
         <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-5 text-warning-soft-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>Waiting for verification. Click the link in the email to activate your account.</p>
+          <p>Click the link in your email to verify your account.</p>
         </div>
 
         <Button
@@ -99,11 +99,11 @@ export function VerifyEmailPanel({ email }: { email: string }) {
             onPress={handleResend}
             className="min-h-11 rounded-xl text-sm font-semibold"
           >
-            {cooldown > 0 ? `Resend email in ${cooldown}s` : 'Resend verification email'}
+            {cooldown > 0 ? `Resend email in ${cooldown} sec` : 'Resend email'}
           </Button>
           {resend.isSuccess ? (
             <p className="text-center text-xs font-medium leading-4 text-success" role="status">
-              Verification email sent.
+              New email sent. Check your inbox.
             </p>
           ) : null}
           {resend.isError ? (
@@ -135,9 +135,9 @@ export function VerifyEmailPanel({ email }: { email: string }) {
       </AuthCard>
 
       <p className="mt-6 text-center text-sm leading-5 text-muted">
-        Wrong address?{' '}
+        Wrong email?{' '}
         <Link to="/signup" className="rounded font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-          Start over
+          Use a different email
         </Link>
       </p>
     </AuthScaffold>

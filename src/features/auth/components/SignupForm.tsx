@@ -56,11 +56,11 @@ export function SignupForm() {
     const next: FieldErrors = {}
     if (!name.trim()) next.name = 'Enter your name.'
 
-    if (!validatePhone(phone)) next.phone = 'Enter a valid 10-digit mobile number.'
+    if (!validatePhone(phone)) next.phone = 'Enter a 10-digit mobile number starting with 6-9.'
     if (!validateEmail(email)) next.email = 'Enter a valid email address.'
-    if (!isStrongPassword(password)) next.password = 'Password does not meet all requirements.'
-    if (confirm !== password) next.confirm = 'Passwords do not match.'
-    if (!acceptedTerms) next.terms = 'Please accept the Terms and Privacy Policy to continue.'
+    if (!isStrongPassword(password)) next.password = 'Use 8+ characters with upper and lower case, a number, and a symbol.'
+    if (confirm !== password) next.confirm = "Passwords don't match. Try again."
+    if (!acceptedTerms) next.terms = 'Accept the Terms and Privacy Policy to continue.'
     return next
   }
 
@@ -102,15 +102,15 @@ export function SignupForm() {
     email.length === 0 ? null : validateEmail(email) ? (
       <FieldBadge tone="success">Valid</FieldBadge>
     ) : (
-      <FieldBadge tone="neutral">Incomplete</FieldBadge>
+      <FieldBadge tone="neutral">Check email</FieldBadge>
     )
 
   return (
-    <AuthScaffold title="Sign Up" backTo="/login" showLegal={false}>
+    <AuthScaffold title="Sign up" backTo="/login" showLegal={false}>
       <div className="mb-4 flex flex-col items-center text-center">
         <img
           src="/signup-man.png"
-          alt="Signup illustration"
+          alt=""
           width={1216}
           height={1234}
           className="pointer-events-none block h-auto w-[45%] rounded-xl"
@@ -118,7 +118,7 @@ export function SignupForm() {
       </div>
       <AuthHero
         title="Create your account"
-        subtitle="Get paid, send invoices and manage payouts in one place."
+        subtitle="Get paid and manage invoices and payouts."
       />
 
       <AuthCard>
@@ -140,7 +140,7 @@ export function SignupForm() {
               onChange={setName}
               error={errors.name}
               leadingIcon={<User aria-hidden="true" />}
-              placeholder="Your full name"
+              placeholder="Priya Sharma"
               autoComplete="name"
               required
             />
@@ -229,9 +229,9 @@ export function SignupForm() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               )}
               {phase === 'submitting'
-                ? 'Creating account…'
+                ? 'Creating your account…'
                 : phase === 'success'
-                  ? 'Account created!'
+                  ? 'Account created'
                   : 'Create account'}
             </Button>
           </form>

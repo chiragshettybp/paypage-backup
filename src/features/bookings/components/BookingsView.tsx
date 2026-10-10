@@ -23,7 +23,7 @@ const STATUS_FILTERS: { key: string; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'confirmed', label: 'Confirmed' },
   { key: 'completed', label: 'Completed' },
-  { key: 'pending', label: 'Awaiting payment' },
+  { key: 'pending', label: 'Pending payment' },
   { key: 'cancelled', label: 'Cancelled' },
 ]
 
@@ -61,7 +61,7 @@ export function BookingsView() {
     <div className="space-y-6">
       <PageHeader
         title="Bookings"
-        description="Your 1:1 session bookings — upcoming, past, and everything in between."
+        description="Your 1:1 bookings."
       />
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -101,8 +101,8 @@ export function BookingsView() {
         <ListSkeleton rows={4} />
       ) : isError ? (
         <ErrorState
-          title="We couldn’t load your bookings"
-          description="Something went wrong while fetching your bookings. Please try again."
+          title="Couldn't load bookings"
+          description="Check your connection and try again."
           isRetrying={isFetching}
           onRetry={() => refetch()}
         />
@@ -111,7 +111,7 @@ export function BookingsView() {
           <EmptyState
             icon={Search}
             title="No bookings match these filters"
-            description="Try a different time range or status to see more bookings."
+            description="Try another time or status."
             action={
               <Button
                 variant="secondary"
@@ -124,11 +124,11 @@ export function BookingsView() {
         ) : (
           <EmptyState
             icon={CalendarClock}
-            title={role === 'seller' ? 'No upcoming bookings' : 'No upcoming sessions'}
+            title="No upcoming bookings"
             description={
               role === 'seller'
-                ? 'When someone books one of your sessions, it will appear here.'
-                : 'Sessions you book will appear here with their date and time.'
+                ? 'New bookings will appear here.'
+                : 'Sessions you book will appear here.'
             }
           />
         )

@@ -211,6 +211,7 @@ Admin chrome keeps `AdminLayout` (desktop `adminNavSections` sidebar, mobile `ad
 - Products → `/admin?view=products`
 - Sessions → `/admin?view=sessions`
 - Theme Library → `/admin?view=themes`
+- Clipping → `/admin?view=clips`
 
 **Commerce**
 - Orders → `/admin?view=orders`
@@ -254,6 +255,7 @@ Mobile: Overview, Creators, Orders, Withdrawals pinned to bottom nav; everything
 | C-PRF | Platform profit/net after actual & estimated gateway fees | Profit | Profit |
 | C-FEE | Configure commission / transaction-fee / minimum-withdrawal | Settings | Settings |
 | C-OPS | Operational alerts & health signals | Overview, Reconciliation | Overview, Reconciliation |
+| C-CLP | Run clipping campaigns: author briefs, review clips, verify views, approve rewards, close & reconcile | Clipping | Campaigns list, Campaign detail, Submission detail |
 
 ## 7. Route tree (final)
 
@@ -265,6 +267,7 @@ Query state for sections (matches existing `AdminPage` switch); real routes for 
 /admin?view=orders|bookings|payments|transactions
 /admin?view=balances|withdrawals|reconciliation|revenue|profit
 /admin?view=settings|audit
+/admin?view=clips                              Clipping campaigns list (full page; detail owns every action)
 
 /admin/creators/:id                        Creator detail (real page replaces Placeholder)
 /admin/products/:id                        Product detail        (new route)
@@ -275,6 +278,9 @@ Query state for sections (matches existing `AdminPage` switch); real routes for 
 /admin/bookings/:id                        Booking detail (real page replaces Placeholder)
 /admin/payments/:id                        Payment detail        (new route)
 /admin/withdrawals/:id                     Withdrawal detail (real page replaces Placeholder)
+/admin/clips/campaigns/new                 Campaign creation (full page; the only create entry point)
+/admin/clips/campaigns/:id                 Campaign detail: lifecycle, budget, edit form, participants, scoped queue, report
+/admin/clips/submissions/:id               Submission review: checklist, verified views, approve/reject/defer
 
 /403 | /404 | /500                         Existing error pages (unchanged)
 ```
@@ -439,6 +445,10 @@ These rules are non-negotiable for every Admin money screen.
 5. **INR only.** Single `currency` from `platform_settings` (default `INR`); display uses `Amount`.
 6. **Derived figures are labeled.** Trend charts, cohorts, and period totals are labeled "derived (computed on
    request)" while ledger-backed figures are labeled "authoritative".
+7. **Clipping money follows the same rules.** `clip_reward` ledger rows are positive credits like `sale`;
+   the lock is a reward-level fact (`clip_rewards.status`), never a ledger mutation; withdrawability is
+   `creator_spendable_balance()` (ledger − locked), enforced inside the withdrawal reservation, never by
+   hiding UI. The Balances Available column is a display-only derivation of that formula.
 
 ## 13. Fee and commission architecture
 
@@ -476,10 +486,11 @@ created_at timestamptz not null default now()
 ## 15. Realtime architecture (per surface)
 
 - **Channel already exists** (`admin-finance`) and is **registry-driven** (Phase 16): one subscription loop over
-  `ADMIN_REALTIME_WATCHED_TABLES` (11 tables) — `withdrawals, ledger_entries, payments, orders, bookings,
-  products, sessions, session_slots, reconciliation_findings, reconciliation_sweeps, platform_settings`. Each
+  `ADMIN_REALTIME_WATCHED_TABLES` (17 tables) — `withdrawals, ledger_entries, payments, orders, bookings,
+  products, sessions, session_slots, reconciliation_findings, reconciliation_sweeps, platform_settings,
+  autodm_requests, clip_campaigns, clip_campaign_participants, clips, clip_reviews, clip_rewards`. Each
   event runs that table's exact invalidator from `invalidation.ts` (§10.4) through a trailing **750 ms dedupe
-  batcher** (`realtimeInvalidate.ts`, `REALTIME_INVALIDATE_DEDUPE_MS`) → a single refetch per burst; no new
+  batcher** (`realtimeInvalidate.ts`, `REALTIME_INVALIDATE_DEDUPE_MS`) — a single refetch per burst; no new
   channels. `platform_settings` events invalidate quietly (no toast).
 - Per-surface policy:
   - **Withdrawals queue**: persistent realtime (as today) — the queue is the flagship live surface.
@@ -1307,6 +1318,38 @@ Architecture rules
   `ContentProtection`/`PdfViewer`-style components where present.
 - Every module keeps buyer PII away from list defaults (collapsed), restricts exports to PIN, and reuses
   `Amount`/`StatusPill`/meta maps rather than copy-pasting formatting.
+
+### 18.14 Clipping module (C-CLP)
+
+Authoritative: `docs/clippingfeature.md` + `docs/clippingphase.md`. Summary only.
+
+#### Pages
+
+- **Campaigns list** (`/admin?view=clips`): banner thumb, title, status pill, platforms, budget bar, participants,
+  pending reviews, schedule. Status filter + title search in the URL; row links to the detail page.
+- **Campaign creation** (`/admin/clips/campaigns/new`): title, banner upload to the `clip-banners` bucket,
+  description, instructions, Drive link, budget, ₹/1K rate (pre-filled from the platform default), platforms,
+  schedule, optional caps. Creates a `draft`, invisible to creators.
+- **Campaign detail** (`/admin/clips/campaigns/:id`): lifecycle actions (publish / pause / close / delete, all
+  PIN-gated with typed confirms), Budget section, edit form (financial terms need a PIN), Participants
+  (code, rotate + remove, both PIN-gated), campaign-scoped review queue, and the one-request financial
+  **Report** (reward totals, committed vs total, pending liability labelled "committed, not yet withdrawable",
+  funnel, spend-per-1K, per-platform and per-participant money).
+- **Submission detail** (`/admin/clips/submissions/:id`): video link, code snapshot vs current code, triage
+  checklist, verified-views entry (mandatory source note, PIN), approve (PIN, dry-run preview, credits LOCKED),
+  reject (PIN, enum reason + mandatory note), defer (PIN, mandatory note).
+
+#### Finance touchpoints (all additive, existing figures unchanged)
+
+- Transactions renders `clip_reward` rows with the campaign title; the type filter gains `clip_reward`.
+- Balances gains Locked-clips and Available (= balance − locked, display-only) columns.
+- Creator detail gains a Clipping section (campaigns, clips by status, earned/locked/unlocked).
+- Reconciliation gains five detection-only kinds (`clip_missing_ledger`, `clip_orphan_ledger`,
+  `clip_reward_amount_mismatch`, `clip_budget_mismatch`, `clip_locked_after_close`); they report, never repair.
+- Audit Log gains human labels for the twelve clipping actions. Profit is deliberately untouched
+  (order-economics; clipping cost lives in the ledger, Balances and the campaign budget bars).
+- Settings gains the `clip_default_rate_per_1k_views` field (form pre-fill only; campaigns store their own rate).
+
 ## 19. Default database records (new tables/seed)
 
 | Table / seed | Records |
@@ -1331,6 +1374,7 @@ the findings table only.
 | audit.retention_days | Security | keep-all | retention of `admin_audit_log` (informational) |
 | operational.age_thresholds | Ops | 24 h captured / 7 d approved-stale | drives aged-payment + aged-withdrawal alerts |
 | profit.margin_rate | Reporting | 25 (%) | Profit estimate assumption (display-only in Profit screen) |
+| clip_default_rate_per_1k_views | Clipping | 50.0000 (₹/1K) | pre-fill for a new campaign's rate; existing campaigns keep their own |
 
 ## 21. Global acceptance criteria
 

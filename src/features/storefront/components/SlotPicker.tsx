@@ -1,4 +1,4 @@
-import { cn } from '../../../lib/utils'
+﻿import { cn } from '../../../lib/utils'
 import { formatTime } from '../../../lib/format'
 import type { SessionSlot } from '../../../lib/types'
 import { groupSlotsByDate } from '../lib/storefront'
@@ -15,7 +15,7 @@ export function SlotPicker({ slots, selectedId, onSelect, name = 'session-slot' 
 
   return (
     <fieldset className="space-y-5">
-      <legend className="text-sm font-semibold leading-5 tracking-tight text-foreground">Choose a time</legend>
+      <legend className="text-sm font-semibold leading-5 tracking-tight text-foreground">Choose a time slot</legend>
       {groups.map((group) => (
         <div key={group.key} className="space-y-2">
           <p className="text-xs font-semibold uppercase leading-4 tracking-wider text-muted">{group.label}</p>
@@ -51,3 +51,4 @@ export function SlotPicker({ slots, selectedId, onSelect, name = 'session-slot' 
     </fieldset>
   )
 }
+

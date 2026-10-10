@@ -17,7 +17,7 @@ type StatusFilter = 'all' | ProductStatus
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'published', label: 'Published' },
-  { key: 'draft', label: 'Drafts' },
+  { key: 'draft', label: 'Draft' },
   { key: 'archived', label: 'Archived' },
 ]
 
@@ -56,7 +56,7 @@ export function ProductsListView() {
     <div className="space-y-6">
       <PageHeader
         title="Products"
-        description="Create and manage the digital products you sell from your PayPage."
+        description="Sell downloads from your page."
         actions={
           <Button className="min-h-11" onPress={() => navigate('/dashboard/products/new')}>
             <PackagePlus className="size-4" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function ProductsListView() {
               type="search"
               value={query}
               onChange={(value) => updateParam('q', value || null)}
-              placeholder="Search by title…"
+              placeholder="Search by title"
               aria-label="Search products"
             />
           </div>
@@ -92,16 +92,16 @@ export function ProductsListView() {
         <ListSkeleton rows={4} />
       ) : isError ? (
         <ErrorState
-          title="We couldn’t load your products"
-          description="Something went wrong while fetching your products. Please try again."
+          title="Couldn't load products"
+          description="Check your connection and try again."
           isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : !hasAny ? (
         <EmptyState
           icon={Package}
-          title="You haven’t created a Digital Product yet."
-          description="Upload a file, set a price, and share it on your PayPage in minutes."
+          title="You haven't created a product yet."
+          description="Upload a file, set a price, and share it."
           action={
             <Button onPress={() => navigate('/dashboard/products/new')}>
               <PackagePlus className="size-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ export function ProductsListView() {
         <EmptyState
           icon={Search}
           title="No products match your filters"
-          description="Try a different search term or status filter."
+          description="Try another search or status."
           action={
             <Button
               variant="secondary"

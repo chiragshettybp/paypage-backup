@@ -12,6 +12,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 interface PayoutDetails {
   account_holder_name: string
@@ -64,6 +65,11 @@ Deno.serve(async (req) => {
   if (!user.email_confirmed_at) {
     return json({ ok: false, error: 'Please verify your email before requesting a withdrawal.' }, 403)
   }
+
+  // Withdrawals are money-moving and rare: tight per-account throttle on top of
+  // the JWT/email gates (blocks brute submission / duplicate-request spam).
+  const limited = await enforceRateLimit(service, 'withdrawal_create', `user:${user.id}`, 5, 600)
+  if (limited) return limited
 
   let body: Record<string, unknown>
   try {

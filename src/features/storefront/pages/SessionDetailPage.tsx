@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { CalendarClock, Clock } from 'lucide-react'
@@ -59,7 +59,7 @@ export function SessionDetailPage() {
       <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn’t load this session"
-          description="Something went wrong on our end. Please try again."
+          description="Check your connection and try again."
           isRetrying={header.isFetching || sessionQuery.isFetching || slotsQuery.isFetching}
           onRetry={() => {
             void header.refetch()
@@ -88,7 +88,7 @@ export function SessionDetailPage() {
           <EmptyState
             icon={CalendarClock}
             title="This session isn’t available"
-            description="It may have been deactivated or removed by the creator."
+            description="The creator removed it or made it inactive."
           />
         </div>
       </StorefrontTheme>
@@ -133,14 +133,14 @@ export function SessionDetailPage() {
 
           <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
             {slotsQuery.isLoading ? (
-              <p className="text-sm leading-5 text-muted" role="status" aria-live="polite">Loading available times…</p>
+              <p className="text-sm leading-5 text-muted" role="status" aria-live="polite">Finding available times…</p>
             ) : slots.length > 0 ? (
               <SlotPicker slots={slots} selectedId={selectedSlotId} onSelect={setSelectedSlotId} />
             ) : (
               <EmptyState
                 icon={CalendarClock}
-                title="No times available right now"
-                description="This creator hasn’t opened any upcoming slots yet. Please check back soon."
+                title="No slots available"
+                description="No open slots yet. Check back soon."
                 className="border-0 bg-transparent py-8 shadow-none"
               />
             )}
@@ -156,16 +156,16 @@ export function SessionDetailPage() {
               aria-describedby="session-continue-hint"
               onPress={() => navigate(`/checkout/session/${session.id}?slot=${selectedSlotId}`)}
             >
-              Continue
+              Continue to checkout
             </Button>
             {isOwn ? (
               <p id="session-continue-hint" className="mt-2 text-center text-xs leading-4 text-muted" aria-live="polite">
-                This is your own session, so you can’t book it. Buyers see this button.
+                Preview only — buyers can book this slot.
               </p>
             ) : (
               <p id="session-continue-hint" className="mt-2 text-center text-xs leading-4 text-muted" aria-live="polite">
                 {selectedSlotId
-                  ? 'Secure checkout · Your slot is held once payment is confirmed'
+                  ? 'Secure checkout'
                   : 'Select a time to continue'}
               </p>
             )}
@@ -176,3 +176,5 @@ export function SessionDetailPage() {
     </StorefrontTheme>
   )
 }
+
+

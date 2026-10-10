@@ -51,6 +51,28 @@ describe('auditActionMeta', () => {
     expect(groups).toContain('security')
   })
 
+  it('labels every clipping action emitted by the clip RPCs', () => {
+    expect(auditActionMeta('campaign.create')).toEqual({
+      group: 'catalogue',
+      groupLabel: 'Catalogue moderation',
+      tone: 'blue',
+      label: 'Campaign created',
+    })
+    expect(auditActionMeta('campaign.update').label).toBe('Campaign updated')
+    expect(auditActionMeta('campaign.publish').label).toBe('Campaign published')
+    expect(auditActionMeta('campaign.pause').label).toBe('Campaign paused')
+    expect(auditActionMeta('campaign.delete').tone).toBe('red')
+    // Close unlocks real creator money, so it reads as a money act.
+    expect(auditActionGroup('campaign.clip.close')).toBe('money')
+    expect(auditActionMeta('campaign.clip.close').label).toBe('Campaign closed')
+    expect(auditActionMeta('campaign.remove_participant').label).toBe('Participant removed')
+    expect(auditActionMeta('admin.clip.code_rotate').label).toBe('Clip code rotated')
+    expect(auditActionMeta('admin.clip.approve').label).toBe('Clip approved')
+    expect(auditActionMeta('admin.clip.set_views').label).toBe('Valid views recorded')
+    expect(auditActionMeta('admin.clip.reject').label).toBe('Clip rejected')
+    expect(auditActionMeta('admin.clip.defer').label).toBe('Clip deferred')
+  })
+
   it('maps every entity type used by admin RPC writes', () => {
     for (const option of AUDIT_ENTITY_OPTIONS) {
       const meta = auditEntityMeta(option.value)

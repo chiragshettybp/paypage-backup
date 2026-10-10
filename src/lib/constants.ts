@@ -1,5 +1,5 @@
 export const APP_NAME = 'PayPage'
-export const TAGLINE = 'One link to sell Digital Products and 1:1 Sessions.'
+export const TAGLINE = 'One link to sell digital products and 1:1 sessions.'
 
 export const CONTACT_EMAIL = 'paypageapp@yahoo.com'
 

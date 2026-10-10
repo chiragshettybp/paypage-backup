@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom'
+﻿import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { PackageOpen } from 'lucide-react'
 import { EmptyState } from '../../../components/ui/EmptyState'
@@ -46,7 +46,7 @@ export function ProductDetailPage() {
       <div className="page-narrow page-pad-airy">
         <ErrorState
           title="We couldn’t load this product"
-          description="Something went wrong on our end. Please try again."
+          description="Check your connection and try again."
           isRetrying={header.isFetching || productQuery.isFetching}
           onRetry={() => {
             void header.refetch()
@@ -74,7 +74,7 @@ export function ProductDetailPage() {
           <EmptyState
             icon={PackageOpen}
             title="This product isn’t available"
-            description="It may have been unpublished or removed by the creator."
+            description="The creator removed it or made it private."
           />
         </div>
       </StorefrontTheme>
@@ -131,7 +131,7 @@ export function ProductDetailPage() {
                 {product.description}
               </div>
             ) : (
-              <p className="text-sm leading-5 text-muted">This is a digital product. You’ll get access right after payment.</p>
+              <p className="text-sm leading-5 text-muted">You'll get instant access after payment.</p>
             )}
 
             <div className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
@@ -148,11 +148,11 @@ export function ProductDetailPage() {
               </Button>
               {isOwn ? (
                 <p id="product-buy-hint" className="mt-2 text-center text-xs leading-4 text-muted">
-                  This is your own product, so you can’t buy it. Buyers see this button.
+                  Preview only — buyers see Buy now here.
                 </p>
               ) : (
                 <p id="product-buy-hint" className="mt-2 text-center text-xs leading-4 text-muted">
-                  Secure checkout · Instant access after payment
+                  Secure checkout · Instant access
                 </p>
               )}
             </div>
@@ -163,3 +163,5 @@ export function ProductDetailPage() {
     </StorefrontTheme>
   )
 }
+
+

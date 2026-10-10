@@ -88,7 +88,7 @@ describe('ClipCampaignCard joinability', () => {
   ] as const)('disables Join and spells out the reason %s', (reason, expected) => {
     mount({ ...BASE, can_join: false, reason_unavailable: reason })
     expect(button().disabled).toBe(true)
-    expect(text()).toMatch(/Join unavailable/)
+    expect(text()).toMatch(/Unavailable to join/)
     if (expected) expect(text()).toContain(expected)
   })
 

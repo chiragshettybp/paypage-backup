@@ -6,6 +6,7 @@ import {
   adminSetStorefrontVisible,
   fetchAdminCreator,
   fetchAdminCreatorAudit,
+  fetchAdminCreatorClips,
   fetchAdminCreators,
 } from '../../lib/api'
 import { adminQueryKeys, invalidateCreator } from '../../lib/invalidation'
@@ -17,6 +18,7 @@ import type {
   CreatorWriteResult,
   Paged,
 } from '../../lib/types'
+import type { ClipClippedSummary } from '../../../../features/clips/lib/types'
 
 export function useAdminCreators(
   search: string,
@@ -44,6 +46,20 @@ export function useAdminCreatorAudit(userId: string, page: number): UseQueryResu
     queryKey: adminQueryKeys.creatorAudit(userId, page),
     queryFn: () => fetchAdminCreatorAudit(userId, page),
     enabled: Boolean(userId),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * The creator's clipping money (Phase 10), read through the same
+ * `creator_clipped_summary` the creator's own earnings header uses. Enabled
+ * only when the detail page has a creator id.
+ */
+export function useAdminCreatorClips(id: string): UseQueryResult<ClipClippedSummary, Error> {
+  return useQuery({
+    queryKey: adminQueryKeys.creatorClips(id),
+    queryFn: () => fetchAdminCreatorClips(id),
+    enabled: Boolean(id),
     placeholderData: keepPreviousData,
   })
 }

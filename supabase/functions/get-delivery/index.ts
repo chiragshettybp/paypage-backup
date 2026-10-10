@@ -12,6 +12,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SIGNED_URL_TTL = 300
@@ -60,6 +61,9 @@ Deno.serve(async (req) => {
     const user = userData?.user
     if (!user) return json({ ok: false, error: 'Sign in to view this download.' }, 401)
 
+    const limited = await enforceRateLimit(service, 'delivery_auth', `user:${user.id}`, 60, 60)
+    if (limited) return limited
+
     if (referenceType === 'order') {
       const { data: order } = await service
         .from('orders')
@@ -97,6 +101,9 @@ Deno.serve(async (req) => {
 
   // --- Mode 1: unguessable payment id (anonymous success page) --------------
   if (!UUID_RE.test(paymentId)) return json({ ok: false, error: 'Invalid payment id' }, 400)
+
+  const limited = await enforceRateLimit(service, 'delivery_anon', `payment:${paymentId}`, 60, 60)
+  if (limited) return limited
 
   const { data: payment } = await service
     .from('payments')

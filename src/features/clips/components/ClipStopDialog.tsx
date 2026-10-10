@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { useClippedSummary, useStopClipCampaign } from '../hooks/useBrowseClipCampaigns'
 import { clipParticipationMoney, clipStopDialogCopy } from '../lib/clippedSummary'
@@ -73,19 +73,18 @@ export function ClipStopDialog({
       onOpenChange={(open) => {
         if (!open && !stop.isPending) close()
       }}
-      title="Stop this campaign?"
+      title="Leave this campaign?"
       description={
         row ? (
           <div className="space-y-3">
             <p>{clipStopDialogCopy(money.locked, row.title)}</p>
             <p className="text-xs leading-4 text-muted">
-              Your clips and their rewards stay visible on this page. You can join this campaign again
-              once and only once, and stopping does not release other campaigns&apos; money.
+              Your clips and their rewards stay visible on this page. You can rejoin once — leaving does not affect other campaigns.
             </p>
           </div>
         ) : null
       }
-      confirmLabel={stop.isPending ? 'Stopping…' : 'Stop campaign'}
+      confirmLabel={stop.isPending ? 'Leaving…' : 'Leave campaign'}
       isPending={stop.isPending}
       confirmDisabled={!acknowledged}
       tone="danger"
@@ -100,8 +99,7 @@ export function ClipStopDialog({
             className="mt-0.5 size-4 shrink-0 accent-accent"
           />
           <span>
-            I understand stopping cannot be undone, and I won&apos;t be able to submit more videos to this
-            campaign.
+            I understand this can't be undone and I can't submit more videos here.
           </span>
         </label>
 
@@ -121,7 +119,7 @@ export function ClipStopDialog({
             maxLength={500}
             rows={2}
             aria-invalid={Boolean(error)}
-            placeholder="Tell the team why you stopped (e.g. the campaign brief changed)"
+            placeholder="Why are you leaving? (optional)"
             className="w-full resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm leading-5 text-foreground transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           />
           {error ? (
@@ -134,3 +132,4 @@ export function ClipStopDialog({
     </ConfirmDialog>
   )
 }
+

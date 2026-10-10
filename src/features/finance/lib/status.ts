@@ -11,7 +11,7 @@ export function orderStatusMeta(status: OrderStatus): StatusMeta {
     case 'paid':
       return { tone: 'green', label: 'Paid' }
     case 'pending':
-      return { tone: 'amber', label: 'Awaiting payment' }
+      return { tone: 'amber', label: 'Pending payment' }
     case 'refunded':
       return { tone: 'slate', label: 'Refunded' }
     case 'failed':
@@ -28,7 +28,7 @@ export function bookingStatusMeta(status: BookingStatus): StatusMeta {
     case 'completed':
       return { tone: 'green', label: 'Completed' }
     case 'pending':
-      return { tone: 'amber', label: 'Awaiting payment' }
+      return { tone: 'amber', label: 'Pending payment' }
     case 'cancelled':
       return { tone: 'slate', label: 'Cancelled' }
     case 'failed':

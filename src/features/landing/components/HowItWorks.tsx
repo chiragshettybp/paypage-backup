@@ -7,7 +7,7 @@ const STEPS = [
     icon: LayoutTemplate,
     title: 'Create your PayPage',
     description:
-      'Claim your username and get a ready-made storefront. Make it yours with a hero, tagline and accent colour.',
+      'Claim your username and get a ready-made storefront. Make it yours with a hero, tagline, and accent color.',
   },
   {
     icon: PackagePlus,

@@ -56,7 +56,7 @@ export function SessionsListView() {
     <div className="space-y-6">
       <PageHeader
         title="Sessions"
-        description="Offer 1:1 time and manage the slots people can book."
+        description="Offer 1:1 calls and manage availability."
         actions={
           <Button className="min-h-11" onPress={() => navigate('/dashboard/sessions/new')}>
             <CalendarPlus className="size-4" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function SessionsListView() {
               type="search"
               value={query}
               onChange={(value) => updateParam('q', value || null)}
-              placeholder="Search by title…"
+              placeholder="Search by title"
               aria-label="Search sessions"
             />
           </div>
@@ -92,16 +92,16 @@ export function SessionsListView() {
         <ListSkeleton rows={4} />
       ) : isError ? (
         <ErrorState
-          title="We couldn’t load your sessions"
-          description="Something went wrong while fetching your sessions. Please try again."
+          title="Couldn't load sessions"
+          description="Check your connection and try again."
           isRetrying={isFetching}
           onRetry={() => refetch()}
         />
       ) : !hasAny ? (
         <EmptyState
           icon={CalendarClock}
-          title="You haven’t created a 1:1 Session yet."
-          description="Set a duration and price, add your available times, and let people book you."
+          title="You haven't created a session yet."
+          description="Set a price, add times, and get booked."
           action={
             <Button onPress={() => navigate('/dashboard/sessions/new')}>
               <CalendarPlus className="size-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ export function SessionsListView() {
         <EmptyState
           icon={Search}
           title="No sessions match your filters"
-          description="Try a different search term or status filter."
+          description="Try another search or status."
           action={
             <Button
               variant="secondary"

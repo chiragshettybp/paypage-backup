@@ -29,6 +29,20 @@ export function reconciliationKindMeta(kind: string | null | undefined): Reconci
       return { tone: 'blue', label: 'Revenue cross-check' }
     case 'orphan_payments':
       return { tone: 'amber', label: 'Orphan payment' }
+    // Clipping money-integrity canaries (docs/clippingphase.md Phase 10).
+    // Severity mirrors the sweep: the first three mean the money records
+    // disagree (critical), the last two mean a counter drifted or money is
+    // parked where no trigger will move it (high).
+    case 'clip_missing_ledger':
+      return { tone: 'red', label: 'Clip reward without ledger' }
+    case 'clip_orphan_ledger':
+      return { tone: 'red', label: 'Orphan clip ledger entry' }
+    case 'clip_reward_amount_mismatch':
+      return { tone: 'red', label: 'Clip reward amount mismatch' }
+    case 'clip_budget_mismatch':
+      return { tone: 'amber', label: 'Clip budget mismatch' }
+    case 'clip_locked_after_close':
+      return { tone: 'amber', label: 'Locked after campaign close' }
     default:
       return { tone: 'slate', label: kind ?? 'Unknown' }
   }
@@ -65,6 +79,10 @@ export function reconciliationEntityTypeLabel(entity_type: string | null | undef
       return 'Payment'
     case 'withdrawal':
       return 'Withdrawal'
+    case 'clip_campaign':
+      return 'Clipping campaign'
+    case 'clip_reward':
+      return 'Clip reward'
     case 'platform':
       return 'Platform'
     default:

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { AlertTriangle, Clock, Lock, Receipt, TrendingUp, Video, Wallet } from 'lucide-react'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { StatGrid } from '../../../components/ui/StatGrid'
@@ -41,7 +41,7 @@ export function EarningsView() {
     <div className="space-y-6">
       <PageHeader
         title="Earnings"
-        description="Everything you’ve earned, net of platform fees — with every fee broken out."
+        description="Everything you've earned after platform fees, with each fee shown separately."
       />
 
       {balance.isLoading ? (
@@ -98,9 +98,9 @@ export function EarningsView() {
             >
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
               <div>
-                <p className="text-sm font-semibold leading-5 text-foreground">We’re reconciling your balance</p>
+                <p className="text-sm font-semibold leading-5 text-foreground">We're reviewing your balance</p>
                 <p className="mt-0.5 text-sm leading-5 text-muted">
-                  A transaction is being checked by our team. Your available balance may update shortly.
+                  We're checking a transaction. Your available balance may change shortly.
                 </p>
               </div>
             </div>
@@ -114,14 +114,14 @@ export function EarningsView() {
           <StatGrid className="sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               icon={Video}
-              label="Clips earned"
+              label="Earned from clips"
               value={<Amount value={clipTotals.earned} />}
               hint="Approved clip rewards to date"
             />
             {clipTotals.locked > 0 ? (
               <StatCard
                 icon={Lock}
-                label="Locked"
+                label="Locked clip rewards"
                 value={<Amount value={clipTotals.locked} tone="muted" />}
                 hint={earningsLockedHint()}
               />
@@ -130,7 +130,7 @@ export function EarningsView() {
               icon={Wallet}
               label="Available to withdraw"
               value={<Amount value={clipTotals.available} />}
-              hint="Ledger balance minus locked clipping rewards"
+              hint="Available balance after locked clip rewards"
             />
           </StatGrid>
         </section>
@@ -152,7 +152,7 @@ export function EarningsView() {
           <EmptyState
             icon={Receipt}
             title="No transactions yet"
-            description="Every sale, withdrawal and adjustment will be listed here as it happens."
+            description="Every sale, withdrawal, and adjustment will appear here."
           />
         ) : (
           <div className="space-y-4">
@@ -174,3 +174,4 @@ export function EarningsView() {
     </div>
   )
 }
+

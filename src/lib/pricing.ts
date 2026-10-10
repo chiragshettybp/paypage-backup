@@ -23,13 +23,13 @@ export const PRICING_TYPES = ['fixed', 'customer_decides'] as const
 export type PricingType = (typeof PRICING_TYPES)[number]
 
 export const PRICING_TYPE_LABEL: Record<PricingType, string> = {
-  fixed: 'Fixed Price',
-  customer_decides: 'Customers decide price',
+  fixed: 'Fixed price',
+  customer_decides: 'Buyers decide price',
 }
 
 export const PRICING_TYPE_HINT: Record<PricingType, string> = {
-  fixed: 'Charge a one-time fixed pay',
-  customer_decides: 'Let customers pay any price',
+  fixed: 'Charge one fixed amount',
+  customer_decides: 'Let buyers pay any price',
 }
 
 /** Raw pricing fields as they arrive from the database. */

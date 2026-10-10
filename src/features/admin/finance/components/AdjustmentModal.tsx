@@ -110,7 +110,7 @@ export function AdjustmentModal({ isOpen, onClose }: AdjustmentModalProps) {
             <Modal.Body className="space-y-4">
               <p className="text-sm leading-5 text-muted">
                 A manual, signed ledger write against a creator balance. Positive adds a credit, negative
-                removes one. This is a FIN-class action and is recorded with the audit trail.
+                removes one. This writes directly to the ledger and is recorded in the audit trail.
               </p>
 
               <div className="space-y-2">

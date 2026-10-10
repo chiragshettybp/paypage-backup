@@ -73,16 +73,16 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
     event.preventDefault()
     const normalized = username.trim().toLowerCase()
     if (normalized.length < 3) {
-      setUsernameError('Username must be at least 3 characters.')
+      setUsernameError('Username must be 3-20 characters.')
       return
     }
     const format = generateUsernameSuggestions(normalized, 1)
     if (format.length === 0) {
-      setUsernameError('Start with a letter; use only lowercase letters, numbers, and single underscores.')
+      setUsernameError('Start with a letter. Use lowercase letters, numbers, and single underscores.')
       return
     }
     if (availability.status !== 'available') {
-      setUsernameError(availability.message ?? 'That username is not available.')
+      setUsernameError(availability.message ?? "That username isn't available. Try another.")
       return
     }
     setUsernameError(null)
@@ -144,13 +144,13 @@ export function OnboardingStepUsername({ onBack, onNext }: OnboardingStepUsernam
         error={usernameError ?? (availability.status === 'invalid' || availability.status === 'unavailable' ? availability.message : null)}
         description={
           availability.status === 'checking'
-            ? 'Checking availability...'
+            ? "Checking if it's available…"
             : availability.status === 'available'
             ? `@${username} is available`
             : undefined
         }
         prefix="@"
-        placeholder="yourname"
+        placeholder="priya_sharma"
         maxLength={20}
         autoComplete="username"
         inputMode="text"

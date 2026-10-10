@@ -1,4 +1,4 @@
-import { formatInr } from '../../../lib/format'
+﻿import { formatInr } from '../../../lib/format'
 
 /**
  * Phase 9 locked-money copy (docs/clippingphase.md §4/§9/§15).
@@ -48,3 +48,4 @@ export function insufficientBalanceMessage(available: number, lockedClips: numbe
 export function earningsLockedHint(): string {
   return 'Unlocks when you stop the campaign or the admin closes it'
 }
+

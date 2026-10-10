@@ -25,6 +25,8 @@ export const DEFAULT_STOREFRONT_THEME: StorefrontTheme = {
   tabInactiveBackground: '#ece6d9',
   tabInactiveText: '#161616',
   fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  radius: 'xl',
+  shadow: 'sm',
   contentType: 'products',
 }
 

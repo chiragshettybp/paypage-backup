@@ -25,6 +25,15 @@ import { gatewayFeeInr, razorpayRequest, type RazorpayPayment } from '../_shared
 const PAGE_SIZE = 100
 const BATCH_LIMIT = 2000 // hard safety cap per invocation; rerun to continue.
 
+// Constant-time secret comparison so a response-timing oracle cannot be used to
+// recover BACKFILL_FEES_SECRET byte by byte.
+function secretEquals(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
 interface BackfillRow {
   id: string
   razorpay_payment_id: string | null
@@ -37,7 +46,7 @@ Deno.serve(async (req) => {
 
   const secret = Deno.env.get('BACKFILL_FEES_SECRET') ?? ''
   const provided = req.headers.get('x-backfill-secret') ?? ''
-  if (!secret || provided.length < 16 || provided !== secret) {
+  if (!secret || provided.length < 16 || !secretEquals(provided, secret)) {
     return json({ ok: false, error: 'Forbidden' }, 403)
   }
 

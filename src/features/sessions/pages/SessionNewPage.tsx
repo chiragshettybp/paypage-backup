@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/ui/PageHeader'
 import { EMPTY_SESSION_FORM, type SessionFormValues } from '../lib/sessionForm'
 import { SessionForm } from '../components/SessionForm'
 import { useCreateSession } from '../hooks/useSessionMutations'
+import confetti from 'canvas-confetti'
 
 export function SessionNewPage() {
   const navigate = useNavigate()
@@ -13,6 +14,12 @@ export function SessionNewPage() {
   async function handleSubmit(values: SessionFormValues) {
     try {
       const session = await createMutation.mutateAsync(values)
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#fef004', '#ffffff', '#111111']
+      })
       toast.success('Session created successfully.')
       navigate(`/dashboard/sessions/${session.id}`)
     } catch (error) {

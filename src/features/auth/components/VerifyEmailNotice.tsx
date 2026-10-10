@@ -47,8 +47,7 @@ export function VerifyEmailNotice() {
       <Alert.Content>
         <Alert.Title>Verify your email to start selling</Alert.Title>
         <Alert.Description>
-          You can browse and create drafts now. Publishing products or sessions and requesting withdrawals
-          unlocks once your email is confirmed.
+          You can browse and save drafts. Confirm your email to publish or withdraw money.
         </Alert.Description>
       </Alert.Content>
       <Button
@@ -59,7 +58,7 @@ export function VerifyEmailNotice() {
         isPending={isSending}
         onPress={handleResend}
       >
-        {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend email'}
+        {cooldown > 0 ? `Resend in ${cooldown} sec` : 'Resend email'}
       </Button>
     </Alert>
   )

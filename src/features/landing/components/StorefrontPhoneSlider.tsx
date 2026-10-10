@@ -27,10 +27,10 @@ export function StorefrontPhoneSlider() {
           Example
         </p>
         <h2 className="mt-4 text-balance text-2xl font-bold leading-8 tracking-tight text-foreground sm:text-3xl sm:leading-9">
-          This is what your PayPage looks like
+          See what your PayPage could look like
         </h2>
         <p className="mt-2 text-sm leading-5 text-muted sm:text-base sm:leading-6">
-          A preview of a creator storefront — mobile-first, themeable and ready to sell.
+          A preview of a creator storefront — mobile-first, themeable, and ready to sell. Illustrative example, not a real account.
         </p>
       </div>
 
@@ -51,7 +51,7 @@ export function StorefrontPhoneSlider() {
               style={{ borderRadius: "40px" }}
             >
               <div
-                className="flex transition-transform duration-500 ease-in-out will-change-transform h-full"
+                className="flex transition-transform duration-[var(--motion-slow)] ease-[var(--motion-ease-out)] will-change-transform h-full"
                 style={{
                   transform: `translateX(-${currentIndex * 100}%)`,
                 }}

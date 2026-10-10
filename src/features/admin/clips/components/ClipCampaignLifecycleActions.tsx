@@ -123,7 +123,7 @@ export function ClipCampaignLifecycleActions({
             {!publishReady.ready ? (
               <ul className="mt-2 list-inside list-disc text-sm text-muted">
                 {publishReady.missing.map((item) => (
-                  <li key={item}>Missing: {item.replace(/_/g, ' ')}</li>
+                  <li key={item}>Missing: {item}</li>
                 ))}
               </ul>
             ) : null}

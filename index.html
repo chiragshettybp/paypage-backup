@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="PayPage — one link to sell your digital products and 1:1 sessions." />
+  <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,24 +13,11 @@
     rel="stylesheet"
   />
   <title>PayPage</title>
-  <script>
-    // SPA redirect handler for 404.html fallback
-    // When hosted on static hosts without proper rewrites, 404.html redirects here with ?spa_redirect=
-    (function () {
-      var redirectParam = 'spa_redirect=';
-      var search = window.location.search;
-      var redirectIndex = search.indexOf(redirectParam);
-      if (redirectIndex !== -1) {
-        var encodedPath = search.substring(redirectIndex + redirectParam.length);
-        var path = decodeURIComponent(encodedPath);
-        // Clean up the URL without reload
-        window.history.replaceState(null, '', path);
-      }
-    })();
-  </script>
+  <script src="/spa-redirect.js"></script>
 </head>
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
+  <script src="/sw-register.js"></script>
 </body>
 </html>

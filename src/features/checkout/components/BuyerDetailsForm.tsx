@@ -24,7 +24,7 @@ export function BuyerDetailsForm({
       <div>
         <h2 id="buyer-details-heading" className="text-sm font-semibold leading-5 tracking-tight text-foreground">Your details</h2>
         <p className="mt-0.5 text-xs leading-4 text-muted">
-          We’ll send your receipt and delivery here. No account needed.
+          Receipt and delivery go here. No account needed.
         </p>
       </div>
       <FormField
@@ -34,7 +34,7 @@ export function BuyerDetailsForm({
         value={name}
         onChange={onNameChange}
         error={nameError}
-        placeholder="Your name"
+        placeholder="Priya Sharma"
         autoComplete="name"
         maxLength={120}
         required

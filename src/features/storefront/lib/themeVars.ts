@@ -29,6 +29,8 @@ export function storefrontThemeVars(theme: StorefrontTheme): CSSProperties {
     '--storefront-tab-inactive-bg': theme.tabInactiveBackground,
     '--storefront-tab-inactive-text': theme.tabInactiveText,
     '--storefront-font': theme.fontFamily,
+    '--storefront-radius': `var(--radius-${theme.radius || 'xl'})`,
+    '--storefront-shadow': `var(--shadow-${theme.shadow || 'sm'})`,
     '--storefront-header-muted': `color-mix(in oklab, ${text} 82%, transparent)`,
     '--storefront-header-bio': `color-mix(in oklab, ${text} 90%, transparent)`,
     '--storefront-header-chip-bg': `color-mix(in oklab, ${text} 14%, transparent)`,

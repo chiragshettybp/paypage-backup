@@ -10,6 +10,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import { razorpayRequest, gatewayFeeInr, verifyHmacSha256, type RazorpayPayment } from '../_shared/razorpay.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -50,6 +51,11 @@ Deno.serve(async (req) => {
   const razorpaySignature = typeof body.razorpay_signature === 'string' ? body.razorpay_signature.trim() : ''
 
   if (!UUID_RE.test(paymentId)) return json({ ok: false, error: 'Invalid payment id' }, 400)
+
+  // Bound verification attempts per payment id (unguessable). Generous enough
+  // for legitimate status polling; stops per-payment brute/signature guessing.
+  const limited = await enforceRateLimit(service, 'verify_payment', `payment:${paymentId}`, 120, 60)
+  if (limited) return limited
 
   const { data: payment } = await service
     .from('payments')

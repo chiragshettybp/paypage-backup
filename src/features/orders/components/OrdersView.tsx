@@ -16,7 +16,7 @@ type OrderTab = 'sales' | 'purchases'
 const STATUS_FILTERS: { key: string; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'paid', label: 'Paid' },
-  { key: 'pending', label: 'Awaiting payment' },
+  { key: 'pending', label: 'Pending payment' },
   { key: 'refunded', label: 'Refunded' },
   { key: 'failed', label: 'Failed' },
 ]
@@ -47,7 +47,7 @@ export function OrdersView() {
     <div className="space-y-6">
       <PageHeader
         title="Orders"
-        description="Every digital product sale you’ve made — and every product you’ve bought."
+        description="Products you've sold and bought."
       />
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -77,8 +77,8 @@ export function OrdersView() {
         <ListSkeleton rows={4} />
       ) : isError ? (
         <ErrorState
-          title="We couldn’t load your orders"
-          description="Something went wrong while fetching your orders. Please try again."
+          title="Couldn't load orders"
+          description="Check your connection and try again."
           isRetrying={isFetching}
           onRetry={() => refetch()}
         />
@@ -87,7 +87,7 @@ export function OrdersView() {
           <EmptyState
             icon={Search}
             title="No orders match this filter"
-            description="Try a different status to see more orders."
+            description="Try another status."
             action={
               <Button
                 variant="secondary"
@@ -101,13 +101,13 @@ export function OrdersView() {
           <EmptyState
             icon={Receipt}
             title="No sales yet"
-            description="When someone buys one of your digital products, the order will appear here."
+            description="New orders will appear here."
           />
         ) : (
           <EmptyState
             icon={ShoppingBag}
-            title="You haven’t bought anything yet"
-            description="Digital products you purchase will appear here, ready to download any time."
+            title="Nothing bought yet"
+            description="Your purchases will appear here for download."
           />
         )
       ) : (

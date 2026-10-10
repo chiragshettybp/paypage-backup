@@ -88,17 +88,17 @@ describe('EarningsView — Phase 9 Clips block', () => {
 
     const clips = screen.getByRole('region', { name: 'Clipping earnings' })
     expect(clips).toBeInTheDocument()
-    expect(within(clips).getByText('Clips earned')).toBeInTheDocument()
+    expect(within(clips).getByText('Earned from clips')).toBeInTheDocument()
     expect(within(clips).getByText('₹1,100.00')).toBeInTheDocument()
     expect(within(clips).getByText('Approved clip rewards to date')).toBeInTheDocument()
-    expect(within(clips).getByText('Locked')).toBeInTheDocument()
+    expect(within(clips).getByText('Locked clip rewards')).toBeInTheDocument()
     expect(within(clips).getByText('₹600.00')).toBeInTheDocument()
     expect(
       within(clips).getByText('Unlocks when you stop the campaign or the admin closes it'),
     ).toBeInTheDocument()
     expect(within(clips).getByText('Available to withdraw')).toBeInTheDocument()
     expect(within(clips).getByText('₹500.00')).toBeInTheDocument()
-    expect(within(clips).getByText('Ledger balance minus locked clipping rewards')).toBeInTheDocument()
+    expect(within(clips).getByText('Available balance after locked clip rewards')).toBeInTheDocument()
   })
 
   it('omits the Locked card when there is nothing locked, without empty lock copy', () => {
@@ -107,9 +107,9 @@ describe('EarningsView — Phase 9 Clips block', () => {
     render(<EarningsView />)
 
     expect(screen.getByRole('heading', { name: 'Clips' })).toBeInTheDocument()
-    expect(screen.getByText('Clips earned')).toBeInTheDocument()
+    expect(screen.getByText('Earned from clips')).toBeInTheDocument()
     expect(screen.getByText('Available to withdraw')).toBeInTheDocument()
-    expect(screen.queryByText('Locked')).not.toBeInTheDocument()
+    expect(screen.queryByText('Locked clip rewards')).not.toBeInTheDocument()
     expect(screen.queryByText(/Unlocks when you stop/)).not.toBeInTheDocument()
   })
 })

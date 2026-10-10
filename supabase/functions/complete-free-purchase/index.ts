@@ -19,7 +19,8 @@
 // Response: 200 { ok:true, data: { ...CheckoutIntent, is_free:true, status:'captured' } }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, isValidEmail, json } from '../_shared/http.ts'
+import { corsHeaders, clientKey, isRecord, isValidEmail, json } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import {
   parseClientAmount,
   pricingErrorMessage,
@@ -61,6 +62,17 @@ Deno.serve(async (req) => {
     const { data } = await caller.auth.getUser()
     if (data?.user) buyerId = data.user.id
   }
+
+  // The ₹0 path is anonymous and grants real access, so it gets the tightest
+  // throttle: layered per-IP and per-account across instances.
+  const limited = await enforceRateLimit(
+    service,
+    'free_purchase',
+    `${clientKey(req)}|${buyerId ?? 'anon'}`,
+    15,
+    60,
+  )
+  if (limited) return limited
 
   let body: Record<string, unknown>
   try {

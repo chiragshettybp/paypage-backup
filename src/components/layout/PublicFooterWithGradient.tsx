@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
 import { APP_NAME, TAGLINE } from '../../lib/constants';
-import { RuixenGradientFooter } from '../ui/ruixen-gradient-footer';
+import { RuixenGradientFooter } from '../ui/RuixenGradientFooter';
 import { Mail, Twitter, Instagram, Linkedin, Github } from 'lucide-react';
 
 const footerLinks = [

@@ -40,7 +40,11 @@ Deno.serve(async (req) => {
   const rawBody = await req.text()
   const signature = req.headers.get('x-razorpay-signature') ?? ''
   const signatureValid = await verifyHmacSha256(webhookSecret, rawBody, signature)
-  if (!signatureValid) return json({ ok: false, error: 'Invalid signature' }, 401)
+  if (!signatureValid) {
+    // Structured security signal with correlation time — no secret, token, or raw payload is logged.
+    console.warn(JSON.stringify({ evt: 'razorpay.webhook.invalid_signature', at: new Date().toISOString() }))
+    return json({ ok: false, error: 'Invalid signature' }, 401)
+  }
 
   let event: Record<string, unknown>
   try {
@@ -183,7 +187,7 @@ async function handlePaymentCaptured(
 
   const { data: payment } = await service
     .from('payments')
-    .select('id, amount')
+    .select('id, amount, currency')
     .or(
       razorpayOrderId
         ? `razorpay_order_id.eq.${razorpayOrderId},razorpay_payment_id.eq.${razorpayPaymentId}`
@@ -192,6 +196,32 @@ async function handlePaymentCaptured(
     .maybeSingle()
   if (!payment) {
     console.warn('webhook capture: no payment for order', razorpayOrderId)
+    return
+  }
+
+  // Defense-in-depth amount + currency verification. The browser-driven
+  // verify-payment flow already re-checks these against Razorpay, but the
+  // webhook is the ONLY credit path when the buyer closes the tab before the
+  // success page runs — so never credit a capture whose provider amount or
+  // currency disagrees with the server-authoritative payment row. A fixed
+  // Razorpay order makes a mismatch effectively impossible, so this branch is
+  // a guard, not an expected path: on mismatch we alert and DO NOT credit.
+  const expectedPaise = Math.round(Number(payment.amount) * 100)
+  const gatewayAmount = typeof entity.amount === 'number' ? entity.amount : null
+  const gatewayCurrency = typeof entity.currency === 'string' ? entity.currency : null
+  if (
+    (gatewayAmount !== null && gatewayAmount !== expectedPaise) ||
+    (gatewayCurrency !== null && gatewayCurrency.toUpperCase() !== String(payment.currency).toUpperCase())
+  ) {
+    console.error(
+      JSON.stringify({
+        evt: 'razorpay.webhook.capture_amount_mismatch',
+        payment: payment.id,
+        gateway_amount: gatewayAmount,
+        expected_amount: expectedPaise,
+        at: new Date().toISOString(),
+      }),
+    )
     return
   }
 

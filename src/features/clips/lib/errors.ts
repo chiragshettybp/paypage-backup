@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Creator-side clipping errors. Deliberately separate from the Admin mapper:
  * the Admin copy speaks to an operator, the copy here speaks to a creator, and
  * docs §15 fixes the wording ("This campaign is full", not "something went
@@ -12,7 +12,7 @@ export const CLIP_JOIN_ERROR_COPY: Record<string, string> = {
   not_authorized: "You can't join campaigns right now.",
   campaign_not_found: 'That campaign is no longer available.',
   campaign_not_open: 'This campaign is not accepting new participants right now.',
-  campaign_full: 'This campaign is full',
+  campaign_full: 'This campaign is full.',
   code_generation_failed: 'We could not generate a unique code. Please try again.',
   invalid_payload: "We couldn't read that campaign. Refresh the page and try again.",
 }
@@ -120,7 +120,7 @@ export const CLIP_SUBMIT_ERROR_COPY: Record<string, string> = {
   invalid_platform: 'Choose one of the platforms this campaign accepts.',
   platform_not_in_campaign: 'This campaign does not accept {platforms}.',
   invalid_url: 'That link is not a reel, Short or video of the kind this campaign accepts.',
-  clip_limit_reached: 'This campaign allows {cap} clip(s) per creator - you have submitted {count}.',
+  clip_limit_reached: 'This campaign allows {cap} clips per creator — you have submitted {count}.',
   duplicate_clip: "You've already submitted this video to this campaign.",
   clip_not_found: 'That video submission could not be found.',
   invalid_payload: "We couldn't read that submission. Refresh the page and try again.",
@@ -261,3 +261,4 @@ export function clipStopErrorCode(error: unknown): string | null {
   if (STOP_RAISED_CODES.has(code ?? '')) return (code as string).trim()
   return null
 }
+

@@ -16,6 +16,7 @@ import { clipPlatformSummary, clipScheduleLabel, clipStatusMeta } from '../lib/c
 import { UUID_RE, clipSubmissionPageHref } from '../lib/clipsUrlState'
 import {
   useAdminClipCampaign,
+  useAdminClipCampaignReport,
   useRemoveClipParticipant,
   useRotateClipCode,
   useUpdateClipCampaign,
@@ -23,6 +24,7 @@ import {
 import { useAdminClipQueue } from '../hooks/useAdminClipQueue'
 import { ClipCampaignLifecycleActions } from '../components/ClipCampaignLifecycleActions'
 import { ClipCampaignBudget } from '../components/ClipCampaignBudget'
+import { ClipCampaignReportTab } from '../components/ClipCampaignReportTab'
 import { ClipCampaignForm } from '../components/ClipCampaignForm'
 import { ClipParticipantsTable } from '../components/ClipParticipantsTable'
 import { ClipParticipantDialogs } from '../components/ClipParticipantDialogs'
@@ -93,6 +95,9 @@ export function ClipCampaignDetailPage() {
   const campaign = detail.data?.campaign ?? null
   const budget = detail.data?.budget
   const participants = detail.data?.participants ?? []
+  // The financial report is its own request so a slow aggregation never
+  // blocks the operational sections above it.
+  const report = useAdminClipCampaignReport(validId ? rawId : '')
 
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -213,7 +218,7 @@ export function ClipCampaignDetailPage() {
           actions={<StatusPill tone={statusMeta.tone} label={statusMeta.label} size="md" />}
         />
         <PageMetaBar
-          sources={[{ label: 'Live campaign from admin_clip_get_campaign', kind: 'authoritative' }]}
+          sources={[{ label: 'Live campaign data', kind: 'authoritative' }]}
           updatedAt={campaign.updated_at}
         />
       </div>
@@ -288,6 +293,26 @@ export function ClipCampaignDetailPage() {
           pendingId={rotate.pendingId ?? remove.pendingId}
           isLoading={detail.isFetching}
         />
+      </Section>
+
+      <Section
+        id="campaign-report-heading"
+        title="Report"
+        hint="One server-computed snapshot of what this campaign cost and who got paid. Money is read from rewards, never from display views."
+      >
+        {report.isLoading ? (
+          <ListSkeleton rows={4} />
+        ) : report.isError || !report.data ? (
+          <ErrorState
+            title="We couldn't load this report"
+            description={report.error?.message ?? 'Something went wrong while fetching the report.'}
+            isRetrying={report.isFetching}
+            onRetry={() => void report.refetch()}
+            className="py-8"
+          />
+        ) : (
+          <ClipCampaignReportTab report={report.data} campaignId={campaign.id} />
+        )}
       </Section>
 
       <Section

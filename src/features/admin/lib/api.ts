@@ -20,6 +20,8 @@ AdminAutoDMAuditRow,
   AdminClipCampaignDetail,
   AdminClipCampaignInput,
   AdminClipCampaignList,
+  AdminClipCampaignReport,
+  AdminClipCampaignReportResult,
   AdminClipCampaignWriteResult,
   AdminClipCampaignWriteSuccess,
   AdminClipCloseResult,
@@ -72,6 +74,7 @@ SettingsWriteResult,
 } from './types'
 import type { ClipSortDir, ClipSortKey } from './types'
 import type { ClipChecklist, ClipRejectionReason } from '../../../lib/types'
+import type { ClipClippedSummary } from '../../../features/clips/lib/types'
 
 /** The triage checklist a review action may carry. Optional everywhere: omitting
  *  it tells the server to leave any stored checklist alone. */
@@ -179,6 +182,22 @@ export async function fetchAdminCreator(id: string): Promise<AdminCreatorDetail>
   const { data, error } = await supabase.rpc('admin_creator', { p_id: id })
   if (error) throw adminRpcError(error)
   return data as AdminCreatorDetail
+}
+
+/**
+ * The creator's clipping money (Phase 10): campaigns joined, clips by status,
+ * earned / locked / unlocked, plus per-participation money. The RPC is
+ * self-or-admin, so an admin may pass any creator id; the payload is the same
+ * shape the creator's own earnings header reads, derived from `clip_rewards`
+ * at call time. A creator with no clipping history resolves to a zeroed
+ * payload, never null - the section renders "no clipping activity" from that.
+ */
+export async function fetchAdminCreatorClips(creatorId: string): Promise<ClipClippedSummary> {
+  const { data, error } = await supabase.rpc('creator_clipped_summary', { p_creator_id: creatorId })
+  if (error) throw adminRpcError(error)
+  const payload = data as (ClipClippedSummary & { ok?: boolean; error?: string }) | null
+  if (!payload?.ok) throw adminRpcError(payload?.error)
+  return payload
 }
 
 export async function fetchAdminCreatorAudit(
@@ -877,7 +896,7 @@ export async function fetchAdminAutoDMRequest(id: string): Promise<AdminAutoDMRe
 // is a small, bounded set by construction (one row per campaign, not per clip).
 // Search, status filtering and paging are therefore applied client-side here so
 // the rest of the app sees the same `Paged<T>` shape as the other 15 admin
-// lists and `useAdminPagedQuery` works unchanged.
+// lists.
 //
 // Column sorting is deliberately NOT done here: it is not part of the documented
 // query key, so `ClipCampaignTable` applies `sortRows` to the page it renders.
@@ -953,6 +972,20 @@ export function sortClipCampaigns(
       return av < bv ? -factor : factor
     })
     .map((entry) => entry.row)
+}
+
+/** Report payload: the whole campaign financial report in one request. A
+ *  missing campaign resolves to null (empty state, not an error); a real
+ *  failure throws the mapped code. */
+export async function fetchAdminClipCampaignReport(id: string): Promise<AdminClipCampaignReport | null> {
+  const { data, error } = await supabase.rpc('admin_clip_campaign_report', { p_campaign_id: id })
+  if (error) throw adminRpcError(error)
+  const payload = data as AdminClipCampaignReportResult | null
+  if (!payload || payload.ok !== true) {
+    if (payload && payload.error === 'campaign_not_found') return null
+    throw adminRpcError(payload?.error)
+  }
+  return payload
 }
 
 /** Drawer payload: the campaign, its participants and the Budget tab figures. */

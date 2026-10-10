@@ -35,7 +35,7 @@ src/
 supabase/
   migrations/   # SQL schema migrations (run in order)
   functions/    # Edge Functions (checkout, webhooks, payouts)
-public/         # Static assets (logo, hero video, 404.html SPA fallback)
+public/         # Static assets (logo, landing slides, PWA manifest + service worker)
 ```
 
 ## Quick Start

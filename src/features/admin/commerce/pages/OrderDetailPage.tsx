@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { safeHref } from '../../../../lib/safeUrl'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, BadgeCheck, CheckCircle2, Download, Link2, Receipt, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
 import { Button } from '@heroui/react'
@@ -274,7 +275,7 @@ function OrderDetailContent({
                 </p>
               ) : delivery?.download_url ? (
                 <a
-                  href={delivery.download_url}
+                  href={safeHref(delivery.download_url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

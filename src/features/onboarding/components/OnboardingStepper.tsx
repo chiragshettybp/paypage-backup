@@ -4,8 +4,8 @@ import { cn } from '../../../lib/utils'
 const STEPS = [
   { id: 1, label: 'Profile' },
   { id: 2, label: 'Username' },
-  { id: 3, label: 'PayPage' },
-  { id: 4, label: 'Finish' },
+  { id: 3, label: 'Links' },
+  { id: 4, label: 'Share' },
 ]
 
 export function OnboardingStepper({ current, total = STEPS.length }: { current: number; total?: number }) {

@@ -32,8 +32,8 @@ export function ResetPasswordForm() {
     setFormError(null)
 
     const next: FieldErrors = {}
-    if (!isStrongPassword(password)) next.password = 'Password does not meet all requirements.'
-    if (confirm !== password) next.confirm = 'Passwords do not match.'
+    if (!isStrongPassword(password)) next.password = 'Use 8+ characters with upper and lower case, a number, and a symbol.'
+    if (confirm !== password) next.confirm = "Passwords don't match. Try again."
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -50,11 +50,11 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <AuthScaffold title="Reset Password" backTo="/login">
+    <AuthScaffold title="Reset password" backTo="/login">
       <AuthHero
         icon={<KeyRound aria-hidden="true" />}
         title="Set a new password"
-        subtitle="Choose a strong password you have not used before."
+        subtitle="Choose a strong new password."
       />
 
       <AuthCard>
@@ -103,7 +103,7 @@ export function ResetPasswordForm() {
               isPending={reset.isPending}
               className="min-h-12 rounded-xl text-sm font-semibold"
             >
-              Update password
+              Save new password
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </form>

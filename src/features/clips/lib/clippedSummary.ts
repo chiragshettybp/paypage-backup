@@ -64,6 +64,6 @@ export function clipParticipationMoney(
  */
 export function clipStopDialogCopy(lockedAmount: number, title: string): string {
   return lockedAmount > 0
-    ? `Your ${formatInr(lockedAmount)} locked from ${title} will unlock, and becomes withdrawable with the balance update. You cannot submit more videos to this campaign, and stopping cannot be undone.`
-    : `Stopping this campaign releases no locked money right now. You cannot submit more videos to this campaign, and stopping cannot be undone.`
+    ? `Your ${formatInr(lockedAmount)} locked from ${title} will be unlocked and available to withdraw after the balance updates. You won't be able to submit more videos, and this can't be undone.`
+    : `Leaving this campaign releases no locked money right now. You won't be able to submit more videos here, and this can't be undone.`
 }

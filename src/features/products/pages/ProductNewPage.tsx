@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/ui/PageHeader'
 import { EMPTY_PRODUCT_FORM, type ProductFormValues } from '../lib/productForm'
 import { ProductForm } from '../components/ProductForm'
 import { useCreateProduct } from '../hooks/useProductMutations'
+import confetti from 'canvas-confetti'
 
 export function ProductNewPage() {
   const navigate = useNavigate()
@@ -13,6 +14,12 @@ export function ProductNewPage() {
   async function handleSubmit(values: ProductFormValues) {
     try {
       await createMutation.mutateAsync({ values })
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#fef004', '#ffffff', '#111111']
+      })
       toast.success('Product created successfully.')
       navigate('/dashboard?view=products')
     } catch (error) {

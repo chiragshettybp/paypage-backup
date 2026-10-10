@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react'
+﻿import { useState, FormEvent } from 'react'
 import { Info, Loader2, Lock, ShieldCheck, Wallet } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Label, TextField, toast } from '@heroui/react'
@@ -58,7 +58,7 @@ export function WithdrawalRequestForm({
     },
     onSuccess: (data: { already_exists?: boolean }) => {
       if (data.already_exists) {
-        toast.warning('This withdrawal request was already submitted.')
+        toast.warning('This withdrawal was already submitted — no duplicate created.')
       } else {
         toast.success(`Withdrawal request for ${formatInr(Number(amount))} submitted for review.`)
       }
@@ -85,15 +85,15 @@ export function WithdrawalRequestForm({
 
     // Client-side validation
     if (!Number.isFinite(numAmount) || numAmount <= 0) {
-      setLocalError('Enter a valid amount.')
+      setLocalError('Enter an amount greater than ₹0.')
       return
     }
     if (!Number.isInteger(numAmount)) {
-      setLocalError('Amount must be in whole rupees (no decimals).')
+      setLocalError('Enter whole rupees only — no paise or decimals.')
       return
     }
     if (numAmount < minimumWithdrawal) {
-      setLocalError(`Minimum withdrawal amount is ${formatInr(minimumWithdrawal, 0)}.`)
+      setLocalError(`Minimum withdrawal is ${formatInr(minimumWithdrawal, 0)}.`)
       return
     }
     if (numAmount > availableBalance) {
@@ -104,7 +104,7 @@ export function WithdrawalRequestForm({
       return
     }
     if (!payoutReady) {
-      setLocalError('Please add your payout bank details in Settings before withdrawing.')
+      setLocalError('Add your bank details in Settings → Payout details before withdrawing.')
       return
     }
 
@@ -157,11 +157,11 @@ export function WithdrawalRequestForm({
               <Wallet className="size-4" aria-hidden="true" />
             </span>
             <h2 className="text-sm font-semibold leading-5 tracking-tight text-foreground">
-              Request withdrawal
+              Request a withdrawal
             </h2>
           </div>
           <span className="rounded-full bg-surface-secondary px-3 py-1 text-xs font-semibold leading-4 text-muted">
-            Available to withdraw {formatInr(availableBalance)}
+            Available: {formatInr(availableBalance)}
           </span>
         </div>
 
@@ -205,7 +205,7 @@ export function WithdrawalRequestForm({
               />
             </div>
             <p id="withdraw-amount-hint" className="mt-1.5 min-h-4 text-xs font-medium leading-4 text-danger" role="alert">
-              {localError || (exceedsBalance ? `Exceeds available balance (${formatInr(availableBalance)})` : '')}
+              {localError || (exceedsBalance ? `Amount exceeds your available balance of ${formatInr(availableBalance)}` : '')}
             </p>
           </TextField>
 
@@ -230,7 +230,7 @@ export function WithdrawalRequestForm({
 
           <dl className="divide-y divide-separator rounded-xl bg-surface-secondary px-4 text-sm leading-5">
             <div className="flex items-center justify-between py-2.5">
-              <dt className="text-muted">Withdrawing</dt>
+              <dt className="text-muted">Withdrawal amount</dt>
               <dd className="font-semibold tabular-nums text-foreground">{formatInr(pendingAmount, 0)}</dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
@@ -254,20 +254,20 @@ export function WithdrawalRequestForm({
                 Processing...
               </>
             ) : (
-              'Review Withdrawal'
+              'Review withdrawal'
             )}
           </Button>
 
           <div className="flex items-start gap-2 text-xs leading-4 text-muted">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <p>
-              Min {formatInr(minimumWithdrawal, 0)} · whole rupees only · NET earnings only.
-              Requests are reviewed before payout; rejected amounts are restored automatically.
+              Minimum {formatInr(minimumWithdrawal, 0)} · whole rupees only · net earnings only.
+              Requests are reviewed before payout; rejected amounts are returned automatically.
             </p>
           </div>
           <p className="flex items-center gap-1.5 text-xs leading-4 text-muted">
             <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-            Reserved atomically from your balance — no double-spend.
+            This amount is reserved from your balance immediately to prevent duplicate withdrawals.
           </p>
         </div>
       </section>
@@ -276,7 +276,7 @@ export function WithdrawalRequestForm({
         isOpen={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Confirm withdrawal"
-        confirmLabel="Confirm Withdrawal"
+        confirmLabel="Confirm withdrawal"
         isPending={mutation.isPending}
         onConfirm={handleConfirmWithdraw}
         description={
@@ -287,10 +287,10 @@ export function WithdrawalRequestForm({
             </span>
             <span className="flex items-center justify-between gap-4">
               <span>Fee</span>
-              <strong className="text-foreground">₹0</strong>
+              <strong className="text-foreground">No fee (₹0)</strong>
             </span>
             <span className="flex items-center justify-between gap-4">
-              <span>You receive</span>
+              <span>You'll receive</span>
               <strong className="text-foreground">{formatInr(pendingAmount)}</strong>
             </span>
             <span className="flex items-center justify-between gap-4">
@@ -298,8 +298,8 @@ export function WithdrawalRequestForm({
               <strong className="text-foreground">Verified payout account</strong>
             </span>
             <span className="block pt-1">
-              Available after this request: {formatInr(Math.max(0, availableBalance - pendingAmount))}.
-              This cannot be undone once approved.
+              Balance after this withdrawal: {formatInr(Math.max(0, availableBalance - pendingAmount))}.
+              You can't cancel this once it's approved.
             </span>
           </span>
         }

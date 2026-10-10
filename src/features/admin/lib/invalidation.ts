@@ -11,6 +11,7 @@ export const adminQueryKeys = {
     queryKeys.adminCreators(search, status, role, page),
   creator: (id: string) => queryKeys.adminCreator(id),
   creatorAudit: (userId: string, page: number) => queryKeys.adminCreatorAudit(userId, page),
+  creatorClips: (id: string) => queryKeys.adminCreatorClips(id),
   products: (
     search: string,
     status: string,
@@ -89,6 +90,7 @@ export const adminQueryKeys = {
   clipCampaigns: (search: string, status: string, page: number, sortKey = 'title', sortDir = 'asc') =>
     queryKeys.adminClipCampaigns(search, status, page, sortKey, sortDir),
   clipCampaign: (id: string) => queryKeys.adminClipCampaign(id),
+  clipReport: (id: string) => queryKeys.adminClipReport(id),
   clipQueue: (filters: AdminClipQueueFilters) => queryKeys.adminClipQueue(filters),
   clip: (id: string) => queryKeys.adminClip(id),
 } as const
@@ -105,6 +107,7 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-withdrawal'],
   ['admin-overview'],
   ['admin-creators'],
+  ['admin-creator-clips'],
   ['admin-products'],
   ['admin-sessions'],
   ['admin-themes'],
@@ -123,6 +126,7 @@ const invalidationPrefixes: readonly (readonly string[])[] = [
   ['admin-autodm-request-audit'],
   ['admin-clip-campaigns'],
   ['admin-clip-campaign'],
+  ['admin-clip-report'],
   ['admin-clip-queue'],
   ['admin-clip'],
 ]
@@ -136,6 +140,7 @@ export function invalidateCreator(client: QueryClient, creatorId: string): void 
   client.invalidateQueries({ queryKey: ['admin-creators'] })
   client.invalidateQueries({ queryKey: ['admin-creator', creatorId] })
   client.invalidateQueries({ queryKey: ['admin-creator-audit', creatorId] })
+  client.invalidateQueries({ queryKey: ['admin-creator-clips', creatorId] })
   client.invalidateQueries({ queryKey: ['admin-overview'] })
 }
 
@@ -276,6 +281,7 @@ export function invalidateAutoDM(client: QueryClient, requestId?: string, creato
 export function invalidateClipCampaigns(client: QueryClient, campaignId?: string): void {
   client.invalidateQueries({ queryKey: ['admin-clip-campaigns'] })
   if (campaignId) client.invalidateQueries({ queryKey: ['admin-clip-campaign', campaignId] })
+  if (campaignId) client.invalidateQueries({ queryKey: ['admin-clip-report', campaignId] })
   client.invalidateQueries({ queryKey: ['admin-clip-queue'] })
   client.invalidateQueries({ queryKey: ['admin-audit'] })
   client.invalidateQueries({ queryKey: ['clip-campaigns-browse'] })
@@ -355,6 +361,11 @@ export const ADMIN_REALTIME_WATCHED_TABLES = [
   'reconciliation_sweeps',
   'platform_settings',
   'autodm_requests',
+  'clip_campaigns',
+  'clip_campaign_participants',
+  'clips',
+  'clip_reviews',
+  'clip_rewards',
 ] as const
 
 export type AdminRealtimeTable = (typeof ADMIN_REALTIME_WATCHED_TABLES)[number]
@@ -446,6 +457,54 @@ export function invalidateAutoDMRealtime(client: QueryClient): void {
   client.invalidateQueries({ queryKey: queryKeys.adminAutoDMStats })
 }
 
+/** A campaign write refreshes the campaign list/detail/report and every
+ *  creator browse/mine surface that derives from campaigns. The report is a
+ *  snapshot, but a stale report is worse than a refetch: the tab regenerates
+ *  its own "generated at" line on refetch. */
+export function invalidateClipCampaignsRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-campaigns'] })
+  client.invalidateQueries({ queryKey: ['admin-clip-campaign'] })
+  client.invalidateQueries({ queryKey: ['admin-clip-report'] })
+  client.invalidateQueries({ queryKey: ['clip-campaigns-browse'] })
+  client.invalidateQueries({ queryKey: ['clip-campaigns-mine'] })
+}
+
+/** A participation write refreshes the admin detail (the Participants tab
+ *  lives there) and the creator's own My-campaigns tab. */
+export function invalidateClipParticipantsRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-campaign'] })
+  client.invalidateQueries({ queryKey: ['clip-campaigns-mine'] })
+}
+
+/** A clip write refreshes the admin queue + clip detail and the creator's own
+ *  clips list/history. */
+export function invalidateClipsRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-queue'] })
+  client.invalidateQueries({ queryKey: ['admin-clip'] })
+  client.invalidateQueries({ queryKey: ['clips-mine'] })
+  client.invalidateQueries({ queryKey: ['clip-history'] })
+}
+
+/** A review-trail write refreshes the same surfaces a clip write does: the
+ *  trail renders inside the admin clip detail and inside the creator's own
+ *  clip history. */
+export function invalidateClipReviewsRealtime(client: QueryClient): void {
+  invalidateClipsRealtime(client)
+}
+
+/** A reward write refreshes the admin campaign figures (earned/locked) and
+ *  every creator money surface: the ledger feed shows the clip_reward row,
+ *  the balance derives from it, and the earnings header reads the summary. */
+export function invalidateClipRewardsRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-clip-campaign'] })
+  client.invalidateQueries({ queryKey: ['admin-clip-report'] })
+  client.invalidateQueries({ queryKey: ['clips-mine'] })
+  client.invalidateQueries({ queryKey: ['clips-summary'] })
+  client.invalidateQueries({ queryKey: ['balance'] })
+  client.invalidateQueries({ queryKey: ['transactions'] })
+  client.invalidateQueries({ queryKey: ['earnings'] })
+}
+
 /** Watched table -> exact invalidation + optional notice. Keys must equal the
  *  supabase_realtime publication member set (SQL regression asserts equality). */
 export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistration> = {
@@ -461,4 +520,9 @@ export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistrat
   reconciliation_sweeps: { invalidate: invalidateReconciliation, notice: 'A reconciliation sweep just ran.' },
   platform_settings: { invalidate: invalidateSettings, notice: null },
   autodm_requests: { invalidate: invalidateAutoDMRealtime, notice: 'An AutoDM request just updated.' },
+  clip_campaigns: { invalidate: invalidateClipCampaignsRealtime, notice: 'A clipping campaign just updated.' },
+  clip_campaign_participants: { invalidate: invalidateClipParticipantsRealtime, notice: 'A campaign participation just updated.' },
+  clips: { invalidate: invalidateClipsRealtime, notice: 'A clip submission just updated.' },
+  clip_reviews: { invalidate: invalidateClipReviewsRealtime, notice: 'A clip review just updated.' },
+  clip_rewards: { invalidate: invalidateClipRewardsRealtime, notice: 'Clipping earnings just updated.' },
 }

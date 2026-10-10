@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+﻿import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { MyCampaignsTab } from '../MyCampaignsTab'
@@ -133,12 +133,12 @@ describe('MyCampaignsTab: stopping a campaign', () => {
   it('names the server-sourced locked amount and blocks confirm until acknowledged', async () => {
     renderTab([row()], 600)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop campaign' }))
-    const dlg = within(screen.getByText('Stop this campaign?').closest('[role="dialog"]') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave campaign' }))
+    const dlg = within(screen.getByText('Leave this campaign?').closest('[role="dialog"]') as HTMLElement)
     expect(dlg.getByText(/₹600\.00/)).toBeInTheDocument()
     expect(dlg.getByText(/Diwali Reels/)).toBeInTheDocument()
 
-    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop campaign' })
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave campaign' })
     expect(confirm).toBeDisabled()
 
     fireEvent.click(screen.getByRole('checkbox'))
@@ -160,12 +160,12 @@ describe('MyCampaignsTab: stopping a campaign', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave campaign' }))
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.change(screen.getByPlaceholderText(/Tell the team why/), {
+    fireEvent.change(screen.getByPlaceholderText(/Why are you leaving?/), {
       target: { value: '  the brief changed  ' },
     })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave campaign' }))
 
     await waitFor(() => expect(h.stop.mutateAsync).toHaveBeenCalledWith({
       participationId: 'part-1',
@@ -187,13 +187,13 @@ describe('MyCampaignsTab: stopping a campaign', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave campaign' }))
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave campaign' }))
 
     expect(await screen.findByText('Reason must be 500 characters or fewer.')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('Stop this campaign?')).toBeInTheDocument()
+    expect(screen.getByText('Leave this campaign?')).toBeInTheDocument()
   })
 
   it('closes the dialog when the stop fails for any other reason', async () => {
@@ -210,9 +210,9 @@ describe('MyCampaignsTab: stopping a campaign', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave campaign' }))
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop campaign' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave campaign' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -233,6 +233,6 @@ describe('MyCampaignsTab: stopping a campaign', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.queryByRole('button', { name: 'Stop campaign' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave campaign' })).not.toBeInTheDocument()
   })
 })

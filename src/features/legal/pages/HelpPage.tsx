@@ -225,9 +225,8 @@ export function HelpPage() {
             <FeatureGrid items={guides} />
           </SubSection>
           <Callout tone="info" title="Search is not here yet">
-            There is no search box on this page, and pretending otherwise would waste your time. Every
-            guide we have is written out below, and the questions creators ask most often are in the
-            list at the bottom of this page. If something is missing, tell us and we will write it.
+            No search yet — all guides are listed below, and the questions creators ask most often are
+            at the bottom of this page. If something is missing, tell us and we will write it.
           </Callout>
         </Section>
 

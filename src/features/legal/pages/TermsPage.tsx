@@ -78,8 +78,7 @@ export function TermsPage() {
         >
           <P>
             By creating an account, publishing a listing, or completing a purchase, you agree to these
-            terms. If you do not agree, do not use the platform — we would rather have no account than
-            a reluctant one.
+            terms. If you do not agree, do not use the platform.
           </P>
           <BulletList
             items={[

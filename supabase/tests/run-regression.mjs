@@ -4,7 +4,12 @@ import path from 'node:path';
 
 const token = fs.readFileSync(path.join(os.tmpdir(), 'supabase-cred.bin'), 'utf8').trim();
 const sql = fs.readFileSync(process.argv[2], 'utf8');
-const URL = 'https://api.supabase.com/v1/projects/ssexwmtmwkoilivtacpk/database/query';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF ?? '';
+if (!PROJECT_REF) {
+  console.error('Set SUPABASE_PROJECT_REF to the project you intend to run regression SQL against. Refusing to default to production.');
+  process.exit(2);
+}
+const URL = `https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query`;
 const res = await fetch(URL, {
   method: 'POST',
   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

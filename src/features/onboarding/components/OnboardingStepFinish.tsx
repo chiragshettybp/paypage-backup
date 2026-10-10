@@ -21,7 +21,7 @@ export function OnboardingStepFinish() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.danger('Could not copy the link. Please copy it manually.')
+      toast.danger("Couldn't copy the link. Copy it manually.")
     }
   }
 
@@ -32,9 +32,9 @@ export function OnboardingStepFinish() {
       </span>
 
       <div className="space-y-1">
-        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Your PayPage is ready 🎉</h1>
+        <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Your PayPage is ready</h1>
         <p className="text-sm text-muted">
-          Share this link in your bio and start selling your products and sessions.
+          Add this link to your bio to start selling.
         </p>
       </div>
 
@@ -63,13 +63,13 @@ export function OnboardingStepFinish() {
 
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <Button variant="primary" className="min-h-11" onPress={() => navigate('/dashboard')}>
-          Go to Dashboard
+          Open dashboard
         </Button>
         {username ? (
           <Button variant="secondary" className="min-h-11" onPress={() => navigate(publicUrl(username))}>
-            <ExternalLink className="size-4" aria-hidden="true" />
-            View my PayPage
-          </Button>
+          <ExternalLink className="size-4" aria-hidden="true" />
+          Preview your page
+        </Button>
         ) : null}
       </div>
     </div>

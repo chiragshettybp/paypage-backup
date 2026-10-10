@@ -35,6 +35,12 @@ interface ComponentStatus {
   note: string
 }
 
+const STATUS_LABELS: Record<ComponentStatus['status'], string> = {
+  green: 'Operational',
+  amber: 'Degraded',
+  red: 'Outage',
+}
+
 const componentStatuses: ComponentStatus[] = [
   {
     name: 'Storefront pages',
@@ -158,7 +164,7 @@ export function StatusPage() {
                   <p className="text-sm font-medium leading-6 text-foreground">{component.name}</p>
                   <p className="text-sm leading-6 text-muted">{component.note}</p>
                 </div>
-                <StatusPill tone={component.status} label={component.status} size="sm" />
+                <StatusPill tone={component.status} label={STATUS_LABELS[component.status]} size="sm" />
               </div>
             ))}
           </div>

@@ -40,7 +40,7 @@ export function ClipCampaignCard({ campaign, onJoin, isJoining = false }: ClipCa
           <img
             src={campaign.banner_url}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-[var(--motion-slow)]"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
@@ -82,7 +82,7 @@ export function ClipCampaignCard({ campaign, onJoin, isJoining = false }: ClipCa
 
         <p className="flex flex-wrap items-baseline gap-1 text-sm leading-5">
           <Amount value={campaign.payout_per_1k_views} className="font-semibold text-foreground" />
-          <span className="text-muted">per 1K views</span>
+          <span className="text-muted">per 1,000 views</span>
         </p>
 
         <ClipBudgetBar committed={committed} total={campaign.budget_total} />
@@ -106,7 +106,7 @@ export function ClipCampaignCard({ campaign, onJoin, isJoining = false }: ClipCa
             isDisabled={!canJoin || isJoining}
             onPress={() => onJoin(campaign.id)}
           >
-            {isJoining ? 'Joining…' : canJoin ? 'Join campaign' : 'Join unavailable'}
+            {isJoining ? 'Joining…' : canJoin ? 'Join campaign' : 'Unavailable to join'}
           </Button>
           {!canJoin && reason ? (
             <p className="mt-1.5 text-center text-xs leading-4 text-muted">

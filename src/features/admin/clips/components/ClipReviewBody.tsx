@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@heroui/react'
 import { History, IndianRupee, Lock } from 'lucide-react'
 import { StatusPill } from '../../../../components/ui/StatusPill'
+import { safeHref } from '../../../../lib/safeUrl'
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { EmptyState } from '../../../../components/ui/EmptyState'
@@ -312,7 +313,7 @@ export function ClipReviewBody({ clip, reviews, tab, currentAdminId, onBusyChang
               </dd>
             </dl>
             <a
-              href={clip.canonical_url}
+              href={safeHref(clip.canonical_url)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -497,7 +498,7 @@ export function ClipReviewBody({ clip, reviews, tab, currentAdminId, onBusyChang
                     onPress={() => openApproveDialog(clip.id)}
                   >
                     <IndianRupee className="size-4" aria-hidden="true" />
-                    {approve.isPending ? 'Approving…' : 'Step 3: approve & credit'}
+                    {approve.isPending ? 'Approving…' : 'Approve and credit this clip'}
                   </Button>
                   <Button
                     variant="secondary"

@@ -30,7 +30,7 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
     event.preventDefault()
     const normalizedName = name.trim()
     if (normalizedName.length < 2) {
-      setNameError('Enter your name (at least 2 characters).')
+      setNameError('Name must be at least 2 characters.')
       return
     }
     setNameError(null)
@@ -48,7 +48,7 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
       <div className="space-y-1.5">
         <h1 className="text-xl font-bold leading-7 tracking-tight text-foreground">Set up your profile</h1>
         <p className="text-sm leading-5 text-muted">
-          Add a photo and a short bio. You can change these any time in Settings.
+          Add a photo and a short bio. You can change these anytime in Settings.
         </p>
       </div>
 
@@ -56,11 +56,11 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
 
       <FormField
         id="onboarding-name"
-        label="Name"
+        label="Full name"
         value={name}
         onChange={setName}
         error={nameError}
-        description="This is your display name."
+        description="Shown on your PayPage."
         maxLength={PROFILE_LIMITS.name}
         autoComplete="name"
         autoFocus
@@ -74,12 +74,12 @@ export function OnboardingStepProfile({ onNext }: OnboardingStepProfileProps) {
         onChange={setBio}
         maxLength={PROFILE_LIMITS.bio}
         placeholder="Tell visitors what you create and who it's for."
-        description="Optional, but it helps visitors trust your page."
+        description="Optional. A short bio helps visitors trust you."
       />
 
       <div className="flex justify-end">
         <Button type="submit" variant="primary" className="min-h-11" isPending={update.isPending} isDisabled={update.isPending}>
-          Continue
+          Save and continue
         </Button>
       </div>
     </form>

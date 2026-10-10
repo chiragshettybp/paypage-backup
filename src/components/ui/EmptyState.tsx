@@ -19,8 +19,8 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       )}
     >
       {Icon ? (
-        <span className="inline-flex size-11 items-center justify-center rounded-full bg-surface-secondary text-muted">
-          <Icon className="size-5" aria-hidden="true" />
+        <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-surface-secondary shadow-sm ring-1 ring-border qr-jump">
+          <Icon className="size-6 text-foreground" aria-hidden="true" />
         </span>
       ) : null}
       <div className="space-y-1.5">

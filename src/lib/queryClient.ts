@@ -72,6 +72,8 @@ export const queryKeys = {
     ['admin-creators', search, status, role ?? 'any', page] as const,
   adminCreator: (id: string) => ['admin-creator', id] as const,
   adminCreatorAudit: (userId: string, page: number) => ['admin-creator-audit', userId, page] as const,
+  /** The creator's clipping money (Phase 10), read via creator_clipped_summary. */
+  adminCreatorClips: (id: string) => ['admin-creator-clips', id] as const,
   adminProducts: (
     search: string,
     status: string,
@@ -214,6 +216,8 @@ adminClipCampaigns: (
     sortDir: string = 'asc',
   ) => ['admin-clip-campaigns', { search, status, page, sortKey, sortDir }] as const,
   adminClipCampaign: (id: string) => ['admin-clip-campaign', id] as const,
+  /** One-request campaign financial report (Phase 10). */
+  adminClipReport: (id: string) => ['admin-clip-report', id] as const,
   /**
    * Phase 5 review queue. The filter object is carried whole in the key so a
    * change to any filter is a different cache entry, rather than one entry that

@@ -24,7 +24,7 @@ export function DownloadAccessCard({ delivery, isLoading, isError, isRetrying = 
     return (
       <div className="space-y-3 rounded-xl border border-border bg-surface shadow-sm p-5 text-center">
         <AlertCircle className="mx-auto size-6 text-danger" aria-hidden="true" />
-        <p className="text-sm leading-5 text-muted">We couldn’t prepare your download link yet.</p>
+        <p className="text-sm leading-5 text-muted">We couldn't load your download. Please try again.</p>
         <Button
           variant="secondary"
           size="md"
@@ -44,12 +44,10 @@ export function DownloadAccessCard({ delivery, isLoading, isError, isRetrying = 
       <div className="space-y-2 rounded-xl border border-warning/30 bg-warning-soft p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2 text-sm font-semibold leading-5 text-warning-soft-foreground">
           <FileWarning className="size-4 shrink-0" aria-hidden="true" />
-          File coming soon
+          File not ready
         </div>
         <p className="text-sm leading-5 text-warning-soft-foreground">
-          Your payment went through, but the creator hasn’t attached the file yet. We’ve let them
-          know — keep this page or your receipt email, and you’ll be able to download once it’s
-          added.
+          Paid. The creator hasn't uploaded the file yet. We'll email you when it's ready.
         </p>
       </div>
     )

@@ -38,7 +38,7 @@ export function UsernameField({
   if (availability.status === 'checking') {
     badge = (
       <FieldBadge tone="neutral">
-        <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Checking
+        <Loader2 className="size-3 animate-spin" aria-hidden="true" /> Checking…
       </FieldBadge>
     )
   } else if (availability.status === 'available') {
@@ -50,7 +50,7 @@ export function UsernameField({
   } else if (derivedError) {
     badge = (
       <FieldBadge tone="danger">
-        <XCircle className="size-3" aria-hidden="true" /> Unavailable
+        <XCircle className="size-3" aria-hidden="true" /> Taken
       </FieldBadge>
     )
   }
@@ -59,7 +59,7 @@ export function UsernameField({
     ? undefined
     : availability.status === 'available'
       ? (availability.message ?? undefined)
-      : '3–20 characters. Start with a letter; lowercase letters, numbers and single underscores.'
+      : '3-20 characters. Starts with a letter. Lowercase, numbers, single underscores only.'
 
   return (
     <AuthField
@@ -72,7 +72,7 @@ export function UsernameField({
       description={description}
       badge={badge}
       prefix="@"
-      placeholder="yourname"
+      placeholder="priya_sharma"
       autoComplete="username"
       inputMode="text"
       enterKeyHint="next"

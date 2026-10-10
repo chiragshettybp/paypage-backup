@@ -43,7 +43,7 @@ export function StatusPage({
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
             {primaryAction ?? (
               <Button variant="primary" className="min-h-11" onPress={() => navigate('/')}>
-                Go to home
+                Go home
               </Button>
             )}
             {secondaryAction}

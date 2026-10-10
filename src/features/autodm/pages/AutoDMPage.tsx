@@ -313,7 +313,7 @@ export function AutoDMPage() {
               href={AUTODM_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-[filter,transform] duration-[var(--motion-fast)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[0.99] motion-reduce:transform-none sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-[filter,transform] duration-[var(--motion-fast)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-subtle)] motion-reduce:transform-none sm:w-auto"
             >
               <MessageCircle className="size-4" aria-hidden="true" />
               Open AutoDM

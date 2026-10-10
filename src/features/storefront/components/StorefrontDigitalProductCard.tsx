@@ -65,6 +65,7 @@ export function StorefrontDigitalProductCard({
               src={product.thumbnail_url ?? undefined}
               alt=""
               loading="lazy"
+              decoding="async"
               onError={() => setImgBroken(true)}
               className="size-full object-cover"
             />

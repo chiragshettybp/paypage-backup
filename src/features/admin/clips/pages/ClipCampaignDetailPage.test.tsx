@@ -44,6 +44,14 @@ vi.mock('../hooks/useAdminClipCampaigns', () => ({
       refetch: vi.fn(),
     }
   },
+  useAdminClipCampaignReport: () => ({
+    data: null,
+    isLoading: false,
+    isError: false,
+    error: null,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
   useCreateClipCampaign: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateClipCampaign: () => ({ run: vi.fn(), isPending: false }),
   usePublishClipCampaign: () => ({ run: vi.fn(), isPending: false }),

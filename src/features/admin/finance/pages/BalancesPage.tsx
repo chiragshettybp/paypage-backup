@@ -80,10 +80,23 @@ export function BalancesPage() {
         // Already inside Balance — this is the of-which-locked figure Phase 8
         // unwinds, not a further hold.
         key: 'locked_clips',
-        header: 'Of which locked',
+        header: 'Locked clips',
         align: 'right',
         render: (row) =>
           row.locked_clips > 0 ? <Amount value={row.locked_clips} tone="muted" /> : <span className="text-xs text-muted">—</span>,
+      },
+      {
+        // Display-only derivation of the documented spendable formula
+        // (available = ledger balance − locked clipping rewards): both inputs
+        // are server figures, computed in integer paise so the display can
+        // never drift a paise from the server. Enforcement stays server-side
+        // in create_withdrawal_reservation; this column only explains it.
+        key: 'available',
+        header: 'Available',
+        align: 'right',
+        render: (row) => (
+          <Amount value={(Math.round(row.current_balance * 100) - Math.round(row.locked_clips * 100)) / 100} />
+        ),
       },
       {
         key: 'last_activity',

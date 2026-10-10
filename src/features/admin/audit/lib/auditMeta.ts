@@ -18,8 +18,8 @@ const GROUP_LABELS: Record<AuditActionGroup, string> = {
 
 /** Every action emitted by the live admin RPCs (creators / auth / themes /
  *  catalogue / commerce / payments / withdrawals / finance / settings /
- *  reconciliation). Unknown future actions fall back to a money-neutral slate
- *  label so a new phase never breaks the Audit Log page. */
+ *  reconciliation / clipping). Unknown future actions fall back to a
+ *  money-neutral slate label so a new phase never breaks the Audit Log page. */
 const ACTION_META: Record<string, { group: AuditActionGroup; tone: StatusTone; label: string }> = {
   'admin.creator.suspend': { group: 'governance', tone: 'red', label: 'Suspended creator' },
   'admin.creator.restore': { group: 'governance', tone: 'green', label: 'Restored creator' },
@@ -51,6 +51,22 @@ const ACTION_META: Record<string, { group: AuditActionGroup; tone: StatusTone; l
   'admin.reconciliation.resolve': { group: 'money', tone: 'blue', label: 'Finding resolved' },
   'admin.autodm.approve': { group: 'governance', tone: 'green', label: 'AutoDM access approved' },
   'admin.autodm.reject': { group: 'governance', tone: 'red', label: 'AutoDM request rejected' },
+  // Clipping (docs/clippingfeature.md §9.5, §13.3) — campaign authoring/lifecycle
+  // lives in the catalogue group; the review decisions and the close (which
+  // unlocks real creator money) live in the money group so they read as the
+  // financial acts they are.
+  'campaign.create': { group: 'catalogue', tone: 'blue', label: 'Campaign created' },
+  'campaign.update': { group: 'catalogue', tone: 'blue', label: 'Campaign updated' },
+  'campaign.publish': { group: 'catalogue', tone: 'green', label: 'Campaign published' },
+  'campaign.pause': { group: 'catalogue', tone: 'amber', label: 'Campaign paused' },
+  'campaign.delete': { group: 'catalogue', tone: 'red', label: 'Campaign deleted' },
+  'campaign.clip.close': { group: 'money', tone: 'red', label: 'Campaign closed' },
+  'campaign.remove_participant': { group: 'governance', tone: 'red', label: 'Participant removed' },
+  'admin.clip.code_rotate': { group: 'governance', tone: 'amber', label: 'Clip code rotated' },
+  'admin.clip.approve': { group: 'money', tone: 'green', label: 'Clip approved' },
+  'admin.clip.set_views': { group: 'money', tone: 'blue', label: 'Valid views recorded' },
+  'admin.clip.reject': { group: 'money', tone: 'red', label: 'Clip rejected' },
+  'admin.clip.defer': { group: 'money', tone: 'amber', label: 'Clip deferred' },
 }
 
 const GROUP_ORDER: Record<AuditActionGroup, number> = {
@@ -98,6 +114,9 @@ export const AUDIT_ENTITY_OPTIONS: readonly { value: string; label: string }[] =
   { value: 'platform_settings', label: 'Settings' },
   { value: 'reconciliation_finding', label: 'Reconciliation' },
   { value: 'autodm_request', label: 'AutoDM requests' },
+  { value: 'clip_campaign', label: 'Clipping campaigns' },
+  { value: 'clip_campaign_participants', label: 'Clipping participants' },
+  { value: 'clips', label: 'Clipping submissions' },
 ]
 
 export function auditEntityMeta(entityType: string): { tone: StatusTone; label: string } {

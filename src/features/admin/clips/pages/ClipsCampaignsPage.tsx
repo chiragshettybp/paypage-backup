@@ -146,7 +146,7 @@ export function ClipsCampaignsPage() {
           description="Create and manage clipping campaigns. Open a campaign to publish, edit, manage creators and review its clips."
         />
         <PageMetaBar
-          sources={[{ label: 'Live list from admin_clip_list_campaigns', kind: 'authoritative' }]}
+          sources={[{ label: 'Live campaign list', kind: 'authoritative' }]}
         />
       </div>
 

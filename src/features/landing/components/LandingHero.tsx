@@ -154,7 +154,7 @@ export function LandingHero() {
                 style={{ animationDelay: '80ms' }}
                 data-purpose="brand-logo"
               >
-                <div className="animate-mascot transition-transform duration-300 hover:scale-105">
+                <div className="animate-mascot transition-transform duration-[var(--motion-slow)] hover:scale-105">
                   <img
                     src={DESKTOP_MASCOT_IMAGE}
                     alt="PayPage Mascot"
@@ -176,7 +176,7 @@ export function LandingHero() {
                 <p className="max-w-lg text-base font-normal leading-relaxed text-neutral-600 sm:text-lg lg:text-xl">
                   Set up your PayPage in minutes.
                   <br />
-                  Customise your link and start selling.
+                  Customize your link and start selling.
                 </p>
               </div>
 
@@ -189,9 +189,9 @@ export function LandingHero() {
                   to="/signup"
                   className="press-spring btn-sheen group inline-flex items-center justify-center rounded-full bg-neutral-950 px-9 py-4 text-base font-bold text-white shadow-md hover:shadow-xl sm:text-lg"
                 >
-                  <span>Create my PayPage</span>
+                  <span>Create your PayPage</span>
                   <ArrowRight
-                    className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    className="ml-2 h-4 w-4 transition-transform duration-[var(--motion-normal)] group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </Link>
@@ -223,15 +223,15 @@ export function LandingHero() {
           data-purpose="headline-container"
         >
           <h1 className="mb-3 text-3xl font-extrabold leading-tight tracking-tight text-neutral-900 sm:text-4xl">
-            One link.
-            <br />
-            Everything you sell.
-          </h1>
-          <p className="px-2 text-sm font-normal leading-relaxed text-neutral-600 sm:text-base">
-            Set up your PayPage in minutes.
-            <br />
-            Customise your link and start selling.
-          </p>
+          One link.
+          <br />
+          Everything you sell.
+        </h1>
+        <p className="px-2 text-sm font-normal leading-relaxed text-neutral-600 sm:text-base">
+          Set up your PayPage in minutes.
+          <br />
+          Customize your link and start selling.
+        </p>
         </div>
 
         <div
@@ -243,7 +243,7 @@ export function LandingHero() {
             to="/signup"
             className="press-spring btn-sheen inline-flex items-center justify-center rounded-full bg-neutral-950 px-8 py-3.5 text-sm font-bold text-white shadow-md sm:text-base"
           >
-            Create my PayPage
+            Create your PayPage
           </Link>
         </div>
 

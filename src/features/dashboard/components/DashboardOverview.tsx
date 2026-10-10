@@ -31,7 +31,7 @@ export function DashboardOverview() {
     <div className="space-y-6">
       <PageHeader
         title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        description="Here’s how your PayPage is doing."
+        description="Here's how your PayPage is performing."
         actions={<QuickActions />}
       />
 
@@ -50,8 +50,8 @@ export function DashboardOverview() {
         </div>
       ) : isFailed ? (
         <ErrorState
-          title="We couldn’t load your overview"
-          description="Something went wrong while fetching your stats. Please try again."
+          title="Couldn't load your overview"
+          description="Check your connection and try again."
           isRetrying={isFetching || balance.isFetching}
           onRetry={() => {
             void refetch()
@@ -71,15 +71,15 @@ export function DashboardOverview() {
                     <Amount value={balance.data.pending} /> pending
                   </>
                 ) : (
-                  'Ready to withdraw'
+                  'Settled and ready to withdraw'
                 )
               }
             />
             <StatCard
               icon={TrendingUp}
-              label="Total earnings"
+              label="Total earned"
               value={<Amount value={balance.data.total_earned} />}
-              hint="Net of platform fees"
+              hint="After platform fees"
             />
             <StatCard icon={Package} label="Product sales" value={data.productSales} hint="Paid orders" />
             <StatCard

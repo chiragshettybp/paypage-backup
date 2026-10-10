@@ -289,6 +289,8 @@ export interface StorefrontTheme {
   tabInactiveBackground: string
   tabInactiveText: string
   fontFamily: string
+  radius: 'sm' | 'md' | 'lg' | 'xl' | 'full'
+  shadow: 'none' | 'sm' | 'md' | 'lg'
   contentType: 'products' | 'grid'
 }
 

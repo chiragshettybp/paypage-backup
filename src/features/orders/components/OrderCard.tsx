@@ -85,7 +85,7 @@ export function OrderCard({ order, role }: OrderCardProps) {
                 +<Amount value={order.creator_net_amount} />
               </span>
             ) : (
-              <span className="text-xs text-muted">{role === 'seller' ? 'Earning' : 'Paid'}</span>
+              <span className="text-xs text-muted">{role === 'seller' ? 'Earned' : 'Paid'}</span>
             )}
           </div>
         </div>
@@ -144,8 +144,8 @@ export function OrderCard({ order, role }: OrderCardProps) {
             ) : (
               <p className="text-xs text-muted">
                 {order.status === 'pending'
-                  ? 'Platform fees are calculated the moment this payment completes.'
-                  : 'No fee breakdown is available for this order.'}
+                  ? 'Fees show once payment completes.'
+                  : 'No earnings breakdown for this order.'}
               </p>
             )}
           </div>
@@ -154,3 +154,4 @@ export function OrderCard({ order, role }: OrderCardProps) {
     </li>
   )
 }
+

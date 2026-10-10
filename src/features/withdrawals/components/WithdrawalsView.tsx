@@ -38,7 +38,7 @@ function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
           <p className="mt-1 text-xs text-danger">{withdrawal.failure_reason}</p>
         ) : null}
         {withdrawal.status === 'completed' && withdrawal.reference_id ? (
-          <p className="mt-1 text-xs text-muted">UTR Number: {withdrawal.reference_id}</p>
+          <p className="mt-1 text-xs text-muted">UTR: {withdrawal.reference_id}</p>
         ) : null}
       </div>
       <span className="shrink-0 text-sm font-semibold">
@@ -84,12 +84,12 @@ function PayoutDetailsCard({ payoutReady }: { payoutReady: boolean }) {
             {visible ? (
               <>
                 <EyeOff className="size-3.5" aria-hidden="true" />
-                Hide
+                Hide details
               </>
             ) : (
               <>
                 <Eye className="size-3.5" aria-hidden="true" />
-                Show
+                Show details
               </>
             )}
           </Button>
@@ -123,7 +123,7 @@ function PayoutDetailsCard({ payoutReady }: { payoutReady: boolean }) {
             to="/dashboard?view=settings"
             className="rounded font-medium text-accent-soft-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            Add your bank details in Settings
+            Add your bank details in Settings → Payout details
           </Link>
         </p>
       )}
@@ -157,7 +157,7 @@ export function WithdrawalsView() {
     <div className="space-y-6">
       <PageHeader
         title="Withdrawals"
-        description="Your available balance and the withdrawal requests you've submitted for review."
+        description="See your available balance and track withdrawal requests under review."
       />
 
       {moneyLoading ? (
@@ -168,7 +168,7 @@ export function WithdrawalsView() {
       ) : moneyUnreadable ? (
         <ErrorState
           title="We couldn't load your balance"
-          description="Something went wrong while fetching your available balance. Please try again."
+          description="Check your connection and try again."
           isRetrying={balance.isFetching}
           onRetry={() => balance.refetch()}
         />
@@ -204,7 +204,7 @@ export function WithdrawalsView() {
         ) : withdrawals.isError ? (
           <ErrorState
             title="We couldn't load your withdrawals"
-            description="Something went wrong while fetching your withdrawal history. Please try again."
+            description="Check your connection and try again."
             isRetrying={withdrawals.isFetching}
             onRetry={() => withdrawals.refetch()}
           />
@@ -212,7 +212,7 @@ export function WithdrawalsView() {
           <EmptyState
             icon={Banknote}
             title="No withdrawals yet"
-            description="Your withdrawal requests will appear here once you make them."
+            description="Withdrawal requests you submit will appear here."
           />
         ) : (
           <ul className="divide-y divide-separator overflow-hidden rounded-xl border border-border bg-surface shadow-sm">

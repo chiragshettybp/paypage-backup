@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+﻿import { useNavigate } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { ArrowUpRight, Banknote, CalendarPlus, PackagePlus } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
@@ -23,7 +23,7 @@ export function QuickActions() {
         variant="tertiary"
         className="min-h-11"
         isDisabled={!viewHref}
-        aria-label={viewHref ? undefined : 'View PayPage — add a username in Settings first'}
+        aria-label={viewHref ? undefined : 'Choose a username in Settings to view your PayPage'}
         onPress={() => viewHref && navigate(viewHref)}
       >
         View PayPage
@@ -31,8 +31,9 @@ export function QuickActions() {
       </Button>
       <Button size="md" variant="tertiary" className="min-h-11" onPress={() => navigate('/dashboard?view=withdrawals')}>
         <Banknote className="size-4" aria-hidden="true" />
-        Withdraw
+        Request withdrawal
       </Button>
     </div>
   )
 }
+

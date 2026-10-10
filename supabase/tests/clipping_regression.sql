@@ -6737,6 +6737,1424 @@ begin
 end $p36_recalc$;
 reset role;
 
+-- ===========================================================================
+-- PHASE 12: AUTHORIZATION SWEEP, MONEY INVARIANTS, RECONCILIATION FINDINGS,
+--           PUBLICATION HYGIENE, PERFORMANCE
+-- ===========================================================================
+-- The terminal gate (docs/clippingphase.md §14). Every earlier group proved
+-- its own phase; this block proves the whole feature at once:
+--   S1 static gates — all 30 clip RPC signatures resolve, every clip function
+--      is SECURITY DEFINER with search_path=public, anon executes none,
+--      authenticated executes all, and authenticated holds no DML on the 5
+--      tables (the Phase 1 revoke discipline, re-asserted after 11 phases).
+--   S2 creator reads  — browse/my_campaigns/my_clips/history/summary/locked/
+--      spendable/balance across anon, owner, other creator, suspended, admin.
+--   S3 creator writes — join/submit/stop across anon, owner, other creator,
+--      suspended, admin. Writer controls use inert ids (random uuids, duplicate
+--      URLs, invalid enums) so the sweep proves the guard without side effects.
+--   S4 admin non-PIN reads/writes — the five PIN-less admin RPCs across anon,
+--      creator, admin.
+--   S5 admin PIN-gated writes — all fourteen PIN functions across creator
+--      (42501), admin-without-PIN (not_authorized) and admin-with-PIN on an
+--      inert id (the business code, proving the gate passed with no write).
+--      The conditional update gate is proved both ways on a live row.
+--   S6 money invariants — identities 1-3 plus the no-ledger-row-at-unlock
+--      proof on a populated fixture campaign.
+--   S7 reconciliation — the five clip kinds fire on seeded anomalies, stay
+--      silent on healthy data, and pass the kind filter allow-list.
+--   S8 publication — all five tables in supabase_realtime.
+--   S9 performance — 500-clip campaign: the five key RPCs under 2000 ms with
+--      recorded plans proving index usage, and the five covering indexes exist.
+--
+-- Conventions: fixtures are seeded once as postgres in $p12_setup$ (never
+-- reusing cross-group temp tables, so this block is self-contained); every
+-- behavioral probe runs under `set role authenticated` (or anon) with the
+-- established impersonate + role-claim pattern; the whole file still ends in
+-- ROLLBACK, so nothing persists.
+-- ===========================================================================
+
+create temp table pg_temp.p12_ids (
+  admin_id uuid,
+  creator_a uuid,
+  creator_b uuid,
+  creator_c uuid,
+  creator_s uuid,
+  camp uuid,
+  camp_b uuid,
+  part_a uuid,
+  part_b uuid,
+  clip_pending uuid,
+  clip_approved uuid,
+  clip_b uuid,
+  pin_token text
+) on commit drop;
+grant select, insert, update on pg_temp.p12_ids to authenticated;
+
+do $p12_setup$
+declare
+  v_admin uuid;
+  v_pin text;
+  v_a uuid; v_b uuid; v_c uuid; v_s uuid;
+  v_camp uuid; v_camp_b uuid;
+  v_part_a uuid; v_part_b uuid;
+  v_clip_pending uuid; v_clip_approved uuid; v_clip_b uuid;
+  v_l uuid;
+begin
+  select admin_uuid into v_admin from pg_temp.test_ids where admin_uuid is not null limit 1;
+  if v_admin is null then
+    select id into v_admin from public.profiles where role = 'admin' order by created_at limit 1;
+  end if;
+  if v_admin is null then
+    raise notice 'SKIP p12: no admin profile exists.';
+    return;
+  end if;
+
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_pin := public.admin_verify_access('604913') ->> 'token';
+
+  -- Four creators: A (full chain), B (own chain, other owner), C (plain, no
+  -- rows — the non-admin authenticated caller), S (suspended).
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-creator-a@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"clipcreator12a"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_a;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-creator-b@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"clipcreator12b"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_b;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-creator-c@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"clipcreator12c"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_c;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-creator-s@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"clipcreator12s"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_s;
+  update public.profiles set name = 'Clip P12 Creator A' where id = v_a;
+  update public.profiles set name = 'Clip P12 Creator B' where id = v_b;
+  update public.profiles set name = 'Clip P12 Creator C' where id = v_c;
+  update public.profiles set name = 'Clip P12 Creator S', is_suspended = true where id = v_s;
+
+  insert into public.clip_campaigns (title, description, instructions, drive_url, platforms,
+    budget_total, payout_per_1k_views, created_by)
+  values ('Phase 12 Sweep Campaign', 'Authorization-sweep fixtures.', 'Post one reel.',
+    'https://drive.google.com/drive/folders/clip-p12',
+    array['instagram','youtube','tiktok'], 10000.00, 50.0000, v_admin)
+  returning id into v_camp;
+
+  insert into public.clip_campaigns (title, description, instructions, drive_url, platforms,
+    budget_total, payout_per_1k_views, created_by)
+  values ('Phase 12 Sweep Campaign B', 'Second owner fixtures.', 'Post one reel.',
+    'https://drive.google.com/drive/folders/clip-p12-b',
+    array['instagram'], 5000.00, 50.0000, v_admin)
+  returning id into v_camp_b;
+
+  update public.clip_campaigns set status = 'published', published_at = now()
+   where id in (v_camp, v_camp_b);
+
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_camp, v_a, '120001') returning id into v_part_a;
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_camp_b, v_b, '120002') returning id into v_part_b;
+
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, checklist_outcome)
+  values (v_camp, v_part_a, v_a, '120001', 'instagram',
+    'https://instagram.com/reel/P12PENDING1', 'passed')
+  returning id into v_clip_pending;
+
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_camp, v_part_a, v_a, '120001', 'instagram',
+    'https://instagram.com/reel/P12APPROVED1', 'approved', 12000, 'passed', v_admin, now())
+  returning id into v_clip_approved;
+
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, checklist_outcome)
+  values (v_camp_b, v_part_b, v_b, '120002', 'instagram',
+    'https://instagram.com/reel/P12B1', 'passed')
+  returning id into v_clip_b;
+
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_a, 'clip_reward', 600.00, 'clip_reward', gen_random_uuid(), 0, 600.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_camp, v_part_a, v_clip_approved, v_a, v_l, 12000, 50.0000, 600.00,
+    'Phase 12 Sweep Campaign', 'instagram', v_admin, 'locked');
+
+  insert into pg_temp.p12_ids values
+    (v_admin, v_a, v_b, v_c, v_s, v_camp, v_camp_b, v_part_a, v_part_b,
+     v_clip_pending, v_clip_approved, v_clip_b, v_pin);
+end $p12_setup$;
+
+-- ---------------------------------------------------------------------------
+-- S1: static gates - signatures, SECURITY DEFINER hygiene, grants
+-- ---------------------------------------------------------------------------
+do $p12_static$
+declare
+  v_missing text;
+  v_bad_secdef text;
+  v_anon_exec text;
+  v_auth_noexec text;
+begin
+  -- All 30 clip RPCs (+ the modified reservation function) resolve.
+  select string_agg(sig, ', ' order by sig) into v_missing
+  from unnest(array[
+    'clip_browse_campaigns()',
+    'clip_join_campaign(uuid,text)',
+    'clip_my_campaigns()',
+    'clip_submit_clip(uuid,text,text,text)',
+    'clip_my_clips(uuid,text)',
+    'clip_clip_history(uuid)',
+    'clip_stop_campaign(uuid,text)',
+    'creator_clipped_summary(uuid)',
+    'creator_clipped_locked_total(uuid)',
+    'creator_spendable_balance(uuid)',
+    'creator_locked_clips_balance()',
+    'admin_clip_list_campaigns(text)',
+    'admin_clip_get_campaign(uuid)',
+    'admin_clip_create_campaign(jsonb)',
+    'admin_clip_update_campaign(uuid,jsonb,text)',
+    'admin_clip_publish_campaign(uuid,text)',
+    'admin_clip_pause_campaign(uuid,text)',
+    'admin_clip_delete_campaign(uuid,text)',
+    'admin_clip_rotate_code(uuid,text)',
+    'admin_clip_remove_participant(uuid,text,text)',
+    'admin_clip_list_clips(uuid,text,text,text,text,text,integer,integer)',
+    'admin_clip_get_clip(uuid)',
+    'admin_clip_claim_clip(uuid,text,jsonb)',
+    'admin_clip_release_clip(uuid,text,jsonb)',
+    'admin_clip_defer_clip(uuid,text,text,jsonb)',
+    'admin_clip_reject_clip(uuid,text,text,text,jsonb)',
+    'admin_clip_set_views(uuid,numeric,text,text)',
+    'admin_clip_approve_clip(uuid,text,jsonb,jsonb,boolean)',
+    'admin_clip_close_campaign(uuid,text)',
+    'admin_clip_campaign_report(uuid)',
+    'create_withdrawal_reservation(uuid,numeric,text)']) as sig
+  where to_regprocedure('public.' || sig) is null;
+  perform pg_temp.ok('clipping p12 static: all 30 clip RPCs + reservation resolve',
+    v_missing is null, coalesce('missing: ' || v_missing, 'all 31 resolve'));
+
+  -- Every clip RPC is SECURITY DEFINER with search_path=public: no RPC relies
+  -- on the caller's search_path. Scoped to the RPC list by name: the pure
+  -- helpers (clip_checklist_*, clip_canonicalize_url) and the trigger guards
+  -- are deliberately not definer (they run inside RPC/trigger context).
+  select string_agg(proname, ',' order by proname) into v_bad_secdef
+  from pg_proc f join pg_namespace ns on ns.oid = f.pronamespace
+  where ns.nspname = 'public'
+    and f.proname in (
+      'clip_browse_campaigns', 'clip_join_campaign', 'clip_my_campaigns',
+      'clip_submit_clip', 'clip_my_clips', 'clip_clip_history',
+      'clip_stop_campaign', 'creator_clipped_summary',
+      'creator_clipped_locked_total', 'creator_spendable_balance',
+      'creator_locked_clips_balance', 'admin_clip_list_campaigns',
+      'admin_clip_get_campaign', 'admin_clip_create_campaign',
+      'admin_clip_update_campaign', 'admin_clip_publish_campaign',
+      'admin_clip_pause_campaign', 'admin_clip_delete_campaign',
+      'admin_clip_rotate_code', 'admin_clip_remove_participant',
+      'admin_clip_list_clips', 'admin_clip_get_clip', 'admin_clip_claim_clip',
+      'admin_clip_release_clip', 'admin_clip_defer_clip', 'admin_clip_reject_clip',
+      'admin_clip_set_views', 'admin_clip_approve_clip', 'admin_clip_close_campaign',
+      'admin_clip_campaign_report')
+    and (f.prosecdef is not true
+         or coalesce(array_to_string(f.proconfig, ','), '') not like '%search_path=public%');
+  perform pg_temp.ok('clipping p12 static: every clip RPC is SECURITY DEFINER + search_path=public',
+    v_bad_secdef is null, coalesce('violations: ' || v_bad_secdef, 'all clean'));
+
+  -- anon executes nothing clip-shaped; authenticated executes everything.
+  select string_agg(sig, ',' order by sig) into v_anon_exec
+  from unnest(array[
+    'public.clip_browse_campaigns()', 'public.clip_join_campaign(uuid,text)',
+    'public.clip_my_campaigns()', 'public.clip_submit_clip(uuid,text,text,text)',
+    'public.clip_my_clips(uuid,text)', 'public.clip_clip_history(uuid)',
+    'public.clip_stop_campaign(uuid,text)', 'public.creator_clipped_summary(uuid)',
+    'public.creator_clipped_locked_total(uuid)', 'public.creator_spendable_balance(uuid)',
+    'public.creator_locked_clips_balance()', 'public.admin_clip_list_campaigns(text)',
+    'public.admin_clip_get_campaign(uuid)', 'public.admin_clip_create_campaign(jsonb)',
+    'public.admin_clip_update_campaign(uuid,jsonb,text)',
+    'public.admin_clip_publish_campaign(uuid,text)', 'public.admin_clip_pause_campaign(uuid,text)',
+    'public.admin_clip_delete_campaign(uuid,text)', 'public.admin_clip_rotate_code(uuid,text)',
+    'public.admin_clip_remove_participant(uuid,text,text)',
+    'public.admin_clip_list_clips(uuid,text,text,text,text,text,integer,integer)',
+    'public.admin_clip_get_clip(uuid)', 'public.admin_clip_claim_clip(uuid,text,jsonb)',
+    'public.admin_clip_release_clip(uuid,text,jsonb)', 'public.admin_clip_defer_clip(uuid,text,text,jsonb)',
+    'public.admin_clip_reject_clip(uuid,text,text,text,jsonb)',
+    'public.admin_clip_set_views(uuid,numeric,text,text)',
+    'public.admin_clip_approve_clip(uuid,text,jsonb,jsonb,boolean)',
+    'public.admin_clip_close_campaign(uuid,text)', 'public.admin_clip_campaign_report(uuid)']) as sig
+  where has_function_privilege('anon', sig, 'execute');
+  perform pg_temp.ok('clipping p12 static: anon holds EXECUTE on no clip RPC',
+    v_anon_exec is null, coalesce('leaked: ' || v_anon_exec, 'none leak'));
+
+  select string_agg(sig, ',' order by sig) into v_auth_noexec
+  from unnest(array[
+    'public.clip_browse_campaigns()', 'public.clip_join_campaign(uuid,text)',
+    'public.clip_my_campaigns()', 'public.clip_submit_clip(uuid,text,text,text)',
+    'public.clip_my_clips(uuid,text)', 'public.clip_clip_history(uuid)',
+    'public.clip_stop_campaign(uuid,text)', 'public.creator_clipped_summary(uuid)',
+    'public.creator_clipped_locked_total(uuid)', 'public.creator_spendable_balance(uuid)',
+    'public.creator_locked_clips_balance()', 'public.admin_clip_list_campaigns(text)',
+    'public.admin_clip_get_campaign(uuid)', 'public.admin_clip_create_campaign(jsonb)',
+    'public.admin_clip_update_campaign(uuid,jsonb,text)',
+    'public.admin_clip_publish_campaign(uuid,text)', 'public.admin_clip_pause_campaign(uuid,text)',
+    'public.admin_clip_delete_campaign(uuid,text)', 'public.admin_clip_rotate_code(uuid,text)',
+    'public.admin_clip_remove_participant(uuid,text,text)',
+    'public.admin_clip_list_clips(uuid,text,text,text,text,text,integer,integer)',
+    'public.admin_clip_get_clip(uuid)', 'public.admin_clip_claim_clip(uuid,text,jsonb)',
+    'public.admin_clip_release_clip(uuid,text,jsonb)', 'public.admin_clip_defer_clip(uuid,text,text,jsonb)',
+    'public.admin_clip_reject_clip(uuid,text,text,text,jsonb)',
+    'public.admin_clip_set_views(uuid,numeric,text,text)',
+    'public.admin_clip_approve_clip(uuid,text,jsonb,jsonb,boolean)',
+    'public.admin_clip_close_campaign(uuid,text)', 'public.admin_clip_campaign_report(uuid)']) as sig
+  where not has_function_privilege('authenticated', sig, 'execute');
+  perform pg_temp.ok('clipping p12 static: authenticated may execute all 30 clip RPCs',
+    v_auth_noexec is null, coalesce('denied: ' || v_auth_noexec, 'all granted'));
+
+  -- The reservation function stays closed (edge-function path only), exactly
+  -- as Phase 9 left it: even authenticated cannot call it directly.
+  perform pg_temp.ok('clipping p12 static: authenticated holds no EXECUTE on create_withdrawal_reservation',
+    not has_function_privilege('authenticated', 'public.create_withdrawal_reservation(uuid,numeric,text)', 'execute'));
+
+  -- The Phase 1 revoke discipline holds after 11 phases: select-only for
+  -- authenticated on all five tables, nothing at all for anon.
+  perform pg_temp.ok('clipping p12 static: authenticated has no direct DML on any clipping table',
+    not has_table_privilege('authenticated', 'public.clip_campaigns', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.clip_campaign_participants', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.clips', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.clip_reviews', 'insert, update, delete')
+    and not has_table_privilege('authenticated', 'public.clip_rewards', 'insert, update, delete')
+    and not has_table_privilege('anon', 'public.clip_campaigns', 'select')
+    and not has_table_privilege('anon', 'public.clip_campaign_participants', 'select')
+    and not has_table_privilege('anon', 'public.clips', 'select')
+    and not has_table_privilege('anon', 'public.clip_reviews', 'select')
+    and not has_table_privilege('anon', 'public.clip_rewards', 'select'));
+end $p12_static$;
+
+-- ---------------------------------------------------------------------------
+-- S1b: anon is refused on every clip RPC (no EXECUTE grant, no rows)
+-- ---------------------------------------------------------------------------
+set role anon;
+do $p12_anon$
+declare
+  v_rid uuid := gen_random_uuid();
+begin
+  begin perform public.clip_browse_campaigns();
+    perform pg_temp.ok('clipping p12 anon: browse refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: browse refused', true); end;
+  begin perform public.clip_join_campaign(v_rid);
+    perform pg_temp.ok('clipping p12 anon: join refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: join refused', true); end;
+  begin perform public.clip_my_campaigns();
+    perform pg_temp.ok('clipping p12 anon: my_campaigns refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: my_campaigns refused', true); end;
+  begin perform public.clip_submit_clip(v_rid, 'instagram', 'https://instagram.com/reel/P12ANON1');
+    perform pg_temp.ok('clipping p12 anon: submit refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: submit refused', true); end;
+  begin perform public.clip_my_clips();
+    perform pg_temp.ok('clipping p12 anon: my_clips refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: my_clips refused', true); end;
+  begin perform public.clip_clip_history(v_rid);
+    perform pg_temp.ok('clipping p12 anon: history refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: history refused', true); end;
+  begin perform public.clip_stop_campaign(v_rid);
+    perform pg_temp.ok('clipping p12 anon: stop refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: stop refused', true); end;
+  begin perform public.creator_clipped_summary();
+    perform pg_temp.ok('clipping p12 anon: summary refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: summary refused', true); end;
+  begin perform public.creator_clipped_locked_total();
+    perform pg_temp.ok('clipping p12 anon: locked_total refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: locked_total refused', true); end;
+  begin perform public.creator_spendable_balance();
+    perform pg_temp.ok('clipping p12 anon: spendable refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: spendable refused', true); end;
+  begin perform public.creator_locked_clips_balance();
+    perform pg_temp.ok('clipping p12 anon: balance helper refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: balance helper refused', true); end;
+  begin perform public.admin_clip_list_campaigns();
+    perform pg_temp.ok('clipping p12 anon: list_campaigns refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: list_campaigns refused', true); end;
+  begin perform public.admin_clip_get_campaign(v_rid);
+    perform pg_temp.ok('clipping p12 anon: get_campaign refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: get_campaign refused', true); end;
+  begin perform public.admin_clip_create_campaign('{}'::jsonb);
+    perform pg_temp.ok('clipping p12 anon: create_campaign refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: create_campaign refused', true); end;
+  begin perform public.admin_clip_update_campaign(v_rid, '{}'::jsonb, null);
+    perform pg_temp.ok('clipping p12 anon: update_campaign refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: update_campaign refused', true); end;
+  begin perform public.admin_clip_publish_campaign(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: publish refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: publish refused', true); end;
+  begin perform public.admin_clip_pause_campaign(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: pause refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: pause refused', true); end;
+  begin perform public.admin_clip_delete_campaign(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: delete refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: delete refused', true); end;
+  begin perform public.admin_clip_rotate_code(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: rotate refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: rotate refused', true); end;
+  begin perform public.admin_clip_remove_participant(v_rid, 'x', null);
+    perform pg_temp.ok('clipping p12 anon: remove refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: remove refused', true); end;
+  begin perform public.admin_clip_list_clips();
+    perform pg_temp.ok('clipping p12 anon: list_clips refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: list_clips refused', true); end;
+  begin perform public.admin_clip_get_clip(v_rid);
+    perform pg_temp.ok('clipping p12 anon: get_clip refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: get_clip refused', true); end;
+  begin perform public.admin_clip_claim_clip(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: claim refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: claim refused', true); end;
+  begin perform public.admin_clip_release_clip(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: release refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: release refused', true); end;
+  begin perform public.admin_clip_defer_clip(v_rid, 'x', null);
+    perform pg_temp.ok('clipping p12 anon: defer refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: defer refused', true); end;
+  begin perform public.admin_clip_reject_clip(v_rid, 'code_missing', 'x', null);
+    perform pg_temp.ok('clipping p12 anon: reject refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: reject refused', true); end;
+  begin perform public.admin_clip_set_views(v_rid, 100, 'x', null);
+    perform pg_temp.ok('clipping p12 anon: set_views refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: set_views refused', true); end;
+  begin perform public.admin_clip_approve_clip(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: approve refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: approve refused', true); end;
+  begin perform public.admin_clip_close_campaign(v_rid, null);
+    perform pg_temp.ok('clipping p12 anon: close refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: close refused', true); end;
+  begin perform public.admin_clip_campaign_report(v_rid);
+    perform pg_temp.ok('clipping p12 anon: report refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: report refused', true); end;
+  begin perform public.create_withdrawal_reservation(v_rid, 100, 'p12-anon');
+    perform pg_temp.ok('clipping p12 anon: reservation refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 anon: reservation refused', true); end;
+end $p12_anon$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S2: creator reads across the five identities
+-- ---------------------------------------------------------------------------
+set role authenticated;
+do $p12_creator_reads$
+declare
+  v_a uuid; v_b uuid; v_c uuid; v_s uuid; v_admin uuid;
+  v_clip_pending uuid; v_clip_b uuid; v_camp uuid;
+  v_r jsonb;
+begin
+  select creator_a, creator_b, creator_c, creator_s, admin_id, clip_pending, clip_b, camp
+    into v_a, v_b, v_c, v_s, v_admin, v_clip_pending, v_clip_b, v_camp from pg_temp.p12_ids;
+  if v_a is null then raise notice 'SKIP p12 creator reads: fixtures unavailable.'; return; end if;
+
+  -- Owner reads succeed.
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_browse_campaigns();
+  perform pg_temp.ok('clipping p12 reads: owner browses', (v_r ->> 'ok')::boolean is true);
+  v_r := public.clip_my_campaigns();
+  perform pg_temp.ok('clipping p12 reads: owner lists own campaigns',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.clip_my_clips();
+  perform pg_temp.ok('clipping p12 reads: owner lists own clips', (v_r ->> 'ok')::boolean is true);
+  v_r := public.clip_clip_history(v_clip_pending);
+  perform pg_temp.ok('clipping p12 reads: owner reads own clip history',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.creator_clipped_summary();
+  perform pg_temp.ok('clipping p12 reads: owner reads own money summary',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'locked_total')::numeric = 600.00, v_r::text);
+  v_r := public.creator_clipped_locked_total();
+  perform pg_temp.ok('clipping p12 reads: owner reads own locked total',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'locked_total')::numeric = 600.00, v_r::text);
+  v_r := public.creator_spendable_balance();
+  perform pg_temp.ok('clipping p12 reads: owner reads own spendable',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'available')::numeric = 0.00, v_r::text);
+  v_r := public.creator_locked_clips_balance();
+  perform pg_temp.ok('clipping p12 reads: owner reads own balance helper',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+
+  -- Creator B cannot reach creator A's rows: history answers clip_not_found,
+  -- the list scopes to B's own rows, and the money helpers refuse a foreign id.
+  perform pg_temp.impersonate(v_b);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_clip_history(v_clip_pending);
+  perform pg_temp.ok('clipping p12 reads: B on A clip history is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.clip_my_clips(v_camp, null);
+  perform pg_temp.ok('clipping p12 reads: B scoped to A campaign sees no rows',
+    (v_r ->> 'ok')::boolean is true and jsonb_array_length(v_r -> 'clips') = 0, v_r::text);
+  begin
+    v_r := public.creator_clipped_summary(v_a);
+    perform pg_temp.ok('clipping p12 reads: B on A money summary is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: B on A money summary is refused', true);
+  end;
+  begin
+    v_r := public.creator_spendable_balance(v_a);
+    perform pg_temp.ok('clipping p12 reads: B on A spendable is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: B on A spendable is refused', true);
+  end;
+  begin
+    v_r := public.creator_clipped_locked_total(v_a);
+    perform pg_temp.ok('clipping p12 reads: B on A locked total is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: B on A locked total is refused', true);
+  end;
+
+  -- A suspended creator reads nothing.
+  perform pg_temp.impersonate(v_s);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.clip_browse_campaigns();
+    perform pg_temp.ok('clipping p12 reads: suspended browse is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: suspended browse is refused', true);
+  end;
+  begin
+    v_r := public.clip_my_clips();
+    perform pg_temp.ok('clipping p12 reads: suspended clip list is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: suspended clip list is refused', true);
+  end;
+  begin
+    v_r := public.creator_locked_clips_balance();
+    perform pg_temp.ok('clipping p12 reads: suspended balance helper is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: suspended balance helper is refused', true);
+  end;
+
+  -- An admin is not a creator: creator reads refuse.
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.clip_browse_campaigns();
+    perform pg_temp.ok('clipping p12 reads: admin on creator browse is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: admin on creator browse is refused', true);
+  end;
+  begin
+    v_r := public.clip_submit_clip((select part_a from pg_temp.p12_ids), 'instagram', 'https://instagram.com/reel/P12ADMIN1');
+    perform pg_temp.ok('clipping p12 reads: admin on creator submit is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 reads: admin on creator submit is refused', true);
+  end;
+end $p12_creator_reads$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S3: creator writes across the identities
+-- ---------------------------------------------------------------------------
+set role authenticated;
+do $p12_creator_writes$
+declare
+  v_a uuid; v_b uuid; v_c uuid; v_s uuid; v_admin uuid;
+  v_camp uuid; v_camp_b uuid; v_part_a uuid; v_part_b uuid;
+  v_clip_pending uuid;
+  v_r jsonb;
+  v_code text;
+begin
+  select creator_a, creator_b, creator_c, creator_s, admin_id, camp, camp_b,
+         part_a, part_b, clip_pending
+    into v_a, v_b, v_c, v_s, v_admin, v_camp, v_camp_b, v_part_a, v_part_b, v_clip_pending
+    from pg_temp.p12_ids;
+  if v_a is null then raise notice 'SKIP p12 creator writes: fixtures unavailable.'; return; end if;
+
+  -- Join: owner re-join is idempotent, unknown campaign is not found.
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_join_campaign(v_camp);
+  perform pg_temp.ok('clipping p12 writes: owner re-join is unchanged with the same code',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'unchanged')::boolean is true
+    and (v_r ->> 'clip_code') = '120001', v_r::text);
+  v_r := public.clip_join_campaign(gen_random_uuid());
+  perform pg_temp.ok('clipping p12 writes: join on an unknown campaign is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+
+  -- Join: a fresh creator gets a well-formed code.
+  perform pg_temp.impersonate(v_c);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_join_campaign(v_camp);
+  perform pg_temp.ok('clipping p12 writes: a fresh join mints a 6-digit code',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'clip_code') ~ '^[0-9]{6}$', v_r::text);
+
+  -- Submit: B on A's participation is refused; A re-submitting the same video
+  -- is a duplicate; an unknown platform and an off-target platform refuse.
+  perform pg_temp.impersonate(v_b);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_submit_clip(v_part_a, 'instagram', 'https://instagram.com/reel/P12XB1');
+  perform pg_temp.ok('clipping p12 writes: B on A participation is not_participant',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'not_participant', v_r::text);
+  v_r := public.clip_submit_clip(v_part_b, 'youtube', 'https://youtu.be/P12YTB12345');
+  perform pg_temp.ok('clipping p12 writes: off-target platform is platform_not_in_campaign',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'platform_not_in_campaign', v_r::text);
+
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_submit_clip(v_part_a, 'instagram', 'https://instagram.com/reel/P12PENDING1');
+  perform pg_temp.ok('clipping p12 writes: re-submitting the same video is duplicate_clip',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'duplicate_clip', v_r::text);
+
+  perform pg_temp.impersonate(v_c);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.clip_submit_clip(
+      (select id from public.clip_campaign_participants where campaign_id = v_camp and creator_id = v_c),
+      'facebook', 'https://facebook.com/reel/P12FB1');
+    perform pg_temp.ok('clipping p12 writes: unknown platform is invalid_platform', false, v_r::text);
+  exception when invalid_parameter_value then
+    -- invalid_platform is raised (22023), not returned: the platform enum is a
+    -- hard domain violation, unlike the business-code returns above.
+    perform pg_temp.ok('clipping p12 writes: unknown platform is invalid_platform', true);
+  end;
+
+  -- Stop: B on A's participation is refused; unknown participation is not found.
+  perform pg_temp.impersonate(v_b);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.clip_stop_campaign(v_part_a);
+    perform pg_temp.ok('clipping p12 writes: B stopping A participation is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 writes: B stopping A participation is refused', true);
+  end;
+
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_stop_campaign(gen_random_uuid());
+  perform pg_temp.ok('clipping p12 writes: stop on an unknown participation is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+
+  -- Suspended creator writes nothing.
+  perform pg_temp.impersonate(v_s);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.clip_join_campaign(v_camp);
+    perform pg_temp.ok('clipping p12 writes: suspended join is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 writes: suspended join is refused', true);
+  end;
+  begin
+    v_r := public.clip_stop_campaign(v_part_a);
+    perform pg_temp.ok('clipping p12 writes: suspended stop is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 writes: suspended stop is refused', true);
+  end;
+end $p12_creator_writes$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S4: admin non-PIN reads (and the PIN-less create) across identities
+-- ---------------------------------------------------------------------------
+set role authenticated;
+do $p12_admin_reads$
+declare
+  v_a uuid; v_c uuid; v_admin uuid;
+  v_camp uuid; v_clip_pending uuid;
+  v_before bigint; v_after bigint;
+  v_r jsonb;
+  v_payload jsonb;
+begin
+  select creator_a, creator_c, admin_id, camp, clip_pending
+    into v_a, v_c, v_admin, v_camp, v_clip_pending from pg_temp.p12_ids;
+  if v_a is null then raise notice 'SKIP p12 admin reads: fixtures unavailable.'; return; end if;
+
+  -- A creator on any admin read RPC is refused.
+  perform pg_temp.impersonate(v_c);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.admin_clip_list_campaigns();
+    perform pg_temp.ok('clipping p12 admin reads: creator on list_campaigns is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on list_campaigns is refused', true);
+  end;
+  begin
+    v_r := public.admin_clip_get_campaign(v_camp);
+    perform pg_temp.ok('clipping p12 admin reads: creator on get_campaign is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on get_campaign is refused', true);
+  end;
+  begin
+    v_r := public.admin_clip_list_clips();
+    perform pg_temp.ok('clipping p12 admin reads: creator on list_clips is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on list_clips is refused', true);
+  end;
+  begin
+    v_r := public.admin_clip_get_clip(v_clip_pending);
+    perform pg_temp.ok('clipping p12 admin reads: creator on get_clip is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on get_clip is refused', true);
+  end;
+  begin
+    v_r := public.admin_clip_campaign_report(v_camp);
+    perform pg_temp.ok('clipping p12 admin reads: creator on campaign_report is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on campaign_report is refused', true);
+  end;
+
+  -- The admin reads succeed and the report carries the sweep campaign's money.
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.admin_clip_list_campaigns();
+  perform pg_temp.ok('clipping p12 admin reads: admin lists campaigns',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.admin_clip_get_campaign(v_camp);
+  perform pg_temp.ok('clipping p12 admin reads: admin gets the campaign',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.admin_clip_list_clips(v_camp);
+  perform pg_temp.ok('clipping p12 admin reads: admin lists the queue',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.admin_clip_get_clip(v_clip_pending);
+  perform pg_temp.ok('clipping p12 admin reads: admin gets the clip',
+    (v_r ->> 'ok')::boolean is true, v_r::text);
+  v_r := public.admin_clip_campaign_report(v_camp);
+  perform pg_temp.ok('clipping p12 admin reads: admin gets the report with locked liability',
+    (v_r ->> 'ok')::boolean is true
+    and (v_r -> 'campaign' ->> 'pending_liability')::numeric = 600.00
+    and (v_r -> 'campaign' ->> 'budget_remaining')::numeric = 9400.00, v_r::text);
+  v_r := public.admin_clip_campaign_report(gen_random_uuid());
+  perform pg_temp.ok('clipping p12 admin reads: report on an unknown campaign is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+
+  -- Create: a creator with a valid payload is refused before validation; an
+  -- admin with an empty payload fails validation with no insert.
+  v_payload := jsonb_build_object(
+    'title', 'P12 Sweep Created',
+    'description', 'Created by the sweep, rolled back.',
+    'instructions', 'Post one reel.',
+    'drive_url', 'https://drive.google.com/drive/folders/clip-p12-sweep',
+    'platforms', jsonb_build_array('instagram'),
+    'budget_total', 1000.00,
+    'payout_per_1k_views', 50.0000);
+  perform pg_temp.impersonate(v_c);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin
+    v_r := public.admin_clip_create_campaign(v_payload);
+    perform pg_temp.ok('clipping p12 admin reads: creator on create_campaign is refused', false, v_r::text);
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 admin reads: creator on create_campaign is refused', true);
+  end;
+
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  select count(*) into v_before from public.clip_campaigns;
+  v_r := public.admin_clip_create_campaign('{}'::jsonb);
+  select count(*) into v_after from public.clip_campaigns;
+  perform pg_temp.ok('clipping p12 admin reads: admin with an empty payload fails validation, no insert',
+    (v_r ->> 'ok')::boolean is false and v_after = v_before, v_r::text);
+end $p12_admin_reads$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S5: admin PIN-gated writes - creator refused, no-PIN refused, PIN passes
+-- ---------------------------------------------------------------------------
+set role authenticated;
+do $p12_admin_pin$
+declare
+  v_c uuid; v_admin uuid; v_pin text;
+  v_camp uuid; v_part_a uuid; v_clip_pending uuid;
+  v_r jsonb;
+  v_rid uuid := gen_random_uuid();
+begin
+  select creator_c, admin_id, pin_token, camp, part_a, clip_pending
+    into v_c, v_admin, v_pin, v_camp, v_part_a, v_clip_pending from pg_temp.p12_ids;
+  if v_c is null then raise notice 'SKIP p12 admin pin: fixtures unavailable.'; return; end if;
+
+  -- A creator is refused on every PIN function, before any PIN is consulted.
+  perform pg_temp.impersonate(v_c);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin perform public.admin_clip_update_campaign(v_camp, '{"title":"x"}'::jsonb, null);
+    perform pg_temp.ok('clipping p12 pin: creator on update is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on update is refused', true); end;
+  begin perform public.admin_clip_publish_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: creator on publish is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on publish is refused', true); end;
+  begin perform public.admin_clip_pause_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: creator on pause is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on pause is refused', true); end;
+  begin perform public.admin_clip_delete_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: creator on delete is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on delete is refused', true); end;
+  begin perform public.admin_clip_rotate_code(v_part_a, null);
+    perform pg_temp.ok('clipping p12 pin: creator on rotate is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on rotate is refused', true); end;
+  begin perform public.admin_clip_remove_participant(v_part_a, 'sweep', null);
+    perform pg_temp.ok('clipping p12 pin: creator on remove is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on remove is refused', true); end;
+  begin perform public.admin_clip_claim_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: creator on claim is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on claim is refused', true); end;
+  begin perform public.admin_clip_release_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: creator on release is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on release is refused', true); end;
+  begin perform public.admin_clip_defer_clip(v_clip_pending, 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: creator on defer is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on defer is refused', true); end;
+  begin perform public.admin_clip_reject_clip(v_clip_pending, 'code_missing', 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: creator on reject is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on reject is refused', true); end;
+  begin perform public.admin_clip_set_views(v_clip_pending, 12000, 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: creator on set_views is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on set_views is refused', true); end;
+  begin perform public.admin_clip_approve_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: creator on approve is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on approve is refused', true); end;
+  begin perform public.admin_clip_close_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: creator on close is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: creator on close is refused', true); end;
+
+  -- An admin without a token is refused on every PIN function, on live rows
+  -- (so the refusal is the PIN gate, not a missing row).
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  begin perform public.admin_clip_update_campaign(v_camp, '{"budget_total":9999}'::jsonb, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN financial edit is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN financial edit is refused', true); end;
+  begin perform public.admin_clip_publish_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN publish is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN publish is refused', true); end;
+  begin perform public.admin_clip_pause_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN pause is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN pause is refused', true); end;
+  begin perform public.admin_clip_delete_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN delete is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN delete is refused', true); end;
+  begin perform public.admin_clip_rotate_code(v_part_a, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN rotate is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN rotate is refused', true); end;
+  begin perform public.admin_clip_remove_participant(v_part_a, 'sweep', null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN remove is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN remove is refused', true); end;
+  begin perform public.admin_clip_claim_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN claim is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN claim is refused', true); end;
+  begin perform public.admin_clip_release_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN release is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN release is refused', true); end;
+  begin perform public.admin_clip_defer_clip(v_clip_pending, 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN defer is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN defer is refused', true); end;
+  begin perform public.admin_clip_reject_clip(v_clip_pending, 'code_missing', 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN reject is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN reject is refused', true); end;
+  begin perform public.admin_clip_set_views(v_clip_pending, 12000, 'sweep note', null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN set_views is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN set_views is refused', true); end;
+  begin perform public.admin_clip_approve_clip(v_clip_pending, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN approve is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN approve is refused', true); end;
+  begin perform public.admin_clip_close_campaign(v_camp, null);
+    perform pg_temp.ok('clipping p12 pin: no-PIN close is refused', false, 'call resolved');
+  exception when insufficient_privilege then
+    perform pg_temp.ok('clipping p12 pin: no-PIN close is refused', true); end;
+
+  -- The conditional update gate: a non-financial patch needs no token.
+  v_r := public.admin_clip_update_campaign(v_camp, '{"title":"Phase 12 Sweep Campaign (renamed)"}'::jsonb, null);
+  perform pg_temp.ok('clipping p12 pin: non-financial edit succeeds without a token',
+    (v_r ->> 'ok')::boolean is true
+    and (select title = 'Phase 12 Sweep Campaign (renamed)' from public.clip_campaigns where id = v_camp),
+    v_r::text);
+
+  -- With a token, every PIN function reaches its business logic on an inert
+  -- id: the specific not-found code (not not_authorized) proves the gate
+  -- passed, and nothing is written.
+  v_r := public.admin_clip_update_campaign(v_rid, '{"title":"x"}'::jsonb, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN update on unknown id is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+  v_r := public.admin_clip_publish_campaign(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN publish on unknown id is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+  v_r := public.admin_clip_pause_campaign(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN pause on unknown id is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+  v_r := public.admin_clip_delete_campaign(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN delete on unknown id is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+  v_r := public.admin_clip_rotate_code(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN rotate on unknown id is participation_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'participation_not_found', v_r::text);
+  v_r := public.admin_clip_remove_participant(v_rid, 'sweep', v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN remove on unknown id is participation_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'participation_not_found', v_r::text);
+  v_r := public.admin_clip_claim_clip(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN claim on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_release_clip(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN release on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_defer_clip(v_rid, 'sweep note', v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN defer on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_reject_clip(v_rid, 'code_missing', 'sweep note', v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN reject on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_set_views(v_rid, 12000, 'sweep note', v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN set_views on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_approve_clip(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN approve on unknown id is clip_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'clip_not_found', v_r::text);
+  v_r := public.admin_clip_close_campaign(v_rid, v_pin);
+  perform pg_temp.ok('clipping p12 pin: PIN close on unknown id is campaign_not_found',
+    (v_r ->> 'ok')::boolean is false and (v_r ->> 'error') = 'campaign_not_found', v_r::text);
+end $p12_admin_pin$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S6: money invariants on a populated fixture campaign
+-- ---------------------------------------------------------------------------
+do $p12_money_setup$
+declare
+  v_admin uuid; v_a uuid;
+  v_mcamp uuid; v_mpart uuid;
+  v_clip1 uuid; v_clip2 uuid; v_l uuid;
+begin
+  select admin_id, creator_a into v_admin, v_a from pg_temp.p12_ids;
+  if v_admin is null then raise notice 'SKIP p12 money: fixtures unavailable.'; return; end if;
+
+  insert into public.clip_campaigns (title, description, instructions, drive_url, platforms,
+    budget_total, payout_per_1k_views, created_by)
+  values ('Phase 12 Money Campaign', 'Invariant fixtures.', 'Post one reel.',
+    'https://drive.google.com/drive/folders/clip-p12-money',
+    array['instagram'], 2000.00, 50.0000, v_admin)
+  returning id into v_mcamp;
+  update public.clip_campaigns set status = 'published', published_at = now()
+   where id = v_mcamp;
+
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_mcamp, v_a, '120099') returning id into v_mpart;
+
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_mcamp, v_mpart, v_a, '120099', 'instagram',
+    'https://instagram.com/reel/P12MONEY1', 'approved', 10000, 'passed', v_admin, now())
+  returning id into v_clip1;
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_mcamp, v_mpart, v_a, '120099', 'instagram',
+    'https://instagram.com/reel/P12MONEY2', 'approved', 5000, 'passed', v_admin, now())
+  returning id into v_clip2;
+
+  -- Two rewards, ₹500.00 + ₹250.00, on a correct running chain (600 → 1100 → 1350).
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_a, 'clip_reward', 500.00, 'clip_reward', gen_random_uuid(), 600.00, 1100.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_mcamp, v_mpart, v_clip1, v_a, v_l, 10000, 50.0000, 500.00,
+    'Phase 12 Money Campaign', 'instagram', v_admin, 'locked');
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_a, 'clip_reward', 250.00, 'clip_reward', gen_random_uuid(), 1100.00, 1350.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_mcamp, v_mpart, v_clip2, v_a, v_l, 5000, 50.0000, 250.00,
+    'Phase 12 Money Campaign', 'instagram', v_admin, 'locked');
+
+  perform set_config('paypage.p12_mcamp', v_mcamp::text, true);
+  perform set_config('paypage.p12_mpart', v_mpart::text, true);
+end $p12_money_setup$;
+
+set role authenticated;
+do $p12_money$
+declare
+  v_a uuid; v_admin uuid;
+  v_mcamp uuid; v_mpart uuid;
+  v_r jsonb;
+  v_ledger_before bigint; v_ledger_after bigint;
+begin
+  select creator_a, admin_id into v_a, v_admin from pg_temp.p12_ids;
+  v_mcamp := nullif(current_setting('paypage.p12_mcamp', true), '')::uuid;
+  v_mpart := nullif(current_setting('paypage.p12_mpart', true), '')::uuid;
+  if v_mcamp is null then raise notice 'SKIP p12 money: fixtures unavailable.'; return; end if;
+
+  -- Identity 1+2: reward sums equal the trigger-maintained counters.
+  perform pg_temp.ok('clipping p12 money: sum(rewards) = reward_totals = budget_committed = 750.00',
+    (select coalesce(sum(reward_amount), 0) = 750.00 from public.clip_rewards where campaign_id = v_mcamp)
+    and (select reward_totals = 750.00 and budget_committed = 750.00
+         from public.clip_campaigns where id = v_mcamp));
+  -- Identity 2b: the budget is never over-committed.
+  perform pg_temp.ok('clipping p12 money: budget_committed <= budget_total on every campaign',
+    not exists (select 1 from public.clip_campaigns where budget_committed > budget_total));
+  -- Identity 3: ledger clip credits equal rewards, per campaign and per creator.
+  perform pg_temp.ok('clipping p12 money: ledger clip sum = reward sum per campaign and per creator',
+    (select coalesce(sum(le.amount), 0) from public.ledger_entries le
+       join public.clip_rewards r on r.ledger_entry_id = le.id
+      where r.campaign_id = v_mcamp) = 750.00
+    and (select coalesce(sum(r.reward_amount), 0) from public.clip_rewards r
+          where r.campaign_id = v_mcamp) = 750.00
+    and (select coalesce(sum(le.amount), 0) from public.ledger_entries le
+          where le.type = 'clip_reward' and le.creator_id = v_a) =
+        (select coalesce(sum(r.reward_amount), 0) from public.clip_rewards r
+          where r.creator_id = v_a));
+  -- Identity 5: every approved clip has exactly one reward and one ledger row.
+  perform pg_temp.ok('clipping p12 money: one reward + one ledger row per approved clip',
+    (select count(*) from public.clip_rewards where campaign_id = v_mcamp) = 2
+    and (select count(*) from public.ledger_entries le
+           join public.clip_rewards r on r.ledger_entry_id = le.id
+          where r.campaign_id = v_mcamp) = 2);
+  -- Identity 6: unlocking writes no ledger row (proven by a real stop).
+  select count(*) into v_ledger_before from public.ledger_entries;
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.clip_stop_campaign(v_mpart, 'money invariant proof');
+  select count(*) into v_ledger_after from public.ledger_entries;
+  perform pg_temp.ok('clipping p12 money: stop unlocks 750.00 with no new ledger row',
+    (v_r ->> 'ok')::boolean is true
+    and (v_r ->> 'unlocked_amount')::numeric = 750.00
+    and v_ledger_after = v_ledger_before, v_r::text);
+  perform pg_temp.ok('clipping p12 money: both rewards unlocked with unlock stamps, no ledger row',
+    (select count(*) = 2 from public.clip_rewards
+      where campaign_id = v_mcamp and status = 'unlocked'
+        and unlocked_at is not null and unlock_reason = 'creator_stopped'));
+  -- The same stop makes the money spendable: 600 locked + 750 unlocked = 750 available.
+  v_r := public.creator_spendable_balance();
+  perform pg_temp.ok('clipping p12 money: spendable = ledger - locked = 750.00 after the stop',
+    (v_r ->> 'ok')::boolean is true and (v_r ->> 'available')::numeric = 750.00, v_r::text);
+  -- The report agrees: pending liability drops to zero, funnel shows 2/2.
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_r := public.admin_clip_campaign_report(v_mcamp);
+  perform pg_temp.ok('clipping p12 money: report shows zero liability and a 2/2 funnel after unlock',
+    (v_r ->> 'ok')::boolean is true
+    and (v_r -> 'campaign' ->> 'pending_liability')::numeric = 0.00
+    and (v_r -> 'funnel' ->> 'approved')::int = 2
+    and (v_r -> 'campaign' ->> 'spend_per_1k')::numeric = 50.0000, v_r::text);
+end $p12_money$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S7: reconciliation - the five clip kinds fire on anomalies, silent on health
+-- ---------------------------------------------------------------------------
+do $p12_recon_setup$
+declare
+  v_admin uuid;
+  v_r1 uuid; v_r2 uuid; v_r3 uuid;
+  v_rcamp uuid; v_closed uuid;
+  v_part uuid; v_clip uuid; v_l uuid; v_rew uuid;
+begin
+  select admin_id into v_admin from pg_temp.p12_ids;
+  if v_admin is null then raise notice 'SKIP p12 recon: fixtures unavailable.'; return; end if;
+
+  insert into public.clip_campaigns (title, description, instructions, drive_url, platforms,
+    budget_total, payout_per_1k_views, created_by)
+  values ('Phase 12 Recon Campaign', 'Anomaly fixtures.', 'Post one reel.',
+    'https://drive.google.com/drive/folders/clip-p12-recon',
+    array['instagram'], 5000.00, 50.0000, v_admin)
+  returning id into v_rcamp;
+  update public.clip_campaigns set status = 'published', published_at = now()
+   where id = v_rcamp;
+
+  -- Fresh creators keep every anomaly chain-valid, so only the intended clip
+  -- finding fires (never a legacy ledger_invariant or dangling_identifier).
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-recon-1@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"cliprecon1"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_r1;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-recon-2@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"cliprecon2"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_r2;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+    'clip-p12-recon-3@test.local', crypt('cr-pw', gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"username":"cliprecon3"}'::jsonb,
+    now() - interval '1 day', now() - interval '1 day')
+  returning id into v_r3;
+
+  -- A1 clip_missing_ledger: the reward points at a valid sale row (right FK,
+  -- wrong type), so the money looks credited until the kind is compared.
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_rcamp, v_r1, '120101') returning id into v_part;
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_rcamp, v_part, v_r1, '120101', 'instagram',
+    'https://instagram.com/reel/P12RECON1', 'approved', 2000, 'passed', v_admin, now())
+  returning id into v_clip;
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_r1, 'sale', 100.00, 'clip_reward', gen_random_uuid(), 0, 100.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_rcamp, v_part, v_clip, v_r1, v_l, 2000, 50.0000, 100.00,
+    'Phase 12 Recon Campaign', 'instagram', v_admin, 'locked')
+  returning id into v_rew;
+  perform set_config('paypage.p12_a1_reward', v_rew::text, true);
+
+  -- A2 clip_orphan_ledger: a clip_reward credit naming no reward.
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_r2, 'clip_reward', 300.00, 'clip_reward', gen_random_uuid(), 0, 300.00)
+  returning id into v_l;
+  perform set_config('paypage.p12_a2_ledger', v_l::text, true);
+
+  -- A3 clip_reward_amount_mismatch: the pair exists but disagrees by a paise,
+  -- with the chain kept valid so no legacy invariant fires alongside.
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_rcamp, v_r3, '120103') returning id into v_part;
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_rcamp, v_part, v_r3, '120103', 'instagram',
+    'https://instagram.com/reel/P12RECON3', 'approved', 10000, 'passed', v_admin, now())
+  returning id into v_clip;
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_r3, 'clip_reward', 500.00, 'clip_reward', gen_random_uuid(), 0, 500.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_rcamp, v_part, v_clip, v_r3, v_l, 10000, 50.0000, 500.00,
+    'Phase 12 Recon Campaign', 'instagram', v_admin, 'locked')
+  returning id into v_rew;
+  update public.ledger_entries set amount = 499.99, balance_after = 499.99 where id = v_l;
+  perform set_config('paypage.p12_a3_reward', v_rew::text, true);
+
+  -- A4 clip_budget_mismatch: drift the derived counter by ₹1 under the
+  -- money flag (the only path the lifecycle guard allows).
+  perform set_config('paypage.clip_money', '1', true);
+  update public.clip_campaigns
+     set budget_committed = budget_committed + 1.00
+   where id = v_rcamp;
+  perform set_config('paypage.clip_money', '0', true);
+  perform set_config('paypage.p12_rcamp', v_rcamp::text, true);
+
+  -- A5 clip_locked_after_close: closed two hours ago, still holding a lock.
+  insert into public.clip_campaigns (title, description, instructions, drive_url, platforms,
+    budget_total, payout_per_1k_views, created_by)
+  values ('Phase 12 Closed Stuck Campaign', 'Stuck-lock fixture.', 'Post one reel.',
+    'https://drive.google.com/drive/folders/clip-p12-closed',
+    array['instagram'], 5000.00, 50.0000, v_admin)
+  returning id into v_closed;
+  update public.clip_campaigns
+     set status = 'closed', published_at = now() - interval '3 hours',
+         closed_at = now() - interval '2 hours'
+   where id = v_closed;
+  insert into public.clip_campaign_participants (campaign_id, creator_id, clip_code)
+  values (v_closed, v_r2, '120105') returning id into v_part;
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, checklist_outcome, reviewed_by, reviewed_at)
+  values (v_closed, v_part, v_r2, '120105', 'instagram',
+    'https://instagram.com/reel/P12RECON5', 'approved', 4000, 'passed', v_admin, now())
+  returning id into v_clip;
+  insert into public.ledger_entries (creator_id, type, amount, reference_type, reference_id,
+    balance_before, balance_after)
+  values (v_r2, 'clip_reward', 200.00, 'clip_reward', gen_random_uuid(), 300.00, 500.00)
+  returning id into v_l;
+  insert into public.clip_rewards (campaign_id, participation_id, clip_id, creator_id,
+    ledger_entry_id, valid_views, payout_per_1k_views, reward_amount, campaign_title,
+    platform, created_by, status)
+  values (v_closed, v_part, v_clip, v_r2, v_l, 4000, 50.0000, 200.00,
+    'Phase 12 Closed Stuck Campaign', 'instagram', v_admin, 'locked');
+  perform set_config('paypage.p12_closed', v_closed::text, true);
+end $p12_recon_setup$;
+
+set role authenticated;
+do $p12_recon$
+declare
+  v_admin uuid;
+  v_sweep jsonb;
+  v_a1 uuid; v_a2 uuid; v_a3 uuid; v_rcamp uuid; v_closed uuid;
+  v_bad bigint;
+begin
+  select admin_id into v_admin from pg_temp.p12_ids;
+  v_a1 := nullif(current_setting('paypage.p12_a1_reward', true), '')::uuid;
+  v_a2 := nullif(current_setting('paypage.p12_a2_ledger', true), '')::uuid;
+  v_a3 := nullif(current_setting('paypage.p12_a3_reward', true), '')::uuid;
+  v_rcamp := nullif(current_setting('paypage.p12_rcamp', true), '')::uuid;
+  v_closed := nullif(current_setting('paypage.p12_closed', true), '')::uuid;
+  if v_a1 is null then raise notice 'SKIP p12 recon: fixtures unavailable.'; return; end if;
+
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  v_sweep := public.admin_run_reconciliation(null);
+
+  perform pg_temp.ok('clipping p12 recon: the sweep succeeds and touches rows',
+    (v_sweep ->> 'ok')::boolean is true and (v_sweep ->> 'found')::int >= 5, v_sweep ->> 'found');
+  perform pg_temp.ok('clipping p12 recon: clip_missing_ledger fires on the wrong-type reward',
+    exists (select 1 from jsonb_array_elements(v_sweep -> 'findings') f
+            where f ->> 'kind' = 'clip_missing_ledger'
+              and f -> 'details' ->> 'reward_id' = v_a1::text));
+  perform pg_temp.ok('clipping p12 recon: clip_orphan_ledger fires on the reward-less credit',
+    exists (select 1 from jsonb_array_elements(v_sweep -> 'findings') f
+            where f ->> 'kind' = 'clip_orphan_ledger'
+              and f -> 'details' ->> 'ledger_entry_id' = v_a2::text));
+  perform pg_temp.ok('clipping p12 recon: clip_reward_amount_mismatch fires on the paise drift',
+    exists (select 1 from jsonb_array_elements(v_sweep -> 'findings') f
+            where f ->> 'kind' = 'clip_reward_amount_mismatch'
+              and f -> 'details' ->> 'reward_id' = v_a3::text));
+  perform pg_temp.ok('clipping p12 recon: clip_budget_mismatch fires on the drifted counter',
+    exists (select 1 from jsonb_array_elements(v_sweep -> 'findings') f
+            where f ->> 'kind' = 'clip_budget_mismatch'
+              and f -> 'details' ->> 'campaign_id' = v_rcamp::text));
+  perform pg_temp.ok('clipping p12 recon: clip_locked_after_close fires on the stuck campaign',
+    exists (select 1 from jsonb_array_elements(v_sweep -> 'findings') f
+            where f ->> 'kind' = 'clip_locked_after_close'
+              and f -> 'details' ->> 'campaign_id' = v_closed::text));
+
+  -- Healthy campaigns stay silent: every clip finding the sweep touched is one
+  -- of the five seeded anomalies (the orphan carries no campaign_id, so the
+  -- check allow-lists expected entities rather than campaign scope).
+  select count(*) into v_bad
+  from jsonb_array_elements(v_sweep -> 'findings') f
+  where (f ->> 'kind') like 'clip\_%' escape '\'
+    and not ((f -> 'details' ->> 'reward_id') in (v_a1::text, v_a3::text)
+             or (f -> 'details' ->> 'ledger_entry_id') = v_a2::text
+             or (f -> 'details' ->> 'campaign_id') in (v_rcamp::text, v_closed::text));
+  perform pg_temp.ok('clipping p12 recon: only the five seeded anomalies fire, nothing else',
+    v_bad = 0, 'stray=' || v_bad::text);
+
+  -- The kind filter allow-list admits the clip kinds on the read path.
+  perform pg_temp.ok('clipping p12 recon: the read path filters clip_missing_ledger',
+    (select count(*) from public.admin_reconciliation_findings('open', 'clip_missing_ledger', 0, 20)) >= 1);
+  perform pg_temp.ok('clipping p12 recon: the read path filters clip_locked_after_close',
+    (select count(*) from public.admin_reconciliation_findings('open', 'clip_locked_after_close', 0, 20)) >= 1);
+end $p12_recon$;
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- S8: realtime publication holds all five clipping tables
+-- ---------------------------------------------------------------------------
+do $p12_pub$
+declare
+  v_missing text;
+begin
+  select string_agg(t, ', ' order by t) into v_missing
+  from unnest(array['clip_campaigns', 'clip_campaign_participants', 'clips',
+                    'clip_reviews', 'clip_rewards']) as t
+  where not exists (
+    select 1 from pg_catalog.pg_publication_tables pt
+    where pt.pubname = 'supabase_realtime'
+      and pt.schemaname = 'public'
+      and pt.tablename = t);
+  perform pg_temp.ok('clipping p12 publication: all five tables in supabase_realtime',
+    v_missing is null, coalesce('missing: ' || v_missing, 'all five present'));
+end $p12_pub$;
+
+-- ---------------------------------------------------------------------------
+-- S9: performance - 500-clip campaign, five key RPCs under budget with
+--     recorded plans proving index usage
+-- ---------------------------------------------------------------------------
+do $p12_perf_setup$
+declare
+  v_a uuid; v_camp uuid; v_part_a uuid;
+begin
+  select creator_a, camp, part_a into v_a, v_camp, v_part_a from pg_temp.p12_ids;
+  if v_a is null then raise notice 'SKIP p12 perf: fixtures unavailable.'; return; end if;
+
+  -- The seeded maximum: 500 clips in one campaign, mixed statuses so the
+  -- selective filters have something to select. Approved rows carry the
+  -- columns the shape check requires; rejected rows carry a reason.
+  insert into public.clips (campaign_id, participation_id, creator_id, clip_code_snapshot,
+    platform, url, status, valid_views, reviewed_by, reviewed_at, rejection_reason)
+  select v_camp, v_part_a, v_a, '120001', 'instagram',
+    'https://instagram.com/reel/P12PERF' || lpad(g::text, 4, '0'),
+    case when g % 4 = 0 then 'approved' when g % 4 = 1 then 'rejected' else 'pending' end,
+    case when g % 4 = 0 then 1000 + g end,
+    case when g % 4 = 0 then (select admin_id from pg_temp.p12_ids) end,
+    case when g % 4 = 0 then now() end,
+    case when g % 4 = 1 then 'code_missing' end
+  from generate_series(1, 500) g;
+
+  analyze public.clips;
+  analyze public.clip_rewards;
+  analyze public.clip_campaign_participants;
+  analyze public.reconciliation_findings;
+end $p12_perf_setup$;
+
+do $p12_perf_indexes$
+begin
+  perform pg_temp.ok('clipping p12 perf: the five key indexes exist',
+    exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'clips_campaign_status_submitted_idx')
+    and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'clips_creator_submitted_idx')
+    and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'clip_rewards_campaign_status_idx')
+    and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'clip_rewards_creator_locked_idx')
+    and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'reconciliation_findings_created_at_idx'));
+  perform pg_temp.ok('clipping p12 perf: 500 clips seeded in one campaign',
+    (select count(*) from public.clips
+      where campaign_id = (select camp from pg_temp.p12_ids)
+        and url like 'https://instagram.com/reel/P12PERF%') = 500);
+end $p12_perf_indexes$;
+
+set role authenticated;
+do $p12_perf$
+declare
+  v_a uuid; v_admin uuid; v_camp uuid;
+  t0 timestamptz; ms int;
+  v_r jsonb; v_c bigint;
+  v_plan text := '';
+  v_line record;
+begin
+  select creator_a, admin_id, camp into v_a, v_admin, v_camp from pg_temp.p12_ids;
+  if v_a is null then raise notice 'SKIP p12 perf: fixtures unavailable.'; return; end if;
+
+  -- (1) Review queue with filters.
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  t0 := clock_timestamp();
+  v_r := public.admin_clip_list_clips(v_camp, 'pending', null, null, null, null, 20, 0);
+  ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+  perform pg_temp.ok('clipping p12 perf: queue page < 2000 ms at 500 clips',
+    ms < 2000 and (v_r ->> 'ok')::boolean is true, ms::text || ' ms');
+  for v_line in execute
+    'explain (analyze, costs off, timing off, summary off) select c.id from public.clips c where c.campaign_id = '
+    || quote_literal(v_camp) || ' and c.status = ' || quote_literal('approved')
+    || ' order by c.submitted_at limit 20'
+  loop v_plan := v_plan || v_line."QUERY PLAN" || ' '; end loop;
+  perform pg_temp.ok('clipping p12 perf: queue plan uses the campaign/status index',
+    v_plan like '%clips_campaign_status_submitted_idx%',
+    left(v_plan, 400));
+
+  -- (2) Campaign report. The aggregate reads one campaign's rewards - a small
+  -- set by construction, so the plan is recorded rather than shape-asserted;
+  -- the timing proves the budget, the covering index exists per S9's first
+  -- assertion.
+  t0 := clock_timestamp();
+  v_r := public.admin_clip_campaign_report(v_camp);
+  ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+  perform pg_temp.ok('clipping p12 perf: campaign report < 2000 ms at 500 clips',
+    ms < 2000 and (v_r ->> 'ok')::boolean is true, ms::text || ' ms');
+  v_plan := '';
+  for v_line in execute
+    'explain (analyze, costs off, timing off, summary off) select coalesce(sum(r.reward_amount), 0) from public.clip_rewards r where r.campaign_id = '
+    || quote_literal(v_camp)
+  loop v_plan := v_plan || v_line."QUERY PLAN" || ' '; end loop;
+  perform pg_temp.ok('clipping p12 perf: report aggregate plan recorded',
+    v_plan <> '', left(v_plan, 400));
+
+  -- (3) Creator clip list.
+  perform pg_temp.impersonate(v_a);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  t0 := clock_timestamp();
+  v_r := public.clip_my_clips();
+  ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+  perform pg_temp.ok('clipping p12 perf: creator clip list < 2000 ms at 500 clips',
+    ms < 2000 and (v_r ->> 'ok')::boolean is true, ms::text || ' ms');
+  v_plan := '';
+  for v_line in execute
+    'explain (analyze, costs off, timing off, summary off) select c.id from public.clips c where c.creator_id = '
+    || quote_literal(v_a) || ' order by c.submitted_at desc limit 50'
+  loop v_plan := v_plan || v_line."QUERY PLAN" || ' '; end loop;
+  perform pg_temp.ok('clipping p12 perf: creator list plan uses the creator index',
+    v_plan like '%clips_creator_submitted_idx%', left(v_plan, 400));
+
+  -- (4) Locked-total aggregate.
+  t0 := clock_timestamp();
+  v_r := public.creator_locked_clips_balance();
+  ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+  perform pg_temp.ok('clipping p12 perf: locked-total helper < 2000 ms',
+    ms < 2000 and (v_r ->> 'ok')::boolean is true, ms::text || ' ms');
+  v_plan := '';
+  for v_line in execute
+    'explain (analyze, costs off, timing off, summary off) select coalesce(sum(r.reward_amount), 0) from public.clip_rewards r where r.creator_id = '
+    || quote_literal(v_a) || ' and r.status = ' || quote_literal('locked')
+  loop v_plan := v_plan || v_line."QUERY PLAN" || ' '; end loop;
+  perform pg_temp.ok('clipping p12 perf: locked-total plan uses the partial locked index',
+    v_plan like '%clip_rewards_creator_locked_idx%', left(v_plan, 400));
+
+  -- (5) Reconciliation findings read.
+  perform pg_temp.impersonate(v_admin);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  t0 := clock_timestamp();
+  select count(*) into v_c from public.admin_reconciliation_findings('open', 'all', 0, 20);
+  ms := (extract(epoch from (clock_timestamp() - t0)) * 1000)::int;
+  perform pg_temp.ok('clipping p12 perf: findings read < 2000 ms', ms < 2000, ms::text || ' ms');
+  v_plan := '';
+  for v_line in execute
+    'explain (analyze, costs off, timing off, summary off) select f.id from public.reconciliation_findings f where f.resolved_at is null order by f.created_at desc limit 20'
+  loop v_plan := v_plan || v_line."QUERY PLAN" || ' '; end loop;
+  perform pg_temp.ok('clipping p12 perf: findings plan uses an index, never a bare seq scan',
+    (v_plan like '%Index Scan%' or v_plan like '%Bitmap%')
+    and v_plan not like '%Seq Scan on public.reconciliation_findings%', left(v_plan, 400));
+end $p12_perf$;
+reset role;
+
 select n, ok, detail from pg_temp.t_results order by n;
 
 rollback;

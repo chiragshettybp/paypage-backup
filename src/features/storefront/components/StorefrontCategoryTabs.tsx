@@ -1,4 +1,4 @@
-import { SlidingTabs, type SlidingTabsItem } from '../../../components/ui/SlidingTabs'
+﻿import { SlidingTabs, type SlidingTabsItem } from '../../../components/ui/SlidingTabs'
 import type { StorefrontCategoryValue } from '../../../lib/types'
 
 interface StorefrontCategoryTabsProps {
@@ -11,7 +11,7 @@ interface StorefrontCategoryTabsProps {
 export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChange }: StorefrontCategoryTabsProps) {
   const tabs: SlidingTabsItem[] = [{ key: 'all', label: 'All' }]
   if (hasSessions) tabs.push({ key: 'sessions', label: '1:1 Call' })
-  if (hasProducts) tabs.push({ key: 'products', label: 'Digital Products' })
+  if (hasProducts) tabs.push({ key: 'products', label: 'Products' })
 
   return (
     <section data-purpose="service-filters" className="pb-2">
@@ -19,7 +19,7 @@ export function StorefrontCategoryTabs({ value, hasProducts, hasSessions, onChan
         scrollable
         variant="storefront"
         size="lg"
-        aria-label="Filter storefront content"
+        aria-label="Filter products and sessions"
         selectedKey={value}
         onSelectionChange={(key) => onChange(key as StorefrontCategoryValue)}
         items={tabs}

@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { ScrollToTop } from './ScrollToTop'
+import { PageSkeleton } from '../components/ui/LoadingState'
 import { GuestOnly, RedirectIfAuthenticated, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { StorefrontLayout } from '../components/layout/StorefrontLayout'
@@ -7,22 +9,7 @@ import { AuthLayout } from '../components/layout/AuthLayout'
 import { LegalLayout } from '../components/layout/LegalLayout'
 import { CreatorLayout } from '../components/layout/CreatorLayout'
 import { AdminLayout } from '../components/layout/AdminLayout'
-import { AdminPage } from '../features/admin/pages/AdminPage'
-import { AdminForbiddenGate } from '../features/admin/components/AdminForbiddenGate'
-import { CreatorDetailPage } from '../features/admin/creators/pages/CreatorDetailPage'
-import { ClipCampaignDetailPage } from '../features/admin/clips/pages/ClipCampaignDetailPage'
-import { ClipCampaignCreatePage } from '../features/admin/clips/pages/ClipCampaignCreatePage'
-import { ClipSubmissionDetailPage } from '../features/admin/clips/pages/ClipSubmissionDetailPage'
-import { ProductDetailPage as AdminProductDetailPage } from '../features/admin/catalogue/pages/ProductDetailPage'
-import { SessionDetailPage as AdminSessionDetailPage } from '../features/admin/catalogue/pages/SessionDetailPage'
-import { OrderDetailPage as AdminOrderDetailPage } from '../features/admin/commerce/pages/OrderDetailPage'
-import { BookingDetailPage as AdminBookingDetailPage } from '../features/admin/commerce/pages/BookingDetailPage'
-import { PaymentDetailPage as AdminPaymentDetailPage } from '../features/admin/commerce/pages/PaymentDetailPage'
-import { WithdrawalDetailPage } from '../features/admin/withdrawals/pages/WithdrawalDetailPage'
-import { AutoDMRequestsPage } from '../features/admin/autodm/pages/AutoDMRequestsPage'
-import { AutoDMRequestDetailPage } from '../features/admin/autodm/pages/AutoDMRequestDetailPage'
 import { AutoDMPage } from '../features/autodm/pages/AutoDMPage'
-import { ThemeWorkspacePage } from '../features/admin/themes/pages/ThemeWorkspacePage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
@@ -62,10 +49,32 @@ import { CheckoutPage } from '../features/checkout/pages/CheckoutPage'
 import { PaymentSuccessPage } from '../features/checkout/pages/PaymentSuccessPage'
 import { PaymentFailedPage } from '../features/checkout/pages/PaymentFailedPage'
 
+/**
+ * Admin is a large, admins-only surface. Splitting it (and its detail pages)
+ * into lazily-fetched chunks removes it from every creator's and shopper's
+ * initial bundle; the <Suspense> skeleton below covers the brief chunk fetch.
+ */
+const AdminPage = lazy(() => import('../features/admin/pages/AdminPage').then((m) => ({ default: m.AdminPage })))
+const AdminForbiddenGate = lazy(() => import('../features/admin/components/AdminForbiddenGate').then((m) => ({ default: m.AdminForbiddenGate })))
+const CreatorDetailPage = lazy(() => import('../features/admin/creators/pages/CreatorDetailPage').then((m) => ({ default: m.CreatorDetailPage })))
+const ClipCampaignDetailPage = lazy(() => import('../features/admin/clips/pages/ClipCampaignDetailPage').then((m) => ({ default: m.ClipCampaignDetailPage })))
+const ClipCampaignCreatePage = lazy(() => import('../features/admin/clips/pages/ClipCampaignCreatePage').then((m) => ({ default: m.ClipCampaignCreatePage })))
+const ClipSubmissionDetailPage = lazy(() => import('../features/admin/clips/pages/ClipSubmissionDetailPage').then((m) => ({ default: m.ClipSubmissionDetailPage })))
+const AdminProductDetailPage = lazy(() => import('../features/admin/catalogue/pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })))
+const AdminSessionDetailPage = lazy(() => import('../features/admin/catalogue/pages/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })))
+const AdminOrderDetailPage = lazy(() => import('../features/admin/commerce/pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })))
+const AdminBookingDetailPage = lazy(() => import('../features/admin/commerce/pages/BookingDetailPage').then((m) => ({ default: m.BookingDetailPage })))
+const AdminPaymentDetailPage = lazy(() => import('../features/admin/commerce/pages/PaymentDetailPage').then((m) => ({ default: m.PaymentDetailPage })))
+const WithdrawalDetailPage = lazy(() => import('../features/admin/withdrawals/pages/WithdrawalDetailPage').then((m) => ({ default: m.WithdrawalDetailPage })))
+const AutoDMRequestsPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestsPage').then((m) => ({ default: m.AutoDMRequestsPage })))
+const AutoDMRequestDetailPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestDetailPage').then((m) => ({ default: m.AutoDMRequestDetailPage })))
+const ThemeWorkspacePage = lazy(() => import('../features/admin/themes/pages/ThemeWorkspacePage').then((m) => ({ default: m.ThemeWorkspacePage })))
+
 export function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <Suspense fallback={<PageSkeleton />}>
       <Routes>
       {/* Status pages */}
       <Route path="/403" element={<ForbiddenPage />} />
@@ -263,6 +272,7 @@ export function AppRoutes() {
 
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </Suspense>
     </>
   )
 }

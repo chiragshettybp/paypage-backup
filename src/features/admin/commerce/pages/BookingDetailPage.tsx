@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { safeHref } from '../../../../lib/safeUrl'
 import {
   ArrowLeft,
   BadgeCheck,
@@ -346,7 +347,7 @@ export function BookingDetailPage() {
                         title: 'Meeting',
                         detail: (
                           <a
-                            href={booking.meeting_link}
+                            href={safeHref(booking.meeting_link)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-foreground underline-offset-2 hover:underline"
@@ -423,7 +424,7 @@ export function BookingDetailPage() {
                 value={
                   booking.meeting_link ? (
                     <a
-                      href={booking.meeting_link}
+                      href={safeHref(booking.meeting_link)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-foreground underline-offset-2 hover:underline"

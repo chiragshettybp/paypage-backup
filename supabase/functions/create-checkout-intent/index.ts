@@ -15,8 +15,9 @@
 // Response: 200 { ok:true, data: CheckoutIntent }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, isValidEmail, json } from '../_shared/http.ts'
+import { corsHeaders, clientKey, isRecord, isValidEmail, json } from '../_shared/http.ts'
 import { razorpayRequest, type RazorpayOrder } from '../_shared/razorpay.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import {
   parseClientAmount,
   pricingErrorMessage,
@@ -61,6 +62,16 @@ Deno.serve(async (req) => {
     const { data } = await caller.auth.getUser()
     if (data?.user) buyerId = data.user.id
   }
+
+  // Rate limit checkout creation (distributed, layered per-IP and per-account).
+  const limited = await enforceRateLimit(
+    service,
+    'checkout_intent',
+    `${clientKey(req)}|${buyerId ?? 'anon'}`,
+    30,
+    60,
+  )
+  if (limited) return limited
 
   let body: Record<string, unknown>
   try {

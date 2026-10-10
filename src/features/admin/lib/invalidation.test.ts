@@ -47,7 +47,20 @@ describe('admin realtime registry', () => {
       expect(ADMIN_REALTIME_WATCHED_TABLES).toContain(table)
     }
     // Ordering mirrors the DB migration comment — keep the list explicit.
-    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(12)
+    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(17)
+  })
+
+  it('the watched set includes the five clipping tables (Phase 11)', () => {
+    for (const table of [
+      'clip_campaigns',
+      'clip_campaign_participants',
+      'clips',
+      'clip_reviews',
+      'clip_rewards',
+    ]) {
+      expect(ADMIN_REALTIME_WATCHED_TABLES).toContain(table)
+      expect(adminRealtimeRegistry[table as keyof typeof adminRealtimeRegistry].notice).toBeTruthy()
+    }
   })
 
   it('platform_settings is registered as a quiet config write (no notice)', () => {
@@ -196,5 +209,47 @@ describe('exact invalidation per watched table', () => {
   it('platform_settings refreshes settings + profit only', () => {
     const got = prefixesFrom(adminRealtimeRegistry.platform_settings.invalidate).sort()
     expect(got).toEqual(['settings', 'admin-profit'].sort())
+  })
+
+  it('clipping tables refresh exactly their admin + creator surfaces (Phase 11)', () => {
+    expect(prefixesFrom(adminRealtimeRegistry.clip_campaigns.invalidate).sort()).toEqual(
+      [
+        'admin-clip-campaigns',
+        'admin-clip-campaign',
+        'admin-clip-report',
+        'clip-campaigns-browse',
+        'clip-campaigns-mine',
+      ].sort(),
+    )
+    expect(prefixesFrom(adminRealtimeRegistry.clip_campaign_participants.invalidate).sort()).toEqual(
+      ['admin-clip-campaign', 'clip-campaigns-mine'].sort(),
+    )
+    const clipSurfaces = ['admin-clip-queue', 'admin-clip', 'clips-mine', 'clip-history'].sort()
+    expect(prefixesFrom(adminRealtimeRegistry.clips.invalidate).sort()).toEqual(clipSurfaces)
+    expect(prefixesFrom(adminRealtimeRegistry.clip_reviews.invalidate).sort()).toEqual(clipSurfaces)
+    expect(prefixesFrom(adminRealtimeRegistry.clip_rewards.invalidate).sort()).toEqual(
+      [
+        'admin-clip-campaign',
+        'admin-clip-report',
+        'clips-mine',
+        'clips-summary',
+        'balance',
+        'transactions',
+        'earnings',
+      ].sort(),
+    )
+    // Clipping never touches the commerce or finance-admin aggregates.
+    for (const table of [
+      'clip_campaigns',
+      'clip_campaign_participants',
+      'clips',
+      'clip_reviews',
+      'clip_rewards',
+    ] as const) {
+      const got = prefixesFrom(adminRealtimeRegistry[table].invalidate)
+      expect(got).not.toContain('admin-orders')
+      expect(got).not.toContain('admin-payments')
+      expect(got).not.toContain('admin-profit')
+    }
   })
 })

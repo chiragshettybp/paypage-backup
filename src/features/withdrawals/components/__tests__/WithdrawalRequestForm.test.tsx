@@ -55,14 +55,14 @@ function renderForm(overrides: Partial<{ availableBalance: number; lockedClips: 
 describe('WithdrawalRequestForm — Phase 9 locked money', () => {
   it('renders the muted lock line with the exact server figure when locked money exists', () => {
     renderForm({ lockedClips: 600 })
-    expect(screen.getByText('₹600.00 is locked in clipping campaigns and cannot be withdrawn yet.')).toBeInTheDocument()
-    expect(screen.getByText('Available to withdraw ₹640.00')).toBeInTheDocument()
+    expect(screen.getByText("₹600.00 is locked in clipping campaigns and cannot be withdrawn yet.")).toBeInTheDocument()
+    expect(screen.getByText('Available: ₹640.00')).toBeInTheDocument()
   })
 
   it('renders no lock row and no lock copy at zero locked', () => {
     renderForm({ lockedClips: 0 })
     expect(screen.queryByText(/is locked in clipping campaigns/)).not.toBeInTheDocument()
-    expect(screen.getByText('Available to withdraw ₹640.00')).toBeInTheDocument()
+    expect(screen.getByText('Available: ₹640.00')).toBeInTheDocument()
   })
 
   it('defaults missing lockedClips to zero (pre-Phase-9 behaviour, no empty lock row)', () => {
@@ -73,7 +73,7 @@ describe('WithdrawalRequestForm — Phase 9 locked money', () => {
   it('shows the locked-specific insufficient message when an over-balance submit has locked money and some spendable', () => {
     renderForm({ availableBalance: 640, lockedClips: 600 })
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '641' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Review Withdrawal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review withdrawal' }))
 
     expect(
       screen.getByText(
@@ -86,7 +86,7 @@ describe('WithdrawalRequestForm — Phase 9 locked money', () => {
   it('keeps the generic insufficient message when nothing is locked', () => {
     renderForm({ availableBalance: 640, lockedClips: 0 })
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '641' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Review Withdrawal' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review withdrawal' }))
 
     expect(screen.getByText('Insufficient balance. Available: ₹640.00.')).toBeInTheDocument()
     expect(screen.queryByText(/is locked in clipping campaigns/)).not.toBeInTheDocument()

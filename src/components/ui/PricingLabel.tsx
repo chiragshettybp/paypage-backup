@@ -42,10 +42,10 @@ const hintClass: Record<PricingLabelSize, string> = {
  * Every product/session surface passes its row straight in, so a price can
  * never be formatted differently in two places:
  *
- *   fixed 199                    -> Rs 199
+ *   fixed 199                    -> ₹199
  *   fixed 0                      -> Free
- *   customer_decides min 199     -> From Rs 199
- *   customer_decides min 0       -> Pay what you like
+ *   customer_decides min 199     -> From ₹199
+ *   customer_decides min 0       -> Pay what you want
  */
 export function PricingLabel({
   fields,

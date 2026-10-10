@@ -32,7 +32,7 @@ export function StorefrontSessionCard({
         className="mb-2 flex items-center justify-between gap-3 text-xs font-medium leading-4"
         style={{ color: 'var(--storefront-secondary-text)' }}
       >
-        <span className="truncate">Video meeting · {session.duration_minutes} mins</span>
+        <span className="truncate">1:1 call · {session.duration_minutes} mins</span>
         {rating != null ? (
           <span
             className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold leading-4"

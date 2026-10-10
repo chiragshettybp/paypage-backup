@@ -7,6 +7,7 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { ListSkeleton } from '../../../components/ui/LoadingState'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { formatDate, formatDateTime } from '../../../lib/format'
+import { safeHref } from '../../../lib/safeUrl'
 import { useBrowseClipCampaigns, useClippedSummary } from '../hooks/useBrowseClipCampaigns'
 import { useMyClipParticipations, useMyClips } from '../hooks/useMyClips'
 import { clipParticipationMoney } from '../lib/clippedSummary'
@@ -276,7 +277,7 @@ function BriefBlocks({ instructions, driveUrl }: { instructions: string; driveUr
       )}
       {driveUrl ? (
         <a
-          href={driveUrl}
+          href={safeHref(driveUrl)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm leading-5 text-foreground transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -306,7 +307,9 @@ function RequirementsList({
   return (
     <ul className="space-y-1.5 text-sm leading-5 text-muted">
       <li>
-        Up to {maxClips ?? 'no limit'} {maxClips === 1 ? 'clip' : 'clips'} per creator.
+        {maxClips == null
+          ? 'No limit on clips per creator.'
+          : `Up to ${maxClips} ${maxClips === 1 ? 'clip' : 'clips'} per creator.`}
       </li>
       <li className="flex items-center gap-1.5">
         <Users className="size-3.5 shrink-0" aria-hidden="true" />

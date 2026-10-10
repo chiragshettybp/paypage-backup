@@ -1,4 +1,4 @@
-type ErrorLike = { message?: string; code?: string; details?: string } | string | null | undefined
+﻿type ErrorLike = { message?: string; code?: string; details?: string } | string | null | undefined
 
 function errorParts(error: ErrorLike): { code: string | null; message: string; details: string } {
   if (typeof error === 'string') return { code: null, message: error, details: '' }
@@ -82,7 +82,7 @@ const RECONCILIATION_ERROR_MESSAGES: Record<string, string> = {
   finding_not_found: 'That finding no longer exists.',
   finding_already_resolved: 'This finding has already been resolved.',
   auto_restore_failed: 'The automatic fix couldn’t be applied.',
-  adjustment_failed: 'The ledged adjustment behind this fix couldn’t be written.',
+  adjustment_failed: 'The ledger adjustment for this fix couldn’t be written.',
   entity_not_found: 'The order or booking for this finding no longer exists.',
   reconciliation_sweep_failed: 'The sweep couldn’t be completed — please check the server log and try again.',
   reason_required: 'Please enter a resolution note — it becomes part of the audit trail.',
@@ -126,7 +126,7 @@ const CLIP_CAMPAIGN_ERROR_MESSAGES: Record<string, string> = {
   // for it, so its name deliberately differs from the campaign_moderation
   // "invalid_status" phrase that the review queue uses.
   close_not_allowed: 'This campaign was never published — nothing to close.',
-  rate_locked: 'The ?/1K rate is frozen because this campaign has already paid out.',
+  rate_locked: 'The ₹/1K rate is frozen because this campaign has already paid out.',
   unchanged: 'Nothing changed - the campaign already matches those values.',
   invalid_payload: "We couldn't read those campaign details. Refresh the page and try again.",
   invalid_title: 'Title must be between 3 and 120 characters.',
@@ -134,10 +134,10 @@ const CLIP_CAMPAIGN_ERROR_MESSAGES: Record<string, string> = {
   invalid_instructions: 'Please write instructions of 4,000 characters or fewer.',
   invalid_drive_url: 'The drive link must start with https://drive.google.com/.',
   invalid_platforms: 'Pick at least one platform: Instagram, YouTube or TikTok.',
-  invalid_budget: 'Total budget must be more than ?0.',
-  invalid_payout_rate: 'The ?/1K rate must be above ?0 and at most ?1,000.',
+  invalid_budget: 'Total budget must be more than ₹0.',
+  invalid_payout_rate: 'The ₹/1K rate must be above ₹0 and at most ₹1,000.',
   invalid_min_reward_threshold: "The minimum reward threshold can't be negative.",
-  invalid_max_reward: 'The maximum reward per submission must be more than ?0.',
+  invalid_max_reward: 'The maximum reward per submission must be more than ₹0.',
   invalid_participant_limit: 'The participant cap must be at least 1.',
   invalid_max_clips: 'The clips-per-creator cap must be at least 1.',
   invalid_schedule: 'The end date must be after the start date.',

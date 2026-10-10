@@ -1,4 +1,4 @@
-export function StorefrontFooter() {
+﻿export function StorefrontFooter() {
   return (
     <footer className="border-t pt-6" style={{ borderColor: 'var(--storefront-card-border)' }}>
       <div className="flex flex-col items-center gap-2 text-center">
@@ -13,7 +13,7 @@ export function StorefrontFooter() {
               clipRule="evenodd"
             />
           </svg>
-          Verified &amp; Secure Payments
+          Secure payments via Razorpay
         </span>
         <span
           className="flex items-center gap-1 text-xs font-medium leading-4"
