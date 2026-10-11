@@ -26,7 +26,7 @@ async function signInAdmin(page: Page) {
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email' }).fill(ADMIN_EMAIL)
   await page.getByRole('textbox', { name: 'Password' }).fill(ADMIN_PASSWORD)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await page.waitForURL((url) => url.pathname !== '/login', { timeout: 30_000 })
 }
 

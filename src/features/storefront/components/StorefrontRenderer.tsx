@@ -84,7 +84,13 @@ export function StorefrontRenderer({ data, config, interactive = true, editor }:
         : editor.selectedKind === kind
     const labelKind = kind === 'profile' && editor.selectedKind && headerKinds.includes(editor.selectedKind) ? editor.selectedKind : kind
     return (
-      <EditorFrame kind={kind} label={SECTION_META[labelKind].label} active={active} onSelect={editor.onSelect}>
+      <EditorFrame
+        key={kind}
+        kind={kind}
+        label={SECTION_META[labelKind].label}
+        active={active}
+        onSelect={editor.onSelect}
+      >
         {node}
       </EditorFrame>
     )

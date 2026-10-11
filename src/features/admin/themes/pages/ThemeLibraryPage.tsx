@@ -175,6 +175,8 @@ export function ThemeLibraryPage() {
                         </Dropdown.Trigger>
                         <Dropdown.Popover>
                           <Dropdown.Menu
+                            // D-004 remedy: items swap with row.status; remount instead.
+                            key={row.status}
                             aria-label={`Actions for theme “${row.name}”`}
                             onAction={(key) => {
                               if (key === 'open') navigate(`/admin/themes/${row.id}`)

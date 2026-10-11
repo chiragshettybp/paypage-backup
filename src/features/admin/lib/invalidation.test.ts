@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import {
   ADMIN_REALTIME_WATCHED_TABLES,
   adminRealtimeRegistry,
+  invalidateCreatorRealtime,
 } from './invalidation'
 
 /**
@@ -46,8 +47,15 @@ describe('admin realtime registry', () => {
     for (const table of phase16) {
       expect(ADMIN_REALTIME_WATCHED_TABLES).toContain(table)
     }
+  })
+
+  it('the watched set includes the creator profile table (D-006)', () => {
+    // A suspension/role/visibility change must reach the open admin surfaces.
+    expect(ADMIN_REALTIME_WATCHED_TABLES).toContain('profiles')
+    expect(adminRealtimeRegistry.profiles.notice).toBeNull()
+    expect(adminRealtimeRegistry.profiles.invalidate).toBe(invalidateCreatorRealtime)
     // Ordering mirrors the DB migration comment — keep the list explicit.
-    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(17)
+    expect(ADMIN_REALTIME_WATCHED_TABLES).toHaveLength(18)
   })
 
   it('the watched set includes the five clipping tables (Phase 11)', () => {
@@ -65,7 +73,9 @@ describe('admin realtime registry', () => {
 
   it('platform_settings is registered as a quiet config write (no notice)', () => {
     expect(adminRealtimeRegistry.platform_settings.notice).toBeNull()
-    for (const table of ADMIN_REALTIME_WATCHED_TABLES.filter((t) => t !== 'platform_settings')) {
+    for (const table of ADMIN_REALTIME_WATCHED_TABLES.filter(
+      (t) => t !== 'platform_settings' && t !== 'profiles',
+    )) {
       expect(adminRealtimeRegistry[table].notice).toBeTruthy()
     }
   })

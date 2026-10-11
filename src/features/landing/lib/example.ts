@@ -28,7 +28,7 @@ export const EXAMPLE_PROFILE: StorefrontProfile = {
 export const EXAMPLE_CONFIG: StorefrontConfig = {
   heroTitle: 'Design kits & 1:1 reviews',
   tagline: 'Practical design resources for indie creators.',
-  accentColor: '#145932',
+  accentColor: '#f5b301',
   backgroundUrl: null,
   bannerText: '',
   showProducts: true,
@@ -47,9 +47,9 @@ export const EXAMPLE_CONFIG: StorefrontConfig = {
   ),
   theme: {
     ...DEFAULT_STOREFRONT_THEME,
-    headerBackground: '#145932',
-    pageBackground: '#f3eee4',
-    accent: '#f5a623',
+    headerBackground: '#f5b301',
+    pageBackground: '#faf7f0',
+    accent: '#f5b301',
   },
 }
 

@@ -349,6 +349,7 @@ export function invalidateThemeApply(
 export const REALTIME_INVALIDATE_DEDUPE_MS = 750
 
 export const ADMIN_REALTIME_WATCHED_TABLES = [
+  'profiles',
   'withdrawals',
   'ledger_entries',
   'payments',
@@ -434,6 +435,18 @@ export function invalidateBookingRealtime(client: QueryClient): void {
 
 /** A catalogue write (product/session/slot) refreshes the catalogue lists +
  *  details, the overview stats and every public storefront surface. */
+/** A profile row moved (suspension, role, visibility, payout details). A
+ *  full-table event carries no creator id, so refresh the creator directory +
+ *  detail surfaces and the overview rollup that counts them. */
+export function invalidateCreatorRealtime(client: QueryClient): void {
+  client.invalidateQueries({ queryKey: ['admin-creators'] })
+  client.invalidateQueries({ queryKey: ['admin-creator'] })
+  client.invalidateQueries({ queryKey: ['admin-creator-audit'] })
+  client.invalidateQueries({ queryKey: ['admin-creator-clips'] })
+  client.invalidateQueries({ queryKey: ['admin-overview'] })
+}
+
+/** A catalogue write (product/session/slot) refreshes the admin catalogue, ... */
 export function invalidateCatalogueRealtime(client: QueryClient): void {
   client.invalidateQueries({ queryKey: ['admin-products'] })
   client.invalidateQueries({ queryKey: ['admin-product'] })
@@ -508,6 +521,7 @@ export function invalidateClipRewardsRealtime(client: QueryClient): void {
 /** Watched table -> exact invalidation + optional notice. Keys must equal the
  *  supabase_realtime publication member set (SQL regression asserts equality). */
 export const adminRealtimeRegistry: Record<AdminRealtimeTable, RealtimeRegistration> = {
+  profiles: { invalidate: invalidateCreatorRealtime, notice: null },
   withdrawals: { invalidate: invalidateWithdrawalsRealtime, notice: 'A withdrawal request just updated.' },
   ledger_entries: { invalidate: invalidateLedgerRealtime, notice: 'Ledger activity just updated.' },
   payments: { invalidate: invalidatePaymentRealtime, notice: 'A payment just updated.' },

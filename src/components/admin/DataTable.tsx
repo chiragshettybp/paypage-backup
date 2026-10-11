@@ -101,16 +101,35 @@ export function DataTable<TRow>({
               </td>
             ))
             if (href) {
+              // Stretched-link pattern (D-005): wrapping <td> cells in an <a>
+              // is invalid table nesting ("a cannot contain a nested td") and
+              // trips React's DOM validation. The first cell carries the link
+              // stretched over the whole row instead — valid HTML, same UX.
               return (
-                <tr key={key} className="border-b border-separator last:border-b-0 transition-colors hover:bg-surface-secondary/50">
-                  <th scope="row" className="contents" aria-label={ariaLabel}>
-                    <Link
-                      to={href}
-                      className="contents focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                <tr
+                  key={key}
+                  className="relative border-b border-separator last:border-b-0 transition-colors hover:bg-surface-secondary/50"
+                >
+                  {columns.map((column, index) => (
+                    <td
+                      key={column.key}
+                      className={cn(
+                        'px-4 py-3 whitespace-nowrap',
+                        column.align === 'right' ? 'text-right' : 'text-left',
+                      )}
                     >
-                      {cells}
-                    </Link>
-                  </th>
+                      {index === 0 ? (
+                        <Link
+                          to={href}
+                          className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        >
+                          {column.render(row)}
+                        </Link>
+                      ) : (
+                        column.render(row)
+                      )}
+                    </td>
+                  ))}
                 </tr>
               )
             }

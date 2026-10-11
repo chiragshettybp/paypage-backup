@@ -2286,24 +2286,24 @@ live in a scoped subtree only. The product UI must never read them.**
 
 | Variable | Default | Consumed by |
 |---|---|---|
-| `--storefront-header-background` | `#145932` | Profile header background |
-| `--storefront-header-text` | `#ffffff` | Header text, muted text, dividers |
+| `--storefront-header-background` | `#f5b301` | Profile header background |
+| `--storefront-header-text` | `#1a1a1a` | Header text, muted text, dividers |
 | `--storefront-header-muted` | `headerText @ 82%` | Header subtitle |
 | `--storefront-header-bio` | `headerText @ 90%` | Bio copy |
 | `--storefront-header-chip-bg` | `headerText @ 14%` | Header chip fill |
 | `--storefront-header-chip-border` | `headerText @ 24%` | Header chip border |
-| `--storefront-page-background` | `#f4efe6` | Storefront page canvas |
+| `--storefront-page-background` | `#faf7f0` | Storefront page canvas |
 | `--storefront-card-background` | `#ffffff` | Product/session cards |
-| `--storefront-card-border` | `#f3f4f6` | Card border |
+| `--storefront-card-border` | `#f0e6cc` | Card border |
 | `--storefront-primary-text` | `#161616` | Body text, inactive tab text |
 | `--storefront-secondary-text` | `#6b7280` | Supporting copy |
-| `--storefront-button-background` | `#161616` | CTA blocks |
-| `--storefront-button-text` | `#ffffff` | CTA label |
-| `--storefront-badge-background` | `#fef004` | Badge fill |
-| `--storefront-badge-text` | `#0b0b0f` | Badge label |
-| `--storefront-accent` | `#f5a623` | Accent touches |
-| `--storefront-tab-active-bg` | `#161616` | Active tab pill |
-| `--storefront-tab-active-text` | `#ffffff` | Active tab label |
+| `--storefront-button-background` | `#f5b301` | CTA blocks |
+| `--storefront-button-text` | `#1a1a1a` | CTA label |
+| `--storefront-badge-background` | `#f5b301` | Badge fill |
+| `--storefront-badge-text` | `#1a1a1a` | Badge label |
+| `--storefront-accent` | `#f5b301` | Accent touches |
+| `--storefront-tab-active-bg` | `#f5b301` | Active tab pill |
+| `--storefront-tab-active-text` | `#1a1a1a` | Active tab label |
 | `--storefront-font-family` | `Inter, ui-sans-serif, system-ui, sans-serif` | Storefront type |
 
 ### 26.2 Theme → HeroUI bridge
@@ -2653,10 +2653,11 @@ second only applies where `color-mix` exists. Modern browsers get the 78/22 mix.
 
 ### 31.10 Storefront chrome is intentionally its own system
 
-The storefront uses `--storefront-*` variables with a completely different
-default palette (forest-green header `#145932`, cream page `#f4efe6`,
-amber accent `#f5a623`). It is not the product palette and must never be
-reused in product UI - see §26.
+The storefront uses `--storefront-*` variables with its own default palette
+**Golden Yellow × Soft White** (golden-yellow header `#f5b301`, soft-white page
+`#faf7f0`, golden accent `#f5b301`, dark readable text). This is the platform
+default every new creator storefront resolves to before customisation. It is
+not the product palette and must never be reused in product UI - see §26.
 
 ### 31.11 Small ones worth knowing
 

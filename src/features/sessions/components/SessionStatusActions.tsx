@@ -65,6 +65,9 @@ export function SessionStatusActions({ session }: SessionStatusActionsProps) {
         </Dropdown.Trigger>
         <Dropdown.Popover>
           <Dropdown.Menu
+            // Same remount remedy as ProductStatusActions (D-004): items swap
+            // with status, so a resolving mutation must not mutate ids mid-collection.
+            key={session.status}
             aria-label={`Session actions for ${session.title}`}
             onAction={(key) => {
               switch (key) {

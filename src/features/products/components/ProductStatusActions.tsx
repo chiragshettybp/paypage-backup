@@ -71,6 +71,11 @@ export function ProductStatusActions({ product }: ProductStatusActionsProps) {
         </Dropdown.Trigger>
         <Dropdown.Popover>
           <Dropdown.Menu
+            // Remount on status change: the item set swaps with status, and a
+            // mutation resolving while the menu is open would otherwise change
+            // item ids mid-collection (React Aria throws "Cannot change the id
+            // of an item" and the page hits the error boundary). See D-004.
+            key={product.status}
             aria-label={`Product actions for ${product.title}`}
             onAction={(key) => {
               switch (key) {

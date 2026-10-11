@@ -7,22 +7,28 @@ import type {
   StorefrontTheme,
 } from '../../../lib/types'
 
+/**
+ * The platform default look: Golden Yellow × Soft White.
+ * Every creator who has not customised their storefront (a brand-new account,
+ * or one that never opened the builder) resolves to this theme, so the public
+ * page is branded the same way out of the box.
+ */
 export const DEFAULT_STOREFRONT_THEME: StorefrontTheme = {
-  headerBackground: '#145932',
-  headerText: '#ffffff',
-  pageBackground: '#f4efe6',
+  headerBackground: '#f5b301',
+  headerText: '#1a1a1a',
+  pageBackground: '#faf7f0',
   primaryText: '#161616',
   secondaryText: '#6b7280',
-  accent: '#f5a623',
-  buttonBackground: '#161616',
-  buttonText: '#ffffff',
+  accent: '#f5b301',
+  buttonBackground: '#f5b301',
+  buttonText: '#1a1a1a',
   cardBackground: '#ffffff',
-  cardBorder: '#f3f4f6',
-  badgeBackground: '#fef004',
-  badgeText: '#0b0b0f',
-  tabActiveBackground: '#161616',
-  tabActiveText: '#ffffff',
-  tabInactiveBackground: '#ece6d9',
+  cardBorder: '#f0e6cc',
+  badgeBackground: '#f5b301',
+  badgeText: '#1a1a1a',
+  tabActiveBackground: '#f5b301',
+  tabActiveText: '#1a1a1a',
+  tabInactiveBackground: '#f1ece1',
   tabInactiveText: '#161616',
   fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
   radius: 'xl',

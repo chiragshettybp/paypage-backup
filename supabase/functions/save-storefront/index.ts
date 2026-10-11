@@ -36,7 +36,7 @@ const STOREFRONT_LIMITS = {
 } as const
 
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/
-const DEFAULT_ACCENT = '#fef004'
+const DEFAULT_ACCENT = '#f5b301'
 
 const COMPONENT_KINDS = new Set([
   'profile',
@@ -55,21 +55,21 @@ const COMPONENT_KINDS = new Set([
 ])
 
 const THEME_FALLBACK: Record<string, string> = {
-  headerBackground: '#145932',
-  headerText: '#ffffff',
-  pageBackground: '#f4efe6',
+  headerBackground: '#f5b301',
+  headerText: '#1a1a1a',
+  pageBackground: '#faf7f0',
   primaryText: '#161616',
   secondaryText: '#6b7280',
-  accent: '#f5a623',
-  buttonBackground: '#161616',
-  buttonText: '#ffffff',
+  accent: '#f5b301',
+  buttonBackground: '#f5b301',
+  buttonText: '#1a1a1a',
   cardBackground: '#ffffff',
-  cardBorder: '#f3f4f6',
-  badgeBackground: '#fef004',
-  badgeText: '#0b0b0f',
-  tabActiveBackground: '#161616',
-  tabActiveText: '#ffffff',
-  tabInactiveBackground: '#ece6d9',
+  cardBorder: '#f0e6cc',
+  badgeBackground: '#f5b301',
+  badgeText: '#1a1a1a',
+  tabActiveBackground: '#f5b301',
+  tabActiveText: '#1a1a1a',
+  tabInactiveBackground: '#f1ece1',
   tabInactiveText: '#161616',
   fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
   contentType: 'products',

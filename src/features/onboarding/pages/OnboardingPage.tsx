@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Logo } from '../../../components/ui/Logo'
 import { Card } from '../../../components/ui/Card'
@@ -7,9 +8,20 @@ import { useAuth } from '../../../hooks/useAuth'
 
 export function OnboardingPage() {
   const { loading, profileLoading, isProfileComplete } = useAuth()
+  // Remember whether the profile was already complete when the wizard was
+  // entered. Without this, finishing an early step (e.g. username) flips
+  // isProfileComplete mid-wizard and bounces the user to /dashboard before
+  // the later steps (social links, finish) ever render.
+  const [enteredComplete, setEnteredComplete] = useState<boolean | null>(null)
 
-  if (loading || profileLoading) return <FullPageLoader />
-  if (isProfileComplete) return <Navigate to="/dashboard" replace />
+  useEffect(() => {
+    if (!loading && !profileLoading && enteredComplete === null) {
+      setEnteredComplete(isProfileComplete)
+    }
+  }, [loading, profileLoading, isProfileComplete, enteredComplete])
+
+  if (loading || profileLoading || enteredComplete === null) return <FullPageLoader />
+  if (isProfileComplete && enteredComplete) return <Navigate to="/dashboard" replace />
 
   return (
     <div className="min-h-screen bg-background">
