@@ -4,6 +4,7 @@ import { ScrollToTop } from './ScrollToTop'
 import { PageSkeleton } from '../components/ui/LoadingState'
 import { GuestOnly, RedirectIfAuthenticated, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
+import { LandingLayout } from '../components/layout/LandingLayout'
 import { StorefrontLayout } from '../components/layout/StorefrontLayout'
 import { AuthLayout } from '../components/layout/AuthLayout'
 import { LegalLayout } from '../components/layout/LegalLayout'
@@ -115,11 +116,15 @@ export function AppRoutes() {
         <Route path="/trust-safety" element={<TrustSafetyPage />} />
       </Route>
 
-      {/* Public */}
-      <Route element={<PublicLayout />}>
+      {/* Landing — header only, no marketing footer (it ends on its own panel) */}
+      <Route element={<LandingLayout />}>
         <Route element={<RedirectIfAuthenticated />}>
           <Route path="/" element={<LandingPage />} />
         </Route>
+      </Route>
+
+      {/* Public */}
+      <Route element={<PublicLayout />}>
         <Route path="/checkout/:type/:id" element={<CheckoutPage />} />
         <Route path="/payment/success" element={<PaymentSuccessPage />} />
         <Route path="/payment/failed" element={<PaymentFailedPage />} />

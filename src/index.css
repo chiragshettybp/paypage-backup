@@ -1016,6 +1016,24 @@ img {
   }
 }
 
+/*
+ * Landing composition — viewport-aware scaling. The phone width is bounded by
+ * viewport width AND height, so on short screens the phone's visible height
+ * (and the panel it overlaps) shrinks before anything else, keeping the hero,
+ * cards, CTA and trust row proportionate. `vh` is the fallback; `svh` is used
+ * where supported so mobile browser chrome never hides content.
+ */
+.landing-shell {
+  --landing-phone-w: min(70vw, 262px, 30vh);
+  --landing-overlap: calc(var(--landing-phone-w) * 0.86);
+}
+
+@supports (height: 100svh) {
+  .landing-shell {
+    --landing-phone-w: min(70vw, clamp(170px, 30svh, 262px));
+  }
+}
+
 /* Touch targets — WCAG 2.2 AA §2.5.8: 24px minimum, Apple HIG prefers 44px.
    Icon-only buttons resolve to 40–44px via size-10 / size-11. */
 .touch-target {

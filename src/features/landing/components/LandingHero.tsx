@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { cn } from '../../../lib/utils'
+import { Iphone } from '../../../components/ui/iphone'
 
 const PHONE_SCREEN_IMAGE = '/hero-iphone-image.jpeg'
 
@@ -61,27 +62,18 @@ function HeroQrCode({ className }: { className?: string }) {
 interface PhoneMockupProps {
   className?: string
   image: string
-  roundedBottom?: boolean
 }
 
-function PhoneMockup({ className, image, roundedBottom = false }: PhoneMockupProps) {
+function PhoneMockup({ className, image }: PhoneMockupProps) {
   return (
-    <div
-      className={cn('flex select-none flex-col overflow-hidden bg-black pb-0', className)}
-      data-purpose="iphone-frame"
-    >
-      <div
-        className={cn(
-          'relative w-full overflow-hidden border border-neutral-800 bg-neutral-900',
-          roundedBottom ? 'rounded-[40px]' : 'rounded-t-[40px]',
-        )}
-      >
+    <div className={cn('select-none', className)} data-purpose="iphone-frame">
+      <Iphone>
         <img
           src={image}
           alt="PayPage creator storefront preview"
-          className="block h-auto w-full object-top"
+          className="block h-full w-full object-cover object-top"
         />
-      </div>
+      </Iphone>
     </div>
   )
 }
@@ -139,7 +131,7 @@ export function LandingHero() {
               <div className="relative flex w-fit max-h-[75vh] flex-col items-center pt-6">
                 <QrBadge className="qr-badge-shadow absolute top-0 z-0 h-24 w-24 sm:h-28 sm:w-28" />
                 <PhoneMockup
-                  className="iphone-chassis relative z-10 w-[270px] max-h-[72vh] rounded-[46px] p-[6px] sm:w-[290px] lg:w-[310px]"
+                  className="relative z-10"
                   image={PHONE_SCREEN_IMAGE}
                 />
               </div>
@@ -254,8 +246,7 @@ export function LandingHero() {
         >
           <QrBadge className="qr-badge-shadow-compact absolute top-0 z-0 h-28 w-28" />
           <PhoneMockup
-            roundedBottom
-            className="iphone-chassis-compact relative z-10 w-[290px] rounded-[44px] p-[5px] sm:w-[315px]"
+            className="relative z-10"
             image={PHONE_SCREEN_IMAGE}
           />
         </div>

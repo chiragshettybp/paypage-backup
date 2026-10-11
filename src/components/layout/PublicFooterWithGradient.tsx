@@ -48,7 +48,7 @@ export function PublicFooterWithGradient() {
   const year = new Date().getFullYear();
 
   return (
-    <RuixenGradientFooter gradientHeight="40vh" minReveal={0} bars={6} blur={10}>
+    <RuixenGradientFooter gradientHeight="24vh" minReveal={0} bars={6} blur={10}>
       <div className="container-marketing w-full py-10 sm:py-12">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
