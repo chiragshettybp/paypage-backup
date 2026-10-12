@@ -1,20 +1,9 @@
 import { RESERVED_USERNAMES } from './constants'
-import { ACCENT_COLOR_DEFAULT, STOREFRONT_LIMITS } from './constants'
-import type { StorefrontConfig } from './types'
 import { supabase } from './supabase'
-import { DEFAULT_STOREFRONT_THEME } from '../features/storefront/lib/storefront'
 
 export type UsernameCheck =
   | { valid: true; reason: null }
   | { valid: false; reason: 'length' | 'format' | 'reserved' }
-
-export function usernameRules(): Record<string, string> {
-  return {
-    length: '3-20 characters',
-    format: 'Starts with a letter, uses lowercase letters, numbers, and single underscores',
-    reserved: 'Not a reserved word like admin',
-  }
-}
 
 export function validateUsernameFormat(value: string): UsernameCheck {
   const v = value.trim().toLowerCase()
@@ -171,64 +160,4 @@ function friendlyAuthError(message: string): string {
 
 export function isUUID(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-}
-
-const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/
-
-export type StorefrontConfigResult =
-  | { valid: true; config: StorefrontConfig }
-  | { valid: false; errors: string[] }
-
-export function validateStorefrontConfig(input: Partial<StorefrontConfig>): StorefrontConfigResult {
-  const errors: string[] = []
-
-  const heroTitle =
-    typeof input.heroTitle === 'string' ? input.heroTitle.trim().slice(0, STOREFRONT_LIMITS.heroTitle) : ''
-  const tagline = typeof input.tagline === 'string' ? input.tagline.trim().slice(0, STOREFRONT_LIMITS.tagline) : ''
-  const bannerText =
-    typeof input.bannerText === 'string' ? input.bannerText.trim().slice(0, STOREFRONT_LIMITS.bannerText) : ''
-
-  const accentColor =
-    typeof input.accentColor === 'string' && input.accentColor.trim()
-      ? input.accentColor.trim().slice(0, 7)
-      : ACCENT_COLOR_DEFAULT
-  if (!ACCENT_COLOR_RE.test(accentColor)) errors.push('Accent color must be a hex color like #fef004')
-
-  if (typeof input.showProducts !== 'undefined' && typeof input.showProducts !== 'boolean') {
-    errors.push('Show products must be a boolean')
-  }
-  if (typeof input.showSessions !== 'undefined' && typeof input.showSessions !== 'boolean') {
-    errors.push('Show sessions must be a boolean')
-  }
-
-  let backgroundUrl: string | null = null
-  if (typeof input.backgroundUrl === 'string' && input.backgroundUrl.trim()) {
-    backgroundUrl = input.backgroundUrl.trim()
-    try {
-      const u = new URL(backgroundUrl)
-      if (u.protocol !== 'https:') errors.push('Background image must be a secure https URL')
-    } catch {
-      errors.push('Background image must be a valid URL')
-    }
-  } else if (input.backgroundUrl !== undefined && input.backgroundUrl !== null) {
-    errors.push('Background image must be a URL or empty')
-  }
-
-  if (errors.length > 0) return { valid: false, errors }
-
-  return {
-    valid: true,
-    config: {
-      heroTitle,
-      tagline,
-      accentColor,
-      backgroundUrl,
-      bannerText,
-      showProducts: input.showProducts ?? true,
-      showSessions: input.showSessions ?? true,
-      showTestimonials: input.showTestimonials ?? true,
-      components: [],
-      theme: { ...DEFAULT_STOREFRONT_THEME, accent: accentColor },
-    },
-  }
 }

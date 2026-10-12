@@ -1,7 +1,5 @@
-import { SOCIAL_PLATFORMS } from '../../../lib/constants'
 import type {
   SessionSlot,
-  StoreJson,
   StorefrontComponent,
   StorefrontConfig,
   StorefrontTheme,
@@ -121,23 +119,6 @@ export function initials(name: string | null | undefined): string {
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
-
-export interface SocialEntry {
-  key: (typeof SOCIAL_PLATFORMS)[number]['key']
-  label: string
-  url: string
-}
-
-export function socialEntries(links: StoreJson | null | undefined): SocialEntry[] {
-  const entries: SocialEntry[] = []
-  for (const platform of SOCIAL_PLATFORMS) {
-    const value = links?.[platform.key]
-    if (typeof value === 'string' && value.trim()) {
-      entries.push({ key: platform.key, label: platform.label, url: value.trim() })
-    }
-  }
-  return entries
 }
 
 export interface SlotDayGroup {

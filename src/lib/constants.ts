@@ -69,8 +69,6 @@ export const PRODUCT_FILE_EXTENSIONS = [
 
 export const ACCENT_COLOR_DEFAULT = '#fef004'
 
-export const STOREFRONT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
-
 export const CLIP_LIMITS = {
   title: 120,
   titleMin: 3,

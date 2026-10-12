@@ -253,24 +253,6 @@ export const STOREFRONT_CATEGORIES = [
 
 export type StorefrontCategoryValue = (typeof STOREFRONT_CATEGORIES)[number]['value']
 
-export interface StorefrontCardContent {
-  title: string
-  description: string
-  icon: string
-}
-
-export interface BlurredComponentToken {
-  badgeBackground: string
-  badgeText: string
-  accent: string
-  primaryText: string
-  secondaryText: string
-  cardBackground: string
-  cardBorder: string
-  buttonBackground: string
-  buttonText: string
-}
-
 export interface StorefrontTheme {
   headerBackground: string
   headerText: string

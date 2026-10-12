@@ -3,12 +3,13 @@ import { FullPageLoader } from '../components/ui/LoadingState'
 import { useAuth } from '../hooks/useAuth'
 
 export function GuestOnly() {
-  const { session, loading, profileLoading, isProfileComplete } = useAuth()
+  const { session, loading, profileLoading, isProfileComplete, role } = useAuth()
 
   if (loading || (session && profileLoading)) return <FullPageLoader />
 
   if (session) {
-    return <Navigate to={isProfileComplete ? '/dashboard' : '/onboarding'} replace />
+    const to = role === 'admin' ? '/admin' : isProfileComplete ? '/dashboard' : '/onboarding'
+    return <Navigate to={to} replace />
   }
 
   return <Outlet />
@@ -29,16 +30,6 @@ export function RedirectIfAuthenticated() {
 
   const to = role === 'admin' ? '/admin' : isProfileComplete ? '/dashboard' : '/onboarding'
   return <Navigate to={to} replace />
-}
-
-export function RequireAuth() {
-  const { session, loading } = useAuth()
-  const location = useLocation()
-
-  if (loading) return <FullPageLoader />
-  if (!session) return <Navigate to="/login" replace state={{ from: location }} />
-
-  return <Outlet />
 }
 
 export function RequireCreator() {

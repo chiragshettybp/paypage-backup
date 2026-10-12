@@ -40,7 +40,6 @@ export function isDuplicateCodeError(error: unknown): boolean {
 /** Copy for a failure we cannot attribute to any known cause. */
 export const creatorActionError = 'We could not load this right now. Please try again.'
 const GENERIC = creatorActionError
-const MUTATION_FAILED = "We couldn't join this campaign. Please try again."
 
 /**
  * Keys a raised exception can carry, which arrive as the message text rather
@@ -97,10 +96,6 @@ export function clipRpcError(error: unknown, fallback = GENERIC): Error {
   return new Error(fallback)
 }
 
-export function clipJoinFailed(): Error {
-  return new Error(MUTATION_FAILED)
-}
-
 /**
  * Phase 4 submission copy (docs §15, second table).
  *
@@ -128,10 +123,6 @@ export const CLIP_SUBMIT_ERROR_COPY: Record<string, string> = {
 
 /** Generic copy when the submission RPC fails for an unattributable reason. */
 export const CLIP_SUBMIT_FAILED = "We couldn't submit this video. Please try again."
-
-/** Transport-level failure that kept the creator's input (docs §15 last row). */
-export const CLIP_SUBMIT_RETRY_COPY =
-  "We couldn't submit this video. Your link is still here - please try again."
 
 /** Values a caller can interpolate into the templates above. */
 export interface ClipSubmitErrorContext {

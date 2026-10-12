@@ -12,7 +12,6 @@ import type {
   LedgerEntry,
   Order,
   Paged,
-  Payment,
   PlatformSettings,
   Product,
   Profile,
@@ -598,51 +597,8 @@ export async function fetchCreatorOverview(userId: string, recentLimit = 5): Pro
 }
 
 // ---------------------------------------------------------------------------
-// Orders / Bookings (seller or buyer)
-// ---------------------------------------------------------------------------
-export async function fetchOrdersForUser(userId: string, role: 'seller' | 'buyer') {
-  const query = supabase.from('orders').select('*').order('created_at', { ascending: false })
-  if (role === 'seller') query.eq('seller_creator_id', userId)
-  else query.eq('buyer_creator_id', userId)
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchOrder(id: string) {
-  const { data, error } = await supabase.from('orders').select('*').eq('id', id).maybeSingle()
-  if (error) throw error
-  return data
-}
-
-export async function fetchBookingsForUser(userId: string, role: 'seller' | 'buyer') {
-  const query = supabase.from('bookings').select('*').order('created_at', { ascending: false })
-  if (role === 'seller') query.eq('seller_creator_id', userId)
-  else query.eq('buyer_creator_id', userId)
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchBooking(id: string) {
-  const { data, error } = await supabase.from('bookings').select('*').eq('id', id).maybeSingle()
-  if (error) throw error
-  return data
-}
-
-// ---------------------------------------------------------------------------
 // Ledger / payments (owner)
 // ---------------------------------------------------------------------------
-export async function fetchLedger(userId: string): Promise<LedgerEntry[]> {
-  const { data, error } = await supabase
-    .from('ledger_entries')
-    .select('*')
-    .eq('creator_id', userId)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
 export async function fetchWithdrawals(userId: string): Promise<Withdrawal[]> {
   const { data, error } = await supabase
     .from('withdrawals')
@@ -748,16 +704,6 @@ export async function completeBooking(bookingId: string): Promise<void> {
   if (!result?.ok) throw friendlyRpcError({ message: result?.error })
 }
 
-export async function fetchMyPayments(userId: string): Promise<Payment[]> {
-  const { data, error } = await supabase
-    .from('payments')
-    .select('*')
-    .eq('seller_creator_id', userId)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
 // ---------------------------------------------------------------------------
 // Platform settings
 // ---------------------------------------------------------------------------
@@ -802,11 +748,6 @@ export async function getProductFileSignedUrl(path: string, seconds = 900): Prom
   return data?.signedUrl ?? null
 }
 
-export async function removePublicObject(bucket: string, path: string): Promise<void> {
-  if (!path) return
-  await supabase.storage.from(bucket).remove([path])
-}
-
 export function publicPathFromUrl(bucket: string, url: string | null | undefined): string | null {
   if (!url) return null
   const marker = `/storage/v1/object/public/${bucket}/`
@@ -820,90 +761,6 @@ export async function removePublicUrlObject(bucket: string, url: string | null |
   if (!path) return
   const { error } = await supabase.storage.from(bucket).remove([path])
   if (error) throw error
-}
-
-// ---------------------------------------------------------------------------
-// Admin
-// ---------------------------------------------------------------------------
-export async function fetchAllCreators(search?: string) {
-  let query = supabase.from('profiles').select(PROFILE_COLUMNS).order('created_at', { ascending: false })
-  if (search?.trim()) {
-    query = query.or(`name.ilike.%${search.trim()}%,username.ilike.%${search.trim()}%,email.ilike.%${search.trim()}%`)
-  }
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchCreatorAdmin(id: string): Promise<Profile | null> {
-  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle()
-  if (error) throw error
-  return data
-}
-
-export async function fetchAllProducts(search?: string) {
-  let query = supabase.from('products').select('*').order('created_at', { ascending: false })
-  if (search?.trim()) query = query.or(`title.ilike.%${search.trim()}%`)
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchAllSessions(search?: string) {
-  let query = supabase.from('sessions').select('*').order('created_at', { ascending: false })
-  if (search?.trim()) query = query.or(`title.ilike.%${search.trim()}%`)
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchAllOrders(search?: string) {
-  let query = supabase.from('orders').select('*').order('created_at', { ascending: false })
-  if (search?.trim()) {
-    query = query.or(`buyer_email.ilike.%${search.trim()}%,buyer_name.ilike.%${search.trim()}%`)
-  }
-  const { data, error } = await query
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchAllBookings() {
-  const { data, error } = await supabase.from('bookings').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchAllPayments() {
-  const { data, error } = await supabase.from('payments').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
-export async function fetchAllWithdrawals() {
-  const { data, error } = await supabase.from('withdrawals').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
-export type CreatorFinancials = {
-  orders: Order[]
-  bookings: Booking[]
-  ledger: LedgerEntry[]
-  withdrawals: Withdrawal[]
-}
-
-export async function fetchCreatorFinancials(creatorId: string): Promise<CreatorFinancials> {
-  const [orders, bookings, ledger, withdrawals] = await Promise.all([
-    supabase.from('orders').select('*').or(`seller_creator_id.eq.${creatorId},buyer_creator_id.eq.${creatorId}`),
-    supabase.from('bookings').select('*').or(`seller_creator_id.eq.${creatorId},buyer_creator_id.eq.${creatorId}`),
-    supabase.from('ledger_entries').select('*').eq('creator_id', creatorId),
-    supabase.from('withdrawals').select('*').eq('creator_id', creatorId),
-  ])
-  const first = (r: { data: unknown[] | null; error: { message: string } | null }) => {
-    if (r.error) throw r.error
-    return (r.data ?? []) as never[]
-  }
-  return { orders: first(orders), bookings: first(bookings), ledger: first(ledger), withdrawals: first(withdrawals) }
 }
 
 // ---------------------------------------------------------------------------
@@ -981,19 +838,6 @@ export async function fetchDelivery(paymentId: string): Promise<DeliveryInfo> {
 
 export async function fetchOrderDelivery(orderId: string): Promise<DeliveryInfo> {
   return callFunction<DeliveryInfo>('get-delivery', { reference_type: 'order', reference_id: orderId })
-}
-
-export async function fetchBookingDelivery(bookingId: string): Promise<DeliveryInfo> {
-  return callFunction<DeliveryInfo>('get-delivery', {
-    reference_type: 'booking',
-    reference_id: bookingId,
-  })
-}
-
-export async function fetchPayment(id: string): Promise<Payment | null> {
-  const { data, error } = await supabase.from('payments').select('*').eq('id', id).maybeSingle()
-  if (error) throw error
-  return data
 }
 
 export async function fetchStorefrontProfileById(

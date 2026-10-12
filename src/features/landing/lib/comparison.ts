@@ -29,12 +29,6 @@ export interface ComparisonGroup {
   rows: ComparisonRow[]
 }
 
-export const COMPARISON_PRODUCTS = [
-  { key: 'paypage', name: 'PayPage' },
-  { key: 'calendly', name: 'Calendly' },
-  { key: 'gumroad', name: 'Gumroad' },
-] as const
-
 const cross: ComparisonCell = { kind: 'cross' }
 const text = (value: string): ComparisonCell => ({ kind: 'text', text: value })
 

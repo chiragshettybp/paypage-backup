@@ -24,14 +24,6 @@ import type {
   WithdrawalWriteResult,
 } from '../../lib/types'
 
-export interface WithdrawalsFetch {
-  search: string
-  status: string
-  from: string | null
-  to: string | null
-  page: number
-}
-
 export function useAdminWithdrawals(
   search: string,
   status: string,

@@ -99,10 +99,6 @@ export function groupSlotsByDate(slots: SessionSlot[]): { date: string; slots: S
   return Array.from(groups.entries()).map(([date, group]) => ({ date, slots: group }))
 }
 
-export function isSlotEditable(status: SlotStatus): boolean {
-  return status === 'available' || status === 'cancelled'
-}
-
 export function slotRangeLabel(slot: Pick<SessionSlot, 'start_time' | 'end_time' | 'status'>): string {
   return `${formatTime(slot.start_time)} – ${formatTime(slot.end_time)}`
 }

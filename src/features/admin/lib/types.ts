@@ -167,8 +167,6 @@ export type AdminPinErrorCode =
   | 'rate_limited'
   | 'not_authorized'
 
-export type CreatorStatusFilter = 'all' | 'active' | 'suspended'
-
 export interface AdminCreator {
   id: string
   username: string | null
@@ -400,8 +398,6 @@ export interface CatalogueWriteResult {
 export type OrderStatusFilter = 'all' | 'pending' | 'paid' | 'failed' | 'refunded'
 export type PaymentStatusFilter = 'all' | 'created' | 'pending' | 'authorized' | 'captured' | 'failed' | 'refunded'
 export type BookingStatusFilter = 'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'failed'
-export type BookingScopeFilter = 'all' | 'upcoming' | 'past'
-export type SlotFlagFilter = 'all' | 'slot_unavailable' | 'normal'
 
 /** Money snapshot frozen at purchase time — never recomputed, only verified. */
 export interface AdminFeeSnapshot {
@@ -757,8 +753,6 @@ export interface AdminTransactionsTotalsJson {
   count: number
 }
 
-export type BalanceSortFilter = 'balance' | 'pending' | 'name'
-
 /** A single per-creator balance sheet row (admin_balances entry).
  *  `locked_clips` is display only: that money is already inside
  *  `current_balance` from credit time and is what Phase 8 unwinds. */
@@ -806,8 +800,6 @@ export interface AdjustmentWriteResult {
 // ---------------------------------------------------------------------------
 // Reconciliation (Phase 12): findings, sweep & resolution
 // ---------------------------------------------------------------------------
-export type ReconciliationStatusFilter = 'all' | 'open' | 'resolved'
-
 export const RECONCILIATION_KINDS = [
   'ledger_invariant',
   'capture_coverage',
@@ -1078,19 +1070,6 @@ export interface SettingsWriteResult {
  *  settings/reconciliation/auth). Empty-string is a current-phase no-op. */
 export type AuditActionGroup = 'money' | 'governance' | 'catalogue' | 'themes' | 'security'
 
-export type AuditEntityType =
-  | 'profile'
-  | 'creator'
-  | 'product'
-  | 'session'
-  | 'theme'
-  | 'booking'
-  | 'payment'
-  | 'withdrawal'
-  | 'platform_settings'
-  | 'reconciliation_finding'
-  | 'all'
-
 /** One row from the global admin_audit(...) viewer (Phase 15). `details` is
  *  raw jsonb — normalize via the audit module's helpers before rendering. */
 export interface AdminAuditRow {
@@ -1122,8 +1101,6 @@ export interface AdminAuditExportRow {
 // ---------------------------------------------------------------------------
 // AutoDM access requests
 // ---------------------------------------------------------------------------
-
-export type AutoDMRequestStatusFilter = 'all' | 'pending' | 'approved' | 'rejected'
 
 /** One row of the admin AutoDM review queue (admin_autodm_requests). */
 export interface AdminAutoDMRequest {
@@ -1546,50 +1523,6 @@ export type AdminClipCampaignErrorCode =
 export interface ClipCampaignBrowseRow extends AdminClipCampaign {
   can_join: boolean
   reason_unavailable: string | null
-}
-
-/** Phase 3: creator join campaign response */
-export interface ClipJoinCampaignResult {
-  ok: boolean
-  campaign_id: string
-  clip_code: string
-  joined_at: string
-  unchanged: boolean
-}
-
-/** Phase 3: creator my campaigns response */
-export interface ClipMyCampaignsRow {
-  participation_id: string
-  campaign_id: string
-  clip_code: string
-  participation_status: 'active' | 'stopped' | 'removed_by_admin' | 'completed'
-  joined_at: string
-  stopped_at: string | null
-  stop_reason: string | null
-  code_rotated_at: string | null
-  title: string
-  banner_url: string | null
-  description: string
-  platforms: ClipPlatform[]
-  budget_total: number
-  budget_committed: number
-  payout_per_1k_views: number
-  min_reward_threshold: number
-  max_reward_per_submission: number | null
-  participant_limit: number | null
-  max_clips_per_creator: number | null
-  starts_at: string
-  ends_at: string | null
-  campaign_status: string
-  published_at: string | null
-  closed_at: string | null
-  clip_count: number
-  pending_clips: number
-  under_review_clips: number
-  approved_clips: number
-  rejected_clips: number
-  deferred_clips: number
-  lapsed_clips: number
 }
 
 /** Phase 3: admin rotate code response. */

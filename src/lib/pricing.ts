@@ -204,11 +204,6 @@ export function getSuggestedPrice(config: PricingConfig): number | null {
   return config.suggestedPrice
 }
 
-/** True when the customer picks the amount (and ₹0 may be allowed). */
-export function isCustomerDecided(config: PricingConfig): boolean {
-  return config.type === 'customer_decides'
-}
-
 /** True when a customer may legitimately pay ₹0. */
 export function allowsZeroPayment(config: PricingConfig): boolean {
   return getMinimumPrice(config) === 0

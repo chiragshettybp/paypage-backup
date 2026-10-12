@@ -37,10 +37,6 @@ export function computeFees(gross: number, settings: Pick<PlatformSettings, 'com
   }
 }
 
-export function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
-}
-
 export function toPaise(n: number): number {
   if (!Number.isFinite(n)) return 0
   return Math.round(n * 100)

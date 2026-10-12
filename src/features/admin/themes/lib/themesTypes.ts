@@ -3,7 +3,6 @@ import type { StorefrontConfig } from '../../../../lib/types'
 export type { Paged } from '../../../../lib/types'
 
 export type ThemeStatus = 'draft' | 'published' | 'archived'
-export type ThemeStatusFilter = 'all' | ThemeStatus
 
 /**
  * RPC contract (server-shaped wire types, snake_case):

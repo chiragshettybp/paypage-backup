@@ -1,9 +1,5 @@
 const HEX_RE = /^#[0-9a-fA-F]{6}$/
 
-export function isHexColor(value: string): boolean {
-  return HEX_RE.test(value.trim())
-}
-
 export function normalizeHex(value: string): string | null {
   const v = value.trim()
   if (!HEX_RE.test(v)) return null

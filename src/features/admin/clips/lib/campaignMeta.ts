@@ -1,7 +1,6 @@
 import type { StatusTone } from '../../../../components/ui/StatusPill'
 import type { ClipCampaignStatus, ClipPlatform } from '../../../../lib/types'
 import type { AdminClipCampaign, AdminClipCampaignInput, ClipCampaignFinancialField } from '../../lib/types'
-import { sameClipValue } from './campaignValidation'
 
 /**
  * Presentation + policy metadata for the Clipping campaign surfaces. Pure
@@ -94,15 +93,6 @@ export const CLIP_FINANCIAL_FIELD_LABELS: Record<ClipCampaignFinancialField, str
  */
 export function patchNeedsPin(patch: Partial<AdminClipCampaignInput> | Record<string, unknown>): boolean {
   return CLIP_CAMPAIGN_FINANCIAL_FIELDS.some((field) => Object.hasOwn(patch, field))
-}
-
-/** Which financial terms a form submission is actually changing. Compares by
- *  value so re-saving the form untouched does not open the PIN modal. */
-export function changedFinancialFields(
-  before: AdminClipCampaignInput,
-  after: AdminClipCampaignInput,
-): ClipCampaignFinancialField[] {
-  return CLIP_CAMPAIGN_FINANCIAL_FIELDS.filter((field) => !sameClipValue(before[field], after[field]))
 }
 
 /** Budget figures as a 0-100 percentage for the table's bar. Returns 0 for an

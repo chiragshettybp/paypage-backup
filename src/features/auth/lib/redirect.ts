@@ -22,8 +22,3 @@ export function resolvePostAuthRedirect(location: Location): string | null {
 
   return null
 }
-
-export function safeRedirect(path: string | null | undefined): string | null {
-  if (!path) return null
-  return isSafeInternalPath(path) ? path : null
-}

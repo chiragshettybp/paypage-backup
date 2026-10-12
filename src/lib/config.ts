@@ -13,7 +13,6 @@ export const env = {
   siteUrl: configuredSiteUrl,
 } as const
 
-export const isSupabaseConfigured = Boolean(env.supabaseUrl && env.supabaseAnonKey)
 export const isRazorpayConfigured = Boolean(env.razorpayKeyId)
 
 /**

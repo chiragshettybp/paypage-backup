@@ -8,12 +8,6 @@ export type PayoutField = keyof PayoutDetails
 
 export type PayoutErrors = Partial<Record<PayoutField, string>>
 
-export const EMPTY_PAYOUT_DETAILS: PayoutDetails = {
-  account_holder_name: '',
-  account_number: '',
-  ifsc_code: '',
-}
-
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/
 const ACCOUNT_RE = /^\d{9,18}$/
 

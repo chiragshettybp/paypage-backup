@@ -94,14 +94,6 @@ export const APPROVAL_CHECKLIST_ITEMS: readonly ApprovalChecklistItem[] = [
   },
 ]
 
-/** A fresh, all-false checklist. Object spread, never shared. */
-export function emptyApprovalChecklist(): Record<ApprovalChecklistKey, boolean> {
-  return Object.fromEntries(APPROVAL_CHECKLIST_KEYS.map((key) => [key, false])) as Record<
-    ApprovalChecklistKey,
-    boolean
-  >
-}
-
 /**
  * Every check ticked - the one condition the server will accept.
  *

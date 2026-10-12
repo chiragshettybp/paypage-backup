@@ -1,4 +1,4 @@
-import type { BookingStatus, OrderStatus, PaymentStatus, ProductStatus, SessionStatus, SlotStatus } from './types'
+import type { BookingStatus, OrderStatus, PaymentStatus, ProductStatus, SessionStatus } from './types'
 
 export function cn(...parts: Array<string | null | false | undefined>): string {
   return parts.filter(Boolean).join(' ')
@@ -54,19 +54,6 @@ export function sessionStatusMeta(status: SessionStatus): { label: string; tone:
   }
 }
 
-export function slotStatusMeta(status: SlotStatus): { label: string; tone: string } {
-  switch (status) {
-    case 'available':
-      return { label: 'Available', tone: 'green' }
-    case 'reserved':
-      return { label: 'Reserved', tone: 'amber' }
-    case 'booked':
-      return { label: 'Booked', tone: 'blue' }
-    case 'cancelled':
-      return { label: 'Cancelled', tone: 'slate' }
-  }
-}
-
 export function paymentStatusMeta(status: PaymentStatus): { label: string; tone: string } {
   switch (status) {
     case 'captured':
@@ -82,8 +69,8 @@ export function paymentStatusMeta(status: PaymentStatus): { label: string; tone:
   }
 }
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/)
+export function initials(name?: string | null): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '?'
   const first = parts[0]?.[0] ?? '?'
   const last = parts.length > 1 ? parts[parts.length - 1]?.[0] : ''

@@ -22,15 +22,6 @@ import type {
   PaymentWriteResult,
 } from '../../lib/types'
 
-export interface PaymentsFetch {
-  search: string
-  status: string
-  type: string
-  from: string | null
-  to: string | null
-  page: number
-}
-
 export function useAdminPayments(
   search: string,
   status: string,

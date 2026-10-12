@@ -1,5 +1,4 @@
 import type { AdminPaymentDetail, AdminPaymentReference } from '../../lib/types'
-import type { StatusTone } from '../../../../components/ui/StatusPill'
 import type { CommerceMeta } from './commerceMeta'
 import { paymentStatusMeta } from './commerceMeta'
 
@@ -86,5 +85,3 @@ export function paymentActions(
     refund: status === 'captured',
   }
 }
-
-export type PaymentStatusTone = StatusTone
