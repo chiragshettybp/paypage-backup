@@ -14,6 +14,24 @@
   var host = window.location.hostname
   var isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === ''
 
+  // iOS Safari private mode (and hardened browsers) can throw on storage
+  // access. Never let that abort the reset/reload path.
+  function safeSessionGet(key) {
+    try {
+      return window.sessionStorage.getItem(key)
+    } catch (error) {
+      return null
+    }
+  }
+
+  function safeSessionSet(key, value) {
+    try {
+      window.sessionStorage.setItem(key, value)
+    } catch (error) {
+      /* storage unavailable — reload guard is best-effort only */
+    }
+  }
+
   function resetLegacyWorkers() {
     var unregister = navigator.serviceWorker
       .getRegistrations()
@@ -44,8 +62,8 @@
     Promise.all([resetLegacyWorkers(), navigator.serviceWorker.getRegistration()]).then(function (results) {
       var hadController = Boolean(navigator.serviceWorker.controller) || Boolean(results[1])
 
-      if (hadController && !sessionStorage.getItem('paypage-sw-reset')) {
-        sessionStorage.setItem('paypage-sw-reset', '1')
+      if (hadController && !safeSessionGet('paypage-sw-reset')) {
+        safeSessionSet('paypage-sw-reset', '1')
         window.location.reload()
         return
       }
