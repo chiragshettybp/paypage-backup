@@ -73,8 +73,25 @@ function dbQuery(sql) {
   })
   return out
 }
+function parseJsonRows(out) {
+  const first = out.indexOf('{')
+  const last = out.lastIndexOf('}')
+  if (first !== -1 && last !== -1 && last > first) {
+    try {
+      const parsed = JSON.parse(out.slice(first, last + 1))
+      if (Array.isArray(parsed.rows)) return parsed.rows
+    } catch {}
+  }
+  return null
+}
 function scalar(sql) {
   const out = dbQuery(sql)
+  const jsonRows = parseJsonRows(out)
+  if (jsonRows) {
+    if (jsonRows.length === 0) return ''
+    const val = Object.values(jsonRows[0])[0]
+    return val != null ? String(val) : ''
+  }
   for (const line of out.split('\n')) {
     if (!line.includes('│')) continue
     const cell = line.replace(/[│|]/g, '').trim()

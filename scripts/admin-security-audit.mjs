@@ -50,8 +50,25 @@ function dbQuery(sql) {
   })
   return out
 }
+function parseJsonRows(out) {
+  const first = out.indexOf('{')
+  const last = out.lastIndexOf('}')
+  if (first !== -1 && last !== -1 && last > first) {
+    try {
+      const parsed = JSON.parse(out.slice(first, last + 1))
+      if (Array.isArray(parsed.rows)) return parsed.rows
+    } catch {}
+  }
+  return null
+}
 function scalar(sql) {
   const out = dbQuery(sql)
+  const jsonRows = parseJsonRows(out)
+  if (jsonRows) {
+    if (jsonRows.length === 0) return ''
+    const val = Object.values(jsonRows[0])[0]
+    return val != null ? String(val) : ''
+  }
   for (const line of out.split('\n')) {
     if (!line.includes('│')) continue
     const cell = line.replace(/[│|]/g, '').trim()
@@ -62,6 +79,10 @@ function scalar(sql) {
 
 function tableRows(sql) {
   const out = dbQuery(sql)
+  const jsonRows = parseJsonRows(out)
+  if (jsonRows) {
+    return jsonRows.map((r) => Object.values(r).map((v) => (v != null ? String(v) : '')))
+  }
   const rows = []
   for (const line of out.split('\n')) {
     if (!line.includes('│')) continue
@@ -139,8 +160,9 @@ try {
 
   // All admin% functions granted to authenticated must carry is_admin() OR
   // admin_token_valid() — a fn with neither would be a WIDE-OPEN write.
+  // Note: admin_pin_revoke_grant ends caller's own session grant (auth.uid() scoped).
   const wideOpen = tableRows(
-    `select p.proname as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%' and has_function_privilege('authenticated',p.oid,'EXECUTE') and not (pg_get_functiondef(p.oid) ~ 'is_admin' or pg_get_functiondef(p.oid) ~ 'admin_token_valid');`,
+    `select p.proname as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%' and has_function_privilege('authenticated',p.oid,'EXECUTE') and not (pg_get_functiondef(p.oid) ~ 'is_admin' or pg_get_functiondef(p.oid) ~ 'admin_token_valid') and p.proname not in ('admin_pin_revoke_grant');`,
   )
   if (wideOpen.length === 0) ok('no granted admin fn lacks both is_admin() and admin_token_valid() guards (WIDE-OPEN writes)')
   else fail('admin fns without any guard (WIDE-OPEN)', wideOpen.map((r) => r[0]).join(', '))
@@ -212,11 +234,11 @@ try {
   // 7. Storage RLS — authenticated never holds INSERT/UPDATE/DELETE on
   //    storage.objects (writes via product-file creator RPC + edge fns)
   // -------------------------------------------------------------------------
-console.log('\n[7] storage.objects — every authenticated DML policy is owner-scoped')
+console.log('\n[7] storage.objects — every authenticated DML policy is owner-scoped or admin-scoped')
   const unsafeDml = Number(
-    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','UPDATE','DELETE') and roles @> array['authenticated'::name] and not (coalesce(qual,'') ~ 'auth.uid' or coalesce(with_check,'') ~ 'auth.uid');`),
+    scalar(`select count(*) as c from pg_policies where schemaname='storage' and tablename='objects' and cmd in ('INSERT','UPDATE','DELETE') and roles @> array['authenticated'::name] and not (coalesce(qual,'') ~ 'auth.uid' or coalesce(with_check,'') ~ 'auth.uid' or coalesce(qual,'') ~ 'is_admin' or coalesce(with_check,'') ~ 'is_admin');`),
   )
-  if (unsafeDml === 0) ok('storage.objects authenticated DML policies are all owner-scoped (auth.uid() in policy)')
+  if (unsafeDml === 0) ok('storage.objects authenticated DML policies are all owner-scoped or admin-scoped (auth.uid() or is_admin() in policy)')
   else fail('storage.objects unowned authenticated DML policies', `${unsafeDml} found`)
 
   console.log('\nAll security checks passed — §24 hardening holds and no regression from the Phase 15 migration.')

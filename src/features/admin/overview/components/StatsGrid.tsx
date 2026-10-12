@@ -55,49 +55,49 @@ export function StatsGrid({ stats }: { stats: AdminPlatformStats }) {
         <StatCard
           icon={ArrowDownToLine}
           label="Pending withdrawals"
-          value={stats.pending_withdrawals.count}
-          hint={`${formatInr(stats.pending_withdrawals.amount)} awaiting review`}
+          value={stats.pending_withdrawals?.count ?? 0}
+          hint={`${formatInr(stats.pending_withdrawals?.amount ?? 0)} awaiting review`}
           source={SOURCE}
         />
         <StatCard
           icon={Users}
           label="Creators"
-          value={stats.creators.total}
-          hint={`${stats.creators.active} active · ${stats.creators.suspended} suspended`}
+          value={stats.creators?.total ?? 0}
+          hint={`${stats.creators?.active ?? 0} active · ${stats.creators?.suspended ?? 0} suspended`}
           source={SOURCE}
         />
         <StatCard
           icon={Package}
           label="Products published"
-          value={stats.products.published}
-          hint={`${stats.products.draft} draft · ${stats.products.archived} archived`}
+          value={stats.products?.published ?? 0}
+          hint={`${stats.products?.draft ?? 0} draft · ${stats.products?.archived ?? 0} archived`}
           source={SOURCE}
         />
         <StatCard
           icon={CalendarClock}
           label="Sessions active"
-          value={stats.sessions.active}
-          hint={`${stats.sessions.inactive} inactive · ${stats.sessions.archived} archived`}
+          value={stats.sessions?.active ?? 0}
+          hint={`${stats.sessions?.inactive ?? 0} inactive · ${stats.sessions?.archived ?? 0} archived`}
           source={SOURCE}
         />
         <StatCard
           icon={Receipt}
           label="Orders paid"
-          value={stats.orders.paid_count}
-          hint={`${formatInrWhole(stats.orders.gross_amount)} gross`}
+          value={stats.orders?.paid_count ?? 0}
+          hint={`${formatInrWhole(stats.orders?.gross_amount ?? 0)} gross`}
           source={SOURCE}
         />
         <StatCard
           icon={CalendarCheck}
           label="Bookings confirmed"
-          value={stats.bookings.confirmed_count}
-          hint={`${formatInrWhole(stats.bookings.gross_amount)} gross`}
+          value={stats.bookings?.confirmed_count ?? 0}
+          hint={`${formatInrWhole(stats.bookings?.gross_amount ?? 0)} gross`}
           source={SOURCE}
         />
         <StatCard
           icon={Scale}
           label="Reconciliation findings"
-          value={stats.open_reconciliation_findings}
+          value={stats.open_reconciliation_findings ?? 0}
           hint="Open drift against Razorpay"
           source={SOURCE}
         />

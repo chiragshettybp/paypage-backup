@@ -35,8 +35,8 @@ export function deriveAlerts({ stats, approvedRows, approvedUnavailable = false,
         (row) => row.status === 'approved' && (!row.reviewed_at || new Date(row.reviewed_at).getTime() < staleCutoff),
       ).length
 
-  const captured = stats.aged_payments
-  const findings = stats.open_reconciliation_findings
+  const captured = stats.aged_payments ?? 0
+  const findings = stats.open_reconciliation_findings ?? 0
 
   return [
     {
@@ -94,14 +94,14 @@ export function deriveAlerts({ stats, approvedRows, approvedUnavailable = false,
 
 export function isPlatformStatsEmpty(stats: AdminPlatformStats): boolean {
   return (
-    stats.creators.total === 0 &&
-    stats.products.published === 0 &&
-    stats.sessions.active === 0 &&
-    stats.orders.paid_count === 0 &&
-    stats.bookings.confirmed_count === 0 &&
-    stats.balances_total === 0 &&
-    stats.pending_withdrawals.count === 0 &&
-    stats.open_reconciliation_findings === 0 &&
-    stats.aged_payments === 0
+    (stats.creators?.total ?? 0) === 0 &&
+    (stats.products?.published ?? 0) === 0 &&
+    (stats.sessions?.active ?? 0) === 0 &&
+    (stats.orders?.paid_count ?? 0) === 0 &&
+    (stats.bookings?.confirmed_count ?? 0) === 0 &&
+    (stats.balances_total ?? 0) === 0 &&
+    (stats.pending_withdrawals?.count ?? 0) === 0 &&
+    (stats.open_reconciliation_findings ?? 0) === 0 &&
+    (stats.aged_payments ?? 0) === 0
   )
 }

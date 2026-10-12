@@ -41,7 +41,7 @@ function SidebarNav({
       aria-label="Primary"
       className={cn('flex-1 space-y-5 overflow-y-auto', compact ? 'space-y-4 px-0 py-1' : 'px-3 py-4')}
     >
-      {sections.map((section, index) => (
+      {(sections ?? []).map((section, index) => (
         <div key={section.label || `section-${index}`} className="space-y-0.5">
           {section.label ? (
             <p className="px-3 pb-1 text-xs font-semibold uppercase leading-4 tracking-wider text-muted">
@@ -110,7 +110,7 @@ function BottomNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-surface/95 backdrop-blur lg:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-stretch justify-between px-3 pb-[env(safe-area-inset-bottom)] pt-1.5">
-        {items.map((item) => {
+        {(items ?? []).map((item) => {
           const active = isActive(item)
           const Icon = item.icon
           return (
@@ -167,7 +167,7 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
   const isActive = useIsActive()
   return (
     <nav aria-label="More" className="space-y-0.5">
-      {items.map((item) => {
+      {(items ?? []).map((item) => {
         const Icon = item.icon
         if (isExternalNavItem(item)) {
           return (
