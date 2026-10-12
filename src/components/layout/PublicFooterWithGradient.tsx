@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../ui/Logo';
 import { APP_NAME, TAGLINE } from '../../lib/constants';
-import { RuixenGradientFooter } from '../ui/RuixenGradientFooter';
 import { Mail, Twitter, Instagram, Linkedin, Github } from 'lucide-react';
 
 const footerLinks = [
@@ -48,8 +47,8 @@ export function PublicFooterWithGradient() {
   const year = new Date().getFullYear();
 
   return (
-    <RuixenGradientFooter gradientHeight="24vh" minReveal={0} bars={6} blur={10}>
-      <div className="container-marketing w-full py-10 sm:py-12">
+    <footer className="bg-background">
+      <div className="container-marketing w-full pt-8 sm:pt-10 pb-6 sm:pb-8">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <Logo />
@@ -105,6 +104,6 @@ export function PublicFooterWithGradient() {
           </div>
         </div>
       </div>
-    </RuixenGradientFooter>
+    </footer>
   );
 }

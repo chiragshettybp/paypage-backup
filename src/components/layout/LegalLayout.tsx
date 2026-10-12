@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
 import { PublicFooterWithGradient } from './PublicFooterWithGradient'
+import { CrowdSection } from '../ui/CrowdCanvas'
 
 /**
  * Frame for the public marketing + legal pages. Same footer as PublicLayout so
@@ -19,6 +20,7 @@ export function LegalLayout() {
         <Outlet />
       </main>
       <PublicFooterWithGradient />
+      <CrowdSection />
     </div>
   )
 }

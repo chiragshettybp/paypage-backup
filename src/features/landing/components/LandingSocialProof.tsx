@@ -4,7 +4,7 @@ const STAR_PATH = 'm12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25
 
 export function LandingSocialProof() {
   return (
-    <section className="pt-4 pb-[5px]" data-purpose="social-proof">
+    <section className="pt-[var(--landing-reviews-pt)] pb-[5px]" data-purpose="social-proof">
       <div className="flex items-center justify-center divide-x divide-[#E2E3E5]">
         <div className="flex -space-x-3 pr-3">
           {SOCIAL_AVATARS.map((src, i) => (

@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
+import { CalendarCheck, MessageSquareQuote, Star } from 'lucide-react'
 import { APP_NAME } from '../../../lib/constants'
 import { initials, formatRating } from '../lib/storefront'
 import { StorefrontBadges } from './StorefrontBadges'
 import type { StorefrontBadgeConfig, StorefrontProfile, StorefrontStats } from '../../../lib/types'
+
+const EMPTY_STAT_VALUE = '0'
 
 interface StorefrontProfileHeaderProps {
   profile: StorefrontProfile
@@ -12,18 +15,6 @@ interface StorefrontProfileHeaderProps {
   showProfile?: boolean
   showStats?: boolean
   showBadges?: boolean
-}
-
-function EmptyStat() {
-  return (
-    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm3 0a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
-        clipRule="evenodd"
-      />
-    </svg>
-  )
 }
 
 export function StorefrontProfileHeader({
@@ -36,7 +27,8 @@ export function StorefrontProfileHeader({
   showBadges = true,
 }: StorefrontProfileHeaderProps) {
   const name = profile.name ?? profile.username ?? APP_NAME
-  const ratingValue = stats.rating_avg != null ? `${formatRating(stats.rating_avg)}/5` : <EmptyStat />
+  const ratingValue = stats.rating_avg != null ? `${formatRating(stats.rating_avg)}/5` : EMPTY_STAT_VALUE
+  const bookingsValue = stats.bookings_count != null ? String(stats.bookings_count) : EMPTY_STAT_VALUE
   const ratingLabel = stats.rating_count === 1 ? '1 rating' : `${stats.rating_count} ratings`
   const testimonialLabel = stats.testimonials_count === 1 ? 'testimonial' : 'testimonials'
 
@@ -114,28 +106,61 @@ export function StorefrontProfileHeader({
         ) : null}
 
         {showStats ? (
-          <div className="grid min-w-0 flex-1 grid-cols-3 divide-x text-center" style={{ borderColor: 'var(--storefront-header-stats-divider)' }}>
-            <div className="flex min-w-0 flex-col px-0.5">
-              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
-                {ratingValue}
+          <div
+            className="grid min-w-0 flex-1 grid-cols-3 divide-x"
+            style={{ borderColor: 'var(--storefront-header-stats-divider)' }}
+            data-purpose="storefront-stats"
+          >
+            <div className="flex min-w-0 flex-col items-center justify-start px-1 text-center">
+              <span
+                className="inline-flex min-w-0 items-center justify-center gap-1 text-base font-bold leading-6 tracking-tight"
+                style={{ color: 'var(--storefront-header-text)' }}
+              >
+                <Star className="size-3.5 shrink-0 fill-black text-black" aria-hidden="true" />
+                <span className="whitespace-nowrap">{ratingValue}</span>
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span
+                className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4"
+                style={{ color: 'var(--storefront-header-muted)' }}
+              >
                 {ratingLabel}
               </span>
             </div>
-            <div className="flex min-w-0 flex-col px-0.5">
-              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
-                {stats.bookings_count != null ? stats.bookings_count : <EmptyStat />}
+            <div className="flex min-w-0 flex-col items-center justify-start px-1 text-center">
+              <span
+                className="inline-flex min-w-0 items-center justify-center gap-1 text-base font-bold leading-6 tracking-tight"
+                style={{ color: 'var(--storefront-header-text)' }}
+              >
+                <CalendarCheck
+                  className="size-3.5 shrink-0"
+                  style={{ color: 'var(--storefront-header-muted)' }}
+                  aria-hidden="true"
+                />
+                <span className="whitespace-nowrap">{bookingsValue}</span>
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span
+                className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4"
+                style={{ color: 'var(--storefront-header-muted)' }}
+              >
                 bookings
               </span>
             </div>
-            <div className="flex min-w-0 flex-col px-0.5">
-              <span className="text-base font-bold leading-6 tracking-tight" style={{ color: 'var(--storefront-header-text)' }}>
-                {stats.testimonials_count}
+            <div className="flex min-w-0 flex-col items-center justify-start px-1 text-center">
+              <span
+                className="inline-flex min-w-0 items-center justify-center gap-1 text-base font-bold leading-6 tracking-tight"
+                style={{ color: 'var(--storefront-header-text)' }}
+              >
+                <MessageSquareQuote
+                  className="size-3.5 shrink-0"
+                  style={{ color: 'var(--storefront-header-muted)' }}
+                  aria-hidden="true"
+                />
+                <span className="whitespace-nowrap">{stats.testimonials_count}</span>
               </span>
-              <span className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4" style={{ color: 'var(--storefront-header-muted)' }}>
+              <span
+                className="mt-0.5 whitespace-nowrap text-xs font-medium leading-4"
+                style={{ color: 'var(--storefront-header-muted)' }}
+              >
                 {testimonialLabel}
               </span>
             </div>

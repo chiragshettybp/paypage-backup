@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { PublicNavbar } from './PublicNavbar'
 import { PublicFooterWithGradient } from './PublicFooterWithGradient'
+import { CrowdSection } from '../ui/CrowdCanvas'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
 
 export function PublicLayout() {
@@ -12,6 +13,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <PublicFooterWithGradient />
+      <CrowdSection />
     </div>
   )
 }

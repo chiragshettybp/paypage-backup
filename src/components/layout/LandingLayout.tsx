@@ -6,9 +6,8 @@ import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNot
  * Landing-only chrome: the shared public header over the landing composition,
  * with no marketing footer. The viewport-tall flex column lets the landing
  * distribute its own vertical space (hero up top, phone + panel anchored to the
- * bottom) and scroll naturally when the viewport is short. The gradient footer
- * (fixed yellow band + duplicated wordmark) belongs to the other public routes
- * via PublicLayout.
+ * bottom) and scroll naturally when the viewport is short. The marketing footer
+ * belongs to the other public routes via PublicLayout.
  */
 export function LandingLayout() {
   return (

@@ -9,6 +9,8 @@
    - `VITE_SUPABASE_URL` - Your Supabase project URL
    - `VITE_SUPABASE_ANON_KEY` - Supabase anon key
    - `VITE_RAZORPAY_KEY_ID` - Razorpay test/live key ID
+   - `VITE_SITE_URL` - The deployed production origin (e.g. `https://paypageapp.vercel.app`),
+     scoped to **Production** only. Used for auth email redirects; leave unset locally.
 3. **Deploy**: Vercel will auto-detect Vite and use the `vercel.json` config
 
 ## Environment Variables Required
@@ -22,6 +24,7 @@
 | `VITE_SUPABASE_URL` | Supabase project URL (e.g., `https://xxx.supabase.co`) | ✅ |
 | `VITE_SUPABASE_ANON_KEY` | Supabase anon/public key | ✅ |
 | `VITE_RAZORPAY_KEY_ID` | Razorpay key ID for checkout | ✅ |
+| `VITE_SITE_URL` | Production origin for auth email redirects (e.g., `https://paypageapp.vercel.app`). Set in the Production environment only. | Recommended |
 
 Privileged credentials (service-role key, Razorpay secret, webhook secret) must **never** be
 set as `VITE_` variables — they would be shipped to the client bundle. Keep them server-side
@@ -92,6 +95,35 @@ The app handles hard refreshes and direct URL access through:
    ```bash
    supabase secrets set RAZORPAY_KEY_ID=xxx RAZORPAY_KEY_SECRET=xxx RAZORPAY_WEBHOOK_SECRET=xxx SUPABASE_SERVICE_ROLE_KEY=xxx
    ```
+
+## Supabase Auth URL Configuration (manual — required for email links)
+
+> These are Supabase Dashboard settings and must be changed by hand. They are
+> **not** modified by deploying this repo.
+
+In **Supabase Dashboard → Authentication → URL Configuration**:
+
+- **Site URL**: set to the deployed production origin, e.g.
+  `https://paypageapp.vercel.app`. A `localhost` Site URL is the usual reason
+  confirmation emails open `localhost`.
+- **Redirect URLs** allowlist: add
+  `https://paypageapp.vercel.app/auth/callback`,
+  `https://paypageapp.vercel.app/reset-password`,
+  `http://localhost:5173/auth/callback`, and
+  `http://localhost:5173/reset-password`. Add a Vercel preview wildcard only if
+  you use preview deployments.
+
+The app sends `emailRedirectTo` (see `authRedirectUrl` in `src/lib/config.ts`)
+built from `VITE_SITE_URL` in production and `window.location.origin` in
+development. Supabase only honours it when the value is in the allowlist;
+otherwise it falls back to the Site URL.
+
+## Branded Auth Emails
+
+PayPage-branded HTML templates for Supabase Auth live in
+[`supabase/templates/`](supabase/templates/README.md). That README lists each
+template, the exact subject lines, the sender name, and the manual Dashboard
+steps to paste them in. Manual settings are required to apply them.
 
 ## Razorpay Webhook URL
 

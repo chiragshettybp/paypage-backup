@@ -1017,21 +1017,45 @@ img {
 }
 
 /*
- * Landing composition — viewport-aware scaling. The phone width is bounded by
- * viewport width AND height, so on short screens the phone's visible height
- * (and the panel it overlaps) shrinks before anything else, keeping the hero,
- * cards, CTA and trust row proportionate. `vh` is the fallback; `svh` is used
- * where supported so mobile browser chrome never hides content.
+ * Landing composition — viewport-aware first view. The first screen must hold
+ * the header, mascot, hero copy, the top of the phone, the three feature cards,
+ * the black CTA and the creator reviews; only then does the showcase scroll in.
+ * Every step is sized from the small viewport height (`svh`) so short screens
+ * tighten the gaps first, then moderately scale the mascot, phone peek and card
+ * padding. The phone width is derived from the height left after the fixed
+ * overhead, which preserves its 740/1600 aspect ratio and keeps its visible
+ * peek from pushing the cards/CTA/reviews past the fold. Nothing is hidden or
+ * clipped, and the document keeps scrolling when content still cannot fit.
  */
 .landing-shell {
-  --landing-phone-w: min(70vw, 262px, 30vh);
+  --landing-nav-h: 4rem;
+  --landing-hero-pt: clamp(4px, 1.2svh, 16px);
+  --landing-mascot-h: clamp(42px, 8.5svh, 80px);
+  --landing-copy-mt: clamp(4px, 1.1svh, 14px);
+  --landing-phone-pt: clamp(8px, 2svh, 24px);
+  --landing-phone-w: min(
+    70vw,
+    262px,
+    clamp(36px, calc((100svh - 504px) * 0.92), 262px)
+  );
   --landing-overlap: calc(var(--landing-phone-w) * 0.86);
+  --landing-panel-pt: clamp(6px, 1.4svh, 20px);
+  --landing-panel-pb: clamp(6px, 1.8svh, 24px);
+  --landing-pricing-pt: clamp(12px, 2.2svh, 34px);
+  --landing-pricing-pb: clamp(8px, 1.6svh, 22px);
+  --landing-card-h: clamp(66px, 10svh, 96px);
+  --landing-card-pt: clamp(10px, 1.6svh, 16px);
+  --landing-card-pb: clamp(8px, 1.4svh, 12px);
+  --landing-cta-pt: clamp(6px, 1.4svh, 16px);
+  --landing-reviews-pt: clamp(6px, 1.4svh, 16px);
 }
 
-@supports (height: 100svh) {
-  .landing-shell {
-    --landing-phone-w: min(70vw, clamp(170px, 30svh, 262px));
-  }
+/* The first-view column: fills the space under the sticky header, then grows
+   and scrolls naturally if the content cannot safely fit. */
+.landing-firstview {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--landing-nav-h));
 }
 
 /* Touch targets — WCAG 2.2 AA §2.5.8: 24px minimum, Apple HIG prefers 44px.

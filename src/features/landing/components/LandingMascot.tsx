@@ -8,10 +8,12 @@ export function LandingMascot() {
         src={MASCOT_IMAGE}
         alt=""
         aria-hidden="true"
-        className="h-[80px] w-auto object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.14)]"
+        className="h-[var(--landing-mascot-h)] w-auto object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.14)]"
         width={120}
         height={120}
         loading="eager"
+        fetchPriority="high"
+        decoding="async"
       />
     </div>
   )

@@ -9,7 +9,7 @@ const PHONE_SCREEN_IMAGE = '/hero-iphone-image.jpeg'
 export function StorefrontPreviewPhone() {
   return (
     <section
-      className="relative z-0 mt-auto flex justify-center pt-[clamp(14px,4vw,24px)]"
+      className="relative z-0 mt-auto flex justify-center pt-[var(--landing-phone-pt)]"
       data-purpose="mobile-mockup-presentation"
     >
       <div className="relative w-[var(--landing-phone-w)] aspect-[740/1600]">
