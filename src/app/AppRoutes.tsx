@@ -70,6 +70,7 @@ const WithdrawalDetailPage = lazy(() => import('../features/admin/withdrawals/pa
 const AutoDMRequestsPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestsPage').then((m) => ({ default: m.AutoDMRequestsPage })))
 const AutoDMRequestDetailPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestDetailPage').then((m) => ({ default: m.AutoDMRequestDetailPage })))
 const ThemeWorkspacePage = lazy(() => import('../features/admin/themes/pages/ThemeWorkspacePage').then((m) => ({ default: m.ThemeWorkspacePage })))
+const PageCustomizerEditorPage = lazy(() => import('../features/pages/pages/PageCustomizerEditorPage').then((m) => ({ default: m.PageCustomizerEditorPage })))
 
 export function AppRoutes() {
   return (
@@ -151,6 +152,8 @@ export function AppRoutes() {
             <Route path="/dashboard/products/:id" element={<ProductEditPage />} />
             <Route path="/dashboard/sessions/new" element={<SessionNewPage />} />
             <Route path="/dashboard/sessions/:id" element={<SessionEditPage />} />
+            <Route path="/pages/product/:productId" element={<PageCustomizerEditorPage />} />
+            <Route path="/pages/session/:sessionId" element={<PageCustomizerEditorPage />} />
           </Route>
         </Route>
       </Route>

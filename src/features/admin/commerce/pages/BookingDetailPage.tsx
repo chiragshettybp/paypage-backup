@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { safeHref } from '../../../../lib/safeUrl'
 import {
-  ArrowLeft,
   BadgeCheck,
   CalendarClock,
   CheckCircle2,
@@ -24,7 +23,7 @@ import { TextareaField } from '../../../../components/ui/TextareaField'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
-import { formatDateTime } from '../../../../lib/format'
+import { formatDateTime, formatInr } from '../../../../lib/format'
 import {
   formatPaidAmount,
   formatPricingMode,
@@ -33,6 +32,7 @@ import {
 import { useAdminBooking, useAdminCancelBooking, useAdminCompleteBooking, useAdminConfirmBooking } from '../hooks/useAdminCommerce'
 import { bookingStatusMeta, verifyFeeSnapshot } from '../lib/commerceMeta'
 import { TraceChain } from '../components/TraceChain'
+import { DetailBackLink, InfoRow } from '../components/DetailHelpers'
 
 type LifecycleAction = 'confirm' | 'complete'
 
@@ -93,7 +93,7 @@ export function BookingDetailPage() {
   if (query.isLoading) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=bookings" label="Back to bookings" />
         <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
@@ -108,7 +108,7 @@ export function BookingDetailPage() {
   if (query.isError || !query.data || !booking) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=bookings" label="Back to bookings" />
         <ErrorState
           title="We couldn’t load this booking"
           description="It may no longer exist, or something went wrong while fetching the record. Please go back and try again."
@@ -138,7 +138,7 @@ export function BookingDetailPage() {
 
   return (
     <div className="space-y-6">
-      <DetailBackLink />
+      <DetailBackLink to="/admin?view=bookings" label="Back to bookings" />
 
       <PageHeader
         title={detail.session?.title ?? '(deleted session)'}
@@ -581,30 +581,5 @@ function LifecycleRow({
         {buttonLabel}
       </Button>
     </li>
-  )
-}
-
-function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value)
-}
-
-function DetailBackLink() {
-  return (
-    <Link
-      to="/admin?view=bookings"
-      className="inline-flex items-center gap-2 text-sm leading-5 text-muted transition-colors hover:text-foreground"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      Back to bookings
-    </Link>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 text-right font-medium text-foreground">{value ?? '—'}</dd>
-    </div>
   )
 }

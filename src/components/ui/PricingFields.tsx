@@ -4,12 +4,14 @@ import {
   PRICING_TYPE_HINT,
   PRICING_TYPES,
   PRICING_TYPE_LABEL,
+  getDiscountPercent,
   getMinimumPrice,
   toAmount,
   toPricingConfig,
   type PricingErrors,
   type PricingType,
 } from '../../lib/pricing'
+import { formatInrWhole } from '../../lib/format'
 import { cn } from '../../lib/utils'
 
 /** The editable pricing strings shared by the product and session forms. */
@@ -18,6 +20,8 @@ export interface PricingFieldValues {
   fixed_price: string
   minimum_price: string
   suggested_price: string
+  /** Compare-at (original) price. Products only. */
+  compare_at_price?: string
 }
 
 interface PricingFieldsProps {
@@ -27,6 +31,12 @@ interface PricingFieldsProps {
   /** Inclusive upper bound in rupees, mirroring the server-side cap. */
   maxAmount?: number
   isDisabled?: boolean
+  /**
+   * Renders the compare-at (original) price field. Digital products only — a
+   * session has no equivalent, so both forms can share this component without a
+   * session ever offering a field it cannot persist.
+   */
+  showCompareAt?: boolean
   className?: string
 }
 
@@ -50,6 +60,7 @@ export function PricingFields({
   errors,
   maxAmount,
   isDisabled = false,
+  showCompareAt = false,
   className,
 }: PricingFieldsProps) {
   const uid = useId()
@@ -63,9 +74,17 @@ export function PricingFields({
     price: values.fixed_price,
     minimum_price: values.minimum_price,
     suggested_price: values.suggested_price,
+    compare_at_price: values.compare_at_price,
   })
   const floor = toAmount(getMinimumPrice(preview))
   const isFreeFixed = type === 'fixed' && floor === 0
+  // The compare-at field only applies to fixed pricing, so it disappears the
+  // moment the mode changes and the form can never accumulate a stale value.
+  const compareAtVisible = showCompareAt && type === 'fixed'
+  const compareAt = compareAtVisible ? preview.compareAtPrice : null
+  const showCompareAtHint = compareAtVisible && compareAt !== null && errors.compare_at_price === undefined
+  const discount =
+    showCompareAtHint && compareAt !== null ? getDiscountPercent(preview.fixedPrice, compareAt) : null
 
   return (
     <fieldset className={cn('space-y-4', className)} disabled={isDisabled}>
@@ -106,22 +125,47 @@ export function PricingFields({
       ) : null}
 
       {type === 'fixed' ? (
-        <FormField
-          id={`${uid}-fixed-price`}
-          name="fixed_price"
-          label="Price (₹)"
-          value={values.fixed_price}
-          onChange={(value) => onChange({ fixed_price: value })}
-          error={errors.fixed_price}
-          description={
-            isFreeFixed
-              ? 'Free — buyers get instant access with no payment step.'
-              : 'Buyers pay exactly this amount at checkout.'
-          }
-          placeholder="299"
-          inputMode="decimal"
-          isDisabled={isDisabled}
-        />
+        <div className="space-y-4">
+          <FormField
+            id={`${uid}-fixed-price`}
+            name="fixed_price"
+            label="Price (₹)"
+            value={values.fixed_price}
+            onChange={(value) => onChange({ fixed_price: value })}
+            error={errors.fixed_price}
+            description={
+              isFreeFixed
+                ? 'Free — buyers get instant access with no payment step.'
+                : 'Buyers pay exactly this amount at checkout.'
+            }
+            placeholder="299"
+            inputMode="decimal"
+            isDisabled={isDisabled}
+          />
+          {compareAtVisible ? (
+            <FormField
+              id={`${uid}-compare-at-price`}
+              name="compare_at_price"
+              label="Compare-at price (₹)"
+              value={values.compare_at_price ?? ''}
+              onChange={(value) => onChange({ compare_at_price: value })}
+              error={errors.compare_at_price}
+              description="Optional. The original price you want to show struck through next to your selling price. Leave empty to hide it. Buyers still pay your actual price."
+              placeholder="999"
+              inputMode="decimal"
+              isDisabled={isDisabled}
+            />
+          ) : null}
+          {showCompareAtHint ? (
+            <p className="text-xs text-muted" data-testid="compare-at-preview">
+              <span className="sr-only">Preview: </span>
+              Your page shows{' '}
+              <s className="tabular-nums text-muted">{formatInrWhole(compareAt)}</s>{' '}
+              <span className="font-semibold text-foreground">{formatInrWhole(preview.fixedPrice)}</span>
+              {discount !== null ? ` · ${discount}% off` : ''}
+            </p>
+          ) : null}
+        </div>
       ) : (
         <div className="space-y-4">
           <FormField

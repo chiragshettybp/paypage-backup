@@ -35,15 +35,7 @@ export const EXAMPLE_CONFIG: StorefrontConfig = {
   showSessions: true,
   showTestimonials: true,
   components: defaultComponents().map((c) =>
-    c.kind === 'badges'
-      ? {
-          ...c,
-          badges: [
-            { label: 'Top 0.1%', icon: 'zap', kind: 'accent' },
-            { label: 'Accel 24', icon: 'star', kind: 'gold' },
-          ],
-        }
-      : c,
+    c.kind === 'badges' ? { ...c, badges: ['featured', 'bestseller'] } : c,
   ),
   theme: {
     ...DEFAULT_STOREFRONT_THEME,
@@ -63,6 +55,7 @@ export const EXAMPLE_PRODUCTS: StorefrontProduct[] = [
     pricing_type: 'fixed',
     minimum_price: null,
     suggested_price: null,
+    compare_at_price: null,
     thumbnail_url: null,
     status: 'published',
     is_featured: true,
@@ -78,6 +71,7 @@ export const EXAMPLE_PRODUCTS: StorefrontProduct[] = [
     pricing_type: 'fixed',
     minimum_price: null,
     suggested_price: null,
+    compare_at_price: null,
     thumbnail_url: null,
     status: 'published',
     is_featured: false,

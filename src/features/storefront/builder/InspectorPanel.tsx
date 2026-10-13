@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Switch } from '@heroui/react'
-import { ChevronDown, Eye, EyeOff, LayoutGrid, Plus, Rows3, Trash2 } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, LayoutGrid, Rows3, Trash2 } from 'lucide-react'
 import type { StorefrontComponent, StorefrontTheme } from '../../../lib/types'
+import { STOREFRONT_BADGES } from '../../../lib/badges'
 import { cn } from '../../../lib/utils'
 import { SECTION_META, type ComponentKind } from '../lib/sections'
 import { FaqEditor } from '../components/StorefrontFaqEditor'
@@ -422,6 +423,42 @@ function SectionBody({
       return (
         <section className="space-y-3" aria-label="Testimonials manager">
           <TestimonialsEditor creatorId={creatorId} />
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Arrow controls</h3>
+                <p className="mt-0.5 text-xs leading-4 text-muted">Show previous / next buttons on the carousel.</p>
+              </div>
+              <Switch
+                isSelected={component.showArrows !== false}
+                aria-label="Toggle testimonial arrow controls"
+                onChange={(isSelected) => patch({ showArrows: isSelected })}
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Show all button</h3>
+                <p className="mt-0.5 text-xs leading-4 text-muted">Let visitors open the full list of reviews.</p>
+              </div>
+              <Switch
+                isSelected={component.showAll !== false}
+                aria-label="Toggle show all testimonials button"
+                onChange={(isSelected) => patch({ showAll: isSelected })}
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </div>
+          </div>
         </section>
       )
     }
@@ -463,84 +500,41 @@ function SectionBody({
     }
 
     case 'badges': {
-      const badges = component.badges
+      const selected = component.badges
       return (
         <section className="space-y-3" aria-label="Badges editor">
           <div>
             <h3 className="text-sm font-semibold leading-5 tracking-tight text-foreground">Badges</h3>
-            <p className="mt-0.5 text-xs leading-4 text-muted">Show up to 4 chips beside your name.</p>
+            <p className="mt-0.5 text-xs leading-4 text-muted">Choose the badges shown beside your name.</p>
           </div>
-          <ul className="space-y-2">
-            {badges.map((badge, index) => (
-              <li key={index} className="rounded-xl border border-border bg-surface p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-medium leading-4 text-foreground">Badge {index + 1}</span>
-                  <button
-                    type="button"
-                    aria-label="Remove badge"
-                    onClick={() => patch({ badges: badges.filter((_, i) => i !== index) })}
-                    className="inline-flex size-10 items-center justify-center rounded-md text-muted transition hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-                <div className="grid gap-2">
-                  <Field label="Label">
-                    <input
-                      className={inputClass}
-                      value={badge.label}
-                      onChange={(e) =>
-                        patch({ badges: badges.map((b, i) => (i === index ? { ...b, label: e.target.value } : b)) })
-                      }
-                      placeholder="e.g. Top rated"
-                    />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Field label="Icon">
-                      <select
-                        className={selectClass}
-                        value={badge.icon}
-                        onChange={(e) =>
-                          patch({ badges: badges.map((b, i) => (i === index ? { ...b, icon: e.target.value } : b)) })
-                        }
-                      >
-                        {ICON_OPTIONS.map((icon) => (
-                          <option key={icon} value={icon}>
-                            {icon}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Style">
-                      <select
-                        className={selectClass}
-                        value={badge.kind}
-                        onChange={(e) =>
-                          patch({
-                            badges: badges.map((b, i) =>
-                              i === index ? { ...b, kind: e.target.value as 'accent' | 'outline' | 'gold' } : b,
-                            ),
-                          })
-                        }
-                      >
-                        <option value="accent">Accent</option>
-                        <option value="outline">Outline</option>
-                        <option value="gold">Gold</option>
-                      </select>
-                    </Field>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => patch({ badges: [...badges, { label: '', icon: 'sparkle', kind: 'accent' }] })}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-border px-3 py-2 text-xs font-medium leading-4 text-muted transition hover:border-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            Add badge
-          </button>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Available badges">
+            {STOREFRONT_BADGES.map((badge) => {
+              const isSelected = selected.includes(badge.id)
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    patch({
+                      badges: isSelected
+                        ? selected.filter((id) => id !== badge.id)
+                        : [...selected, badge.id],
+                    })
+                  }
+                  className={cn(
+                    'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border p-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+                    isSelected
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-surface hover:border-muted',
+                  )}
+                >
+                  <img src={badge.image} alt="" className="h-8 w-auto object-contain" />
+                  <span className="text-xs font-medium leading-4 text-foreground">{badge.label}</span>
+                </button>
+              )
+            })}
+          </div>
         </section>
       )
     }

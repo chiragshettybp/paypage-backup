@@ -8,9 +8,11 @@ export function BackToStorefront({ username }: { username: string }) {
   return (
     <Link
       to={`/@${username}`}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium leading-5 text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      // min-w-0 + truncate so a long handle shrinks (and ellipsises) instead of
+      // wrapping or colliding with the profile beside it in the header row.
+      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 truncate rounded-lg px-2 text-sm font-medium leading-5 text-muted transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
-      <ArrowLeft className="size-4" aria-hidden="true" />
+      <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
       Back to @{username}
     </Link>
   )

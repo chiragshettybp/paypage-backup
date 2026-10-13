@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { SettingsPage } from '../../profile/pages/SettingsPage'
 import { StorefrontBuilderView } from '../../storefront/builder/StorefrontBuilderView'
+import { PageCustomizerHomePage } from '../../pages/pages/PageCustomizerHomePage'
 import { ProductsListView } from '../../products/components/ProductsListView'
 import { SessionsListView } from '../../sessions/components/SessionsListView'
 import { OrdersView } from '../../orders/components/OrdersView'
@@ -23,6 +24,8 @@ export function DashboardPage() {
       return <SessionsListView />
     case 'storefront':
       return <StorefrontBuilderView />
+    case 'pages':
+      return <PageCustomizerHomePage />
     case 'orders':
       return <OrdersView />
     case 'bookings':

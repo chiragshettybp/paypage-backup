@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Activity,
-  ArrowLeft,
   BadgeCheck,
   Gavel,
   Landmark,
@@ -40,6 +39,7 @@ import {
   useAdminRefundPayment,
 } from '../hooks/useAdminPayments'
 import { TraceChain } from '../components/TraceChain'
+import { DetailBackLink, InfoRow } from '../components/DetailHelpers'
 import type { AdminTracePayment } from '../../lib/types'
 
 const EVENT_LABELS: Record<string, string> = {
@@ -86,7 +86,7 @@ export function PaymentDetailPage() {
   if (query.isLoading) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=payments" label="Back to payments" />
         <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
@@ -101,7 +101,7 @@ export function PaymentDetailPage() {
   if (query.isError || !query.data) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=payments" label="Back to payments" />
         <ErrorState
           title="We couldn’t load this payment"
           description="It may no longer exist, or something went wrong while fetching the record. Please go back and try again."
@@ -172,7 +172,7 @@ export function PaymentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <DetailBackLink />
+      <DetailBackLink to="/admin?view=payments" label="Back to payments" />
 
       <PageHeader
         title={`Payment ${payment.id.slice(0, 8)}`}
@@ -660,26 +660,5 @@ function RefundPaymentModal({
         </Modal.Container>
       </Modal.Backdrop>
     </Modal>
-  )
-}
-
-function DetailBackLink() {
-  return (
-    <Link
-      to="/admin?view=payments"
-      className="inline-flex items-center gap-2 text-sm leading-5 text-muted transition-colors hover:text-foreground"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      Back to payments
-    </Link>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 text-right font-medium text-foreground">{value ?? '—'}</dd>
-    </div>
   )
 }

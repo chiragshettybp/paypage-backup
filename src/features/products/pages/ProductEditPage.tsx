@@ -11,6 +11,7 @@ import { MerchTagChips } from '../../../components/ui/MerchTagChips'
 import { formatDateTime } from '../../../lib/format'
 import { ProductForm } from '../components/ProductForm'
 import { ProductStatusActions } from '../components/ProductStatusActions'
+import { CustomizePageButton } from '../../pages/components/CustomizePageButton'
 import { PRODUCT_STATUS_META, productToFormValues, type ProductFormValues } from '../lib/productForm'
 import { useProduct, useUpdateProduct } from '../hooks/useProductMutations'
 
@@ -87,7 +88,12 @@ export function ProductEditPage() {
             </span>
           </span>
         }
-        actions={<ProductStatusActions product={product} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <CustomizePageButton entityType="product" entityId={product.id} />
+            <ProductStatusActions product={product} />
+          </div>
+        }
       />
 
       <ProductForm

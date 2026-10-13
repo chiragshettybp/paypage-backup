@@ -15,6 +15,14 @@ interface ThemesModalProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   currentAppliedThemeId?: string | null
+  /**
+   * Materializes the caller's `creator_storefront` row if it does not exist yet
+   * (a brand-new creator who has never saved has no row, and
+   * `creator_apply_theme` refuses with `storefront_not_found`). The builder
+   * passes a callback that saves the current draft, so applying a theme works
+   * before the first manual save. Must be idempotent.
+   */
+  ensureStorefront?: () => Promise<void>
 }
 
 /**
@@ -23,7 +31,7 @@ interface ThemesModalProps {
  * + derived accent overwrite the creator's storefront — sections, content,
  * socials and account data always survive.
  */
-export function ThemesModal({ isOpen, onOpenChange, currentAppliedThemeId }: ThemesModalProps) {
+export function ThemesModal({ isOpen, onOpenChange, currentAppliedThemeId, ensureStorefront }: ThemesModalProps) {
   const { user, profile } = useAuth()
   const client = useQueryClient()
   const [pendingTheme, setPendingTheme] = useState<PublishedTheme | null>(null)
@@ -35,7 +43,10 @@ export function ThemesModal({ isOpen, onOpenChange, currentAppliedThemeId }: The
   })
 
   const apply = useMutation<ApplyThemeResult, Error, string>({
-    mutationFn: (themeId: string) => creatorApplyTheme(themeId),
+    mutationFn: async (themeId: string) => {
+      await ensureStorefront?.()
+      return creatorApplyTheme(themeId)
+    },
     onSuccess: (result: ApplyThemeResult) => {
       toast.success(`“${result.theme_name}” applied. Your storefront keeps its sections and content.`)
       invalidateThemeApply(client, user?.id ?? null, profile?.username ?? null)

@@ -18,6 +18,8 @@ export interface ProductFormValues {
   fixed_price: string
   minimum_price: string
   suggested_price: string
+  /** Optional presented-as original price. Fixed-price products only. */
+  compare_at_price: string
   thumbnail_url: string | null
   thumbnailFile: File | null
   file_path: string | null
@@ -36,6 +38,7 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   fixed_price: '',
   minimum_price: '',
   suggested_price: '',
+  compare_at_price: '',
   thumbnail_url: null,
   thumbnailFile: null,
   file_path: null,
@@ -59,6 +62,7 @@ export function toFormPricingConfig(values: {
   fixed_price: string
   minimum_price: string
   suggested_price: string
+  compare_at_price?: string
 }): PricingConfig {
   return pricingConfigFromStrings(values)
 }
@@ -73,6 +77,7 @@ export function validatePricingFields(values: {
   fixed_price: string
   minimum_price: string
   suggested_price: string
+  compare_at_price?: string
 }): PricingErrors {
   const config = toFormPricingConfig(values)
 
@@ -80,11 +85,13 @@ export function validatePricingFields(values: {
   // coerces unparseable input to 0, which would otherwise slip through when
   // the minimum is also 0.
   const malformed: PricingErrors = {}
-  const checkText = (field: 'fixed_price' | 'minimum_price' | 'suggested_price', raw: string) => {
-    if (raw.trim() && parseMoney(raw) === null) malformed[field] = 'Enter a valid amount (up to 2 decimals).'
+  const checkText = (field: 'fixed_price' | 'minimum_price' | 'suggested_price' | 'compare_at_price', raw: string | undefined) => {
+    if (raw?.trim() && parseMoney(raw) === null) malformed[field] = 'Enter a valid amount (up to 2 decimals).'
   }
-  if (config.type === 'fixed') checkText('fixed_price', values.fixed_price)
-  else {
+  if (config.type === 'fixed') {
+    checkText('fixed_price', values.fixed_price)
+    checkText('compare_at_price', values.compare_at_price)
+  } else {
     checkText('minimum_price', values.minimum_price)
     checkText('suggested_price', values.suggested_price)
   }
@@ -134,6 +141,7 @@ export interface ProductPayload {
   pricing_type: PricingType
   minimum_price: number | null
   suggested_price: number | null
+  compare_at_price: number | null
   thumbnail_url: string | null
   file_path: string | null
 }
@@ -152,6 +160,8 @@ export function toProductPayload(
     pricing_type: config.type,
     minimum_price: config.type === 'customer_decides' ? config.minimumPrice : null,
     suggested_price: config.type === 'customer_decides' ? config.suggestedPrice : null,
+    // Display-only, fixed-price only. Cleared the moment the mode switches.
+    compare_at_price: config.type === 'fixed' ? config.compareAtPrice : null,
     thumbnail_url: resolved.thumbnail_url,
     file_path: resolved.file_path,
   }
@@ -164,6 +174,7 @@ export function productToFormValues(product: {
   pricing_type?: PricingType | string | null
   minimum_price?: number | null
   suggested_price?: number | null
+  compare_at_price?: number | null
   thumbnail_url: string | null
   file_path: string | null
 }): ProductFormValues {
@@ -177,6 +188,10 @@ export function productToFormValues(product: {
     suggested_price:
       config.type === 'customer_decides' && config.suggestedPrice !== null
         ? toMoneyInput(config.suggestedPrice)
+        : '',
+    compare_at_price:
+      config.type === 'fixed' && config.compareAtPrice !== null
+        ? toMoneyInput(config.compareAtPrice)
         : '',
     thumbnail_url: product.thumbnail_url,
     thumbnailFile: null,

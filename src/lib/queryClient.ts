@@ -248,4 +248,10 @@ adminClipCampaigns: (
   delivery: (paymentId: string) => ['delivery', paymentId] as const,
   checkoutItem: (type: string, id: string, slotId: string | null) =>
     ['checkout-item', type, id, slotId ?? 'none'] as const,
+  /** Page customizer (per-entity product/session page design). */
+  pageCustomizationList: (userId: string | null) => ['page-customizations', userId] as const,
+  pageCustomization: (entityType: string, entityId: string, userId: string | null) =>
+    ['page-customization', entityType, entityId, userId] as const,
+  publicPageCustomization: (entityType: string, entityId: string) =>
+    ['public-page-customization', entityType, entityId] as const,
 }

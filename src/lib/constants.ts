@@ -19,7 +19,38 @@ export const STORAGE_BUCKETS = {
   productFiles: 'product-files',
   storefrontImages: 'storefront-images',
   clipBanners: 'clip-banners',
+  pageAssets: 'page-assets',
 } as const
+
+/**
+ * Limits for the per-entity page customizer (Digital Product & Session page
+ * design). Mirrored server-side in `supabase/functions/save-page-customization`.
+ * These clamp creator-authored *presentation* only — never authoritative data.
+ */
+export const PAGE_LIMITS = {
+  maxSections: 40,
+  maxListItems: 20,
+  content: 1400,
+  heading: 80,
+  listItem: 200,
+  cardTitle: 80,
+  cardDescription: 320,
+  linkLabel: 60,
+  linkUrl: 300,
+  ctaLabel: 40,
+  ctaNote: 160,
+  sectionLabel: 60,
+  coverWidth: 190,
+  coverHeight: 60,
+  accentDefault: '#f5b301',
+} as const
+
+/** Cover crop aspect ratio is locked to 16:9 by product requirement. */
+export const PAGE_COVER_ASPECT = 16 / 9
+
+export const PAGE_ASSET_MAX_BYTES = 5 * 1024 * 1024
+
+export const PAGE_ASSET_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 
 export const STOREFRONT_LIMITS = {
   heroTitle: 60,

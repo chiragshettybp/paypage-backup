@@ -1,4 +1,5 @@
 import type { StorefrontConfig } from '../../../../lib/types'
+import { isStorefrontBadgeId } from '../../../../lib/badges'
 
 /**
  * Client mirror of `_admin_validate_theme_config` (supabase/migrations
@@ -194,13 +195,24 @@ function validateComponentFields(
         break
       }
       for (const badge of badges) {
-        if (!isRecord(badge)) {
-          errors.push('badge entries must be objects')
+        // Badges are fixed-catalogue ids. Legacy free-form chip objects (from
+        // before badges became a catalogue) are tolerated: the server keeps them
+        // and the runtime resolves them to none. Anything else is rejected.
+        if (typeof badge === 'string') {
+          if (!isStorefrontBadgeId(badge)) errors.push(`unknown badge id '${badge}'`)
           continue
         }
-        if ('label' in badge && badge.label !== undefined && typeof badge.label !== 'string') errors.push('badge.label must be a string')
-        if ('icon' in badge && badge.icon !== undefined && typeof badge.icon !== 'string') errors.push('badge.icon must be a string')
-        if ('kind' in badge && badge.kind !== undefined && !['accent', 'outline', 'gold'].includes(badge.kind as string)) errors.push('badge.kind must be accent, outline or gold')
+        if (isRecord(badge)) continue
+        errors.push('badge entries must be a badge id')
+      }
+      break
+    }
+    case 'testimonials': {
+      if ('showArrows' in entry && entry.showArrows !== undefined && typeof entry.showArrows !== 'boolean') {
+        errors.push('testimonials.showArrows must be a boolean')
+      }
+      if ('showAll' in entry && entry.showAll !== undefined && typeof entry.showAll !== 'boolean') {
+        errors.push('testimonials.showAll must be a boolean')
       }
       break
     }

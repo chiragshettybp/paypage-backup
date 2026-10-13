@@ -3,6 +3,28 @@
 /* HeroUI v3 styles — import AFTER tailwindcss (order matters) */
 @import "@heroui/styles";
 
+/*
+ * Container-query variants used by the shared product/session detail shell
+ * (hero, creator header, content card, sticky bar).
+ *
+ * They use the SAME thresholds as the viewport `sm:`/`lg:` variants they
+ * replace, so a page with no query container ancestor — the public detail page
+ * — resolves them against the viewport and renders byte-for-byte identically.
+ * The Page Studio device preview supplies a `container-type: inline-size`
+ * device frame, so the same components lay themselves out at the *frame* width
+ * and the phone/desktop previews finally match the published page.
+ */
+@custom-variant cq-sm {
+  @container (min-width: 40rem) {
+    @slot;
+  }
+}
+@custom-variant cq-lg {
+  @container (min-width: 64rem) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -389,6 +411,355 @@ img {
   .press-strong:active,
   .card-hover:active {
     transform: none;
+  }
+}
+
+/* Shiny button effect for sticky purchase bar CTA.
+   Uses the existing --page-btn-bg (primary) and --page-btn-text colors.
+   The sweep is a pseudo-element that slides across on hover/focus. */
+.shiny-button {
+  isolation: isolate;
+}
+
+.shiny-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 40%,
+    color-mix(in oklab, var(--page-btn-text) 18%, transparent) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  transition: transform 500ms ease-out;
+  pointer-events: none;
+}
+
+.shiny-button:hover::after,
+.shiny-button:focus-visible::after {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiny-button::after {
+    transition: none;
+  }
+}
+
+/* ================================================================
+ * Public product page — animated decorative bar background.
+ * Slow, desynchronised vertical pulse. Decorative only: the element
+ * carries aria-hidden and pointer-events-none, and every bar is
+ * parked in place under prefers-reduced-motion (rule lives with the
+ * component so the effect stays self-contained).
+ * ============================================================== */
+.page-bar {
+  /* Rest height is set per-bar inline as --bar-initial-scale. */
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-bar {
+    animation: none !important;
+    transform: scaleY(var(--bar-initial-scale)) !important;
+  }
+}
+
+/* ================================================================
+ * Page Studio — Animated Background Library.
+ *
+ * The decorative hero band that sits BEHIND the "back" link and the
+ * creator profile header on a public product/session page. Every
+ * effect is pure CSS (gradients + masks + keyframes): no JS animation
+ * loop, no canvas. Colours are resolved from the page theme tokens
+ * (--page-*) through color-mix, so an effect always follows the
+ * creator's theme and never hardcodes a brand colour.
+ *
+ * The element is decorative: aria-hidden + pointer-events-none, and
+ * it is clipped to the hero by the parent. A bottom mask fades it out
+ * so the content card overlaps cleanly. `data-intensity` scales the
+ * strength; `data-paused` (set offscreen) and prefers-reduced-motion
+ * stop the motion while keeping a static, representative frame.
+ * ============================================================== */
+.pg-anim {
+  /* Colour-resolution layer: tonal variants derived from the page tokens. */
+  --pg-line: color-mix(in oklab, var(--page-primary) 60%, transparent);
+  --pg-faint: color-mix(in oklab, var(--page-primary) 30%, transparent);
+  --pg-dot: var(--page-primary);
+  --pg-accent: color-mix(in oklab, var(--page-accent) 55%, transparent);
+  --pg-glow: color-mix(in oklab, var(--page-accent) 45%, transparent);
+  --pg-secondary: color-mix(in oklab, var(--page-secondary) 28%, transparent);
+  --pg-intensity: 1;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 54%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 54%, transparent 100%);
+}
+
+.pg-anim[data-intensity='subtle'] {
+  --pg-intensity: 0.6;
+}
+
+.pg-anim[data-intensity='bold'] {
+  --pg-intensity: 1.5;
+}
+
+.pg-anim[data-paused]::before,
+.pg-anim[data-paused]::after {
+  animation-play-state: paused;
+}
+
+/* 1. Diagonal grid wipe — a diamond grid lit by a sweeping band. */
+.pg-anim--diagonal-grid-wipe::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image:
+    repeating-linear-gradient(45deg, var(--pg-faint) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(-45deg, var(--pg-faint) 0 1px, transparent 1px 26px);
+  opacity: calc(0.9 * var(--pg-intensity));
+}
+
+.pg-anim--diagonal-grid-wipe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, var(--pg-glow) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: 50% 0;
+  opacity: calc(0.4 * var(--pg-intensity));
+  animation: pg-wipe 8s ease-in-out infinite;
+}
+
+@keyframes pg-wipe {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+/* 2. Radial halftone — a dot field blooming outward from the centre. */
+.pg-anim--radial-halftone::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background-image: radial-gradient(var(--pg-dot) 1.5px, transparent 1.6px);
+  background-size: 15px 15px;
+  opacity: calc(0.55 * var(--pg-intensity));
+  -webkit-mask-image: radial-gradient(circle at 50% 58%, #000 0%, transparent 62%);
+  mask-image: radial-gradient(circle at 50% 58%, #000 0%, transparent 62%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 50% 58%;
+  mask-position: 50% 58%;
+  -webkit-mask-size: 130% 130%;
+  mask-size: 130% 130%;
+  animation: pg-bloom 9s ease-in-out infinite;
+}
+
+.pg-anim--radial-halftone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 58%, var(--pg-glow), transparent 60%);
+  opacity: calc(0.6 * var(--pg-intensity));
+}
+
+@keyframes pg-bloom {
+  0%, 100% { -webkit-mask-size: 40% 40%; mask-size: 40% 40%; }
+  50% { -webkit-mask-size: 170% 170%; mask-size: 170% 170%; }
+}
+
+/* 3. Concentric dot waves — rings of dots rippling from the base. */
+.pg-anim--concentric-dot-waves::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -45%;
+  width: 190%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background-image: radial-gradient(var(--pg-dot) 1.4px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: repeating-radial-gradient(circle at 50% 50%, #000 0 10px, transparent 10px 20px);
+  mask-image: repeating-radial-gradient(circle at 50% 50%, #000 0 10px, transparent 10px 20px);
+  opacity: calc(0.5 * var(--pg-intensity));
+  animation: pg-ripple 7s linear infinite;
+}
+
+@keyframes pg-ripple {
+  0% { transform: translateX(-50%) scale(0.8); opacity: 0; }
+  25% { opacity: calc(0.55 * var(--pg-intensity)); }
+  100% { transform: translateX(-50%) scale(1.15); opacity: 0; }
+}
+
+/* 4. Diagonal crosshatch — crossed diagonals drifting like woven light. */
+.pg-anim--diagonal-crosshatch::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image:
+    repeating-linear-gradient(45deg, var(--pg-line) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(-45deg, var(--pg-line) 0 1px, transparent 1px 18px);
+  opacity: calc(0.7 * var(--pg-intensity));
+  animation: pg-weave 10s linear infinite;
+}
+
+@keyframes pg-weave {
+  to { background-position: 36px 0, -36px 0; }
+}
+
+/* 5. Moving circles — outlined rings gliding across the band. */
+.pg-anim--moving-circles::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 70%, transparent 33px, var(--pg-line) 34px 35px, transparent 36px),
+    radial-gradient(circle at 72% 34%, transparent 21px, var(--pg-accent) 22px 23px, transparent 24px),
+    radial-gradient(circle at 46% 92%, transparent 45px, var(--pg-faint) 46px 47px, transparent 48px);
+  background-size: 220% 220%;
+  background-repeat: no-repeat;
+  opacity: calc(0.8 * var(--pg-intensity));
+  animation: pg-drift 15s ease-in-out infinite alternate;
+}
+
+@keyframes pg-drift {
+  from { background-position: 0% 0%; }
+  to { background-position: 45% 25%; }
+}
+
+/* 6. Rotating checker — a large checker plane turning slowly. */
+.pg-anim--rotating-checker::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220%;
+  height: 420%;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background-image: conic-gradient(
+    from 0deg,
+    var(--pg-faint) 0 90deg,
+    transparent 90deg 180deg,
+    var(--pg-faint) 180deg 270deg,
+    transparent 270deg 360deg
+  );
+  background-size: 58px 58px;
+  opacity: calc(0.4 * var(--pg-intensity));
+  animation: pg-spin 70s linear infinite;
+}
+
+@keyframes pg-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* 7. Radial checker reveal — a checkerboard uncovered by a circle. */
+.pg-anim--radial-checker-reveal::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image: conic-gradient(
+    from 0deg,
+    var(--pg-faint) 0 90deg,
+    transparent 90deg 180deg,
+    var(--pg-faint) 180deg 270deg,
+    transparent 270deg 360deg
+  );
+  background-size: 34px 34px;
+  opacity: calc(0.55 * var(--pg-intensity));
+  -webkit-mask-image: radial-gradient(circle at 50% 55%, #000 0%, transparent 62%);
+  mask-image: radial-gradient(circle at 50% 55%, #000 0%, transparent 62%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 50% 55%;
+  mask-position: 50% 55%;
+  -webkit-mask-size: 120% 120%;
+  mask-size: 120% 120%;
+  animation: pg-reveal 10s ease-in-out infinite;
+}
+
+@keyframes pg-reveal {
+  0%, 100% { -webkit-mask-size: 25% 25%; mask-size: 25% 25%; }
+  50% { -webkit-mask-size: 185% 185%; mask-size: 185% 185%; }
+}
+
+/* 8. Diagonal stripe flow — parallel stripes flowing along a diagonal. */
+.pg-anim--diagonal-stripe-flow::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image: repeating-linear-gradient(45deg, var(--pg-line) 0 5px, transparent 5px 22px);
+  opacity: calc(0.6 * var(--pg-intensity));
+  animation: pg-flow 4.5s linear infinite;
+}
+
+@keyframes pg-flow {
+  to { background-position: 31.1px 0; }
+}
+
+/* 9. Radial sunburst — rays fanning out from below the hero. */
+.pg-anim--radial-sunburst::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -70%;
+  width: 210%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    var(--pg-line) 0 3deg,
+    transparent 3deg 9deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 18%, #000 52%, transparent 88%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 18%, #000 52%, transparent 88%);
+  opacity: calc(0.55 * var(--pg-intensity));
+  animation: pg-rays 45s linear infinite;
+}
+
+@keyframes pg-rays {
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* 10. Diamond grid — a diamond lattice that drifts over a soft glow. */
+.pg-anim--diamond-grid::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background-image:
+    repeating-linear-gradient(60deg, var(--pg-faint) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-60deg, var(--pg-faint) 0 1px, transparent 1px 20px);
+  opacity: calc(0.85 * var(--pg-intensity));
+  animation: pg-diamond 22s linear infinite;
+}
+
+@keyframes pg-diamond {
+  to { background-position: 40px 24px, -40px 24px; }
+}
+
+.pg-anim--diamond-grid::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, var(--pg-glow), transparent 65%);
+  opacity: calc(0.4 * var(--pg-intensity));
+  animation: pg-pulse 6s ease-in-out infinite;
+}
+
+@keyframes pg-pulse {
+  0%, 100% { opacity: calc(0.22 * var(--pg-intensity)); }
+  50% { opacity: calc(0.65 * var(--pg-intensity)); }
+}
+
+/* Reduced motion: park every effect on a static, representative frame. */
+@media (prefers-reduced-motion: reduce) {
+  .pg-anim::before,
+  .pg-anim::after {
+    animation: none !important;
   }
 }
 

@@ -6,8 +6,11 @@ import {
   formatPricingLabel,
   formatPricingMode,
   getCheckoutAmount,
+  getCompareAtPrice,
+  getDiscountPercent,
   getDisplayPrice,
   getMinimumPrice,
+  getSellingPrice,
   getSuggestedPrice,
   isFreePricing,
   isSelectedAmountValid,
@@ -20,11 +23,12 @@ import {
   type PricingConfig,
 } from './pricing'
 
-const fixed = (fixedPrice: number): PricingConfig => ({
+const fixed = (fixedPrice: number, compareAtPrice: number | null = null): PricingConfig => ({
   type: 'fixed',
   fixedPrice,
   minimumPrice: 0,
   suggestedPrice: null,
+  compareAtPrice,
 })
 
 const decided = (minimumPrice: number, suggestedPrice: number | null = null): PricingConfig => ({
@@ -32,6 +36,7 @@ const decided = (minimumPrice: number, suggestedPrice: number | null = null): Pr
   fixedPrice: 0,
   minimumPrice,
   suggestedPrice,
+  compareAtPrice: null,
 })
 
 describe('parseMoney', () => {
@@ -254,5 +259,69 @@ describe('payWhatYouLikePresets', () => {
     expect(new Set(amounts).size).toBe(amounts.length)
     expect([...amounts].sort((a, b) => a - b)).toEqual(amounts)
     expect(amounts.length).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('compare-at (original) price', () => {
+  it('reads compare_at_price into the config and defaults to null', () => {
+    expect(toPricingConfig({ pricing_type: 'fixed', price: 999, compare_at_price: '1999' })).toEqual(
+      fixed(999, 1999),
+    )
+    expect(toPricingConfig({ pricing_type: 'fixed', price: 999 })).toEqual(fixed(999, null))
+  })
+
+  it('ignores compare_at_price for a non-fixed row', () => {
+    const config = toPricingConfig({
+      pricing_type: 'customer_decides',
+      minimum_price: 199,
+      compare_at_price: '1999',
+    })
+    expect(config.compareAtPrice).toBeNull()
+    expect(getCompareAtPrice(config)).toBeNull()
+  })
+
+  it('accepts a compare-at price strictly above the selling price', () => {
+    expect(validatePricingConfig(fixed(999, 1999)).compare_at_price).toBeUndefined()
+  })
+
+  it('rejects a compare-at price at or below the selling price', () => {
+    expect(validatePricingConfig(fixed(999, 999)).compare_at_price).toBe(
+      'Original price must be higher than the selling price.',
+    )
+    expect(validatePricingConfig(fixed(999, 500)).compare_at_price).toBeDefined()
+  })
+
+  it('rejects a negative compare-at price', () => {
+    expect(validatePricingConfig(fixed(999, -1)).compare_at_price).toBe('Original price cannot be negative.')
+  })
+
+  it('enforces the configured ceiling on the compare-at price', () => {
+    const errors = validatePricingConfig(fixed(199, 10_000_001), { maxAmount: 10_000_000 })
+    expect(errors.compare_at_price).toContain('1,00,00,000')
+  })
+
+  it('only exposes a comparison price for a genuine discount', () => {
+    expect(getCompareAtPrice(fixed(999, 1999))).toBe(1999)
+    expect(getCompareAtPrice(fixed(1999, 999))).toBeNull()
+    expect(getCompareAtPrice(fixed(999, 999))).toBeNull()
+    expect(getCompareAtPrice(fixed(999, null))).toBeNull()
+  })
+
+  it('computes the discount from the original price without dividing by zero', () => {
+    expect(getDiscountPercent(999, 1999)).toBe(50)
+    expect(getDiscountPercent(500, 1000)).toBe(50)
+    expect(getDiscountPercent(0, 1000)).toBe(100)
+    expect(getDiscountPercent(999, null)).toBeNull()
+    expect(getDiscountPercent(999, 999)).toBeNull()
+    expect(getDiscountPercent(999, 0)).toBeNull()
+  })
+
+  it('reports the selling price per mode', () => {
+    expect(getSellingPrice(fixed(999, 1999))).toBe(999)
+    expect(getSellingPrice(decided(199))).toBe(199)
+  })
+
+  it('never changes the checkout amount', () => {
+    expect(getCheckoutAmount(fixed(999, 1999), null)).toBe(999)
   })
 })

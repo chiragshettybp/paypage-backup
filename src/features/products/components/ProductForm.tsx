@@ -83,6 +83,7 @@ export function ProductForm({
           errors={errors}
           maxAmount={PRODUCT_LIMITS.maxPrice}
           isDisabled={isSubmitting}
+          showCompareAt
         />
       </div>
 

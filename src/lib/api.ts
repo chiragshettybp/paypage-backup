@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { STORAGE_BUCKETS } from './constants'
 import type {
   BalanceSummary,
   Booking,
@@ -11,11 +12,16 @@ import type {
   FaqItem,
   LedgerEntry,
   Order,
+  PageCustomization,
+  PageCustomizationConfig,
+  PageCustomizationSummary,
+  PageEntityType,
   Paged,
   PlatformSettings,
   Product,
   Profile,
   PublicStorefront,
+  PublishedPageCustomization,
   Session,
   SessionSlot,
   StorefrontConfig,
@@ -49,7 +55,7 @@ export const PROFILE_COLUMNS =
 
 /** Products, minus delivery-only columns the storefront never shows. */
 const STOREFRONT_PRODUCT_COLUMNS =
-  'id, creator_id, title, description, price, pricing_type, minimum_price, suggested_price, thumbnail_url, status, is_featured, is_bestseller, created_at'
+  'id, creator_id, title, description, price, pricing_type, minimum_price, suggested_price, compare_at_price, thumbnail_url, status, is_featured, is_bestseller, created_at'
 
 /** Sessions, minus the slot list which is fetched separately. */
 const STOREFRONT_SESSION_COLUMNS =
@@ -928,4 +934,91 @@ export async function fetchCheckoutItem(
     creator_username: profile?.username ?? null,
     slot: { id: slot.id, start_time: slot.start_time, end_time: slot.end_time },
   }
+}
+
+// ---------------------------------------------------------------------------
+// Page Customizer (per-entity Digital Product / Session page design)
+//
+// Reads are RLS-scoped to the owner (base table) or go through the published
+// public view. The ONLY write path is the save-page-customization edge
+// function, which validates the config and verifies entity ownership.
+// ---------------------------------------------------------------------------
+
+const PAGE_CUSTOMIZATION_COLUMNS =
+  'id, owner_id, entity_type, entity_id, schema_version, draft_config, published_config, draft_version, published_version, status, published_at, created_at, updated_at'
+
+/** One row per customised entity, with just enough detail for the list view. */
+export async function fetchPageCustomizations(
+  userId: string,
+): Promise<PageCustomizationSummary[]> {
+  const { data, error } = await supabase
+    .from('page_customizations')
+    .select('entity_type, entity_id, status, draft_config, updated_at, published_at')
+    .eq('owner_id', userId)
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    entity_type: row.entity_type as PageEntityType,
+    entity_id: row.entity_id as string,
+    status: row.status as 'draft' | 'published',
+    has_draft: row.draft_config !== null,
+    updated_at: row.updated_at as string,
+    published_at: row.published_at as string | null,
+  }))
+}
+
+export async function fetchPageCustomization(
+  entityType: PageEntityType,
+  entityId: string,
+  userId: string,
+): Promise<PageCustomization | null> {
+  const { data, error } = await supabase
+    .from('page_customizations')
+    .select(PAGE_CUSTOMIZATION_COLUMNS)
+    .eq('owner_id', userId)
+    .eq('entity_type', entityType)
+    .eq('entity_id', entityId)
+    .maybeSingle()
+  if (error) throw error
+  return (data as PageCustomization | null) ?? null
+}
+
+/** The published config for a public detail page (null when never published). */
+export async function fetchPublishedPageCustomization(
+  entityType: PageEntityType,
+  entityId: string,
+): Promise<PublishedPageCustomization | null> {
+  const { data, error } = await supabase
+    .from('page_customization_public')
+    .select('entity_type, entity_id, published_config, published_version, updated_at')
+    .eq('entity_type', entityType)
+    .eq('entity_id', entityId)
+    .maybeSingle()
+  if (error) throw error
+  return (data as PublishedPageCustomization | null) ?? null
+}
+
+export interface SavePageCustomizationInput {
+  action: 'draft' | 'publish' | 'unpublish' | 'reset'
+  entityType: PageEntityType
+  entityId: string
+  config?: PageCustomizationConfig
+  expectedVersion?: number
+}
+
+export async function savePageCustomization(
+  input: SavePageCustomizationInput,
+): Promise<PageCustomization | null> {
+  return callFunction<PageCustomization | null>('save-page-customization', input)
+}
+
+/** Uploads a cropped cover (or other page asset) into the owner's public folder. */
+export async function uploadPageAsset(userId: string, file: File): Promise<string> {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
+  const { error } = await supabase.storage
+    .from(STORAGE_BUCKETS.pageAssets)
+    .upload(path, file, { upsert: false })
+  if (error) throw error
+  const { data } = supabase.storage.from(STORAGE_BUCKETS.pageAssets).getPublicUrl(path)
+  return data.publicUrl
 }

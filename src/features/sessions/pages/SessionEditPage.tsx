@@ -11,6 +11,7 @@ import { MerchTagChips } from '../../../components/ui/MerchTagChips'
 import { SESSION_STATUS_META, sessionToFormValues, type SessionFormValues } from '../lib/sessionForm'
 import { SessionForm } from '../components/SessionForm'
 import { SessionStatusActions } from '../components/SessionStatusActions'
+import { CustomizePageButton } from '../../pages/components/CustomizePageButton'
 import { SlotEditor } from '../components/SlotEditor'
 import { useSession, useSessionSlots, useUpdateSession } from '../hooks/useSessionMutations'
 
@@ -84,7 +85,12 @@ export function SessionEditPage() {
             <span className="text-xs text-muted">{session.duration_minutes} minutes per session</span>
           </span>
         }
-        actions={<SessionStatusActions session={session} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <CustomizePageButton entityType="session" entityId={session.id} />
+            <SessionStatusActions session={session} />
+          </div>
+        }
       />
 
       <SessionForm

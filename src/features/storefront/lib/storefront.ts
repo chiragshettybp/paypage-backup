@@ -4,6 +4,7 @@ import type {
   StorefrontConfig,
   StorefrontTheme,
 } from '../../../lib/types'
+import { normalizeStorefrontBadges } from '../../../lib/badges'
 
 /**
  * The platform default look: Golden Yellow × Soft White.
@@ -52,7 +53,7 @@ export function defaultComponents(): StorefrontComponent[] {
     { kind: 'profile', visible: true },
     { kind: 'stats', visible: true },
     { kind: 'badges', visible: true, badges: [] },
-    { kind: 'testimonials', visible: true },
+    { kind: 'testimonials', visible: true, showArrows: true, showAll: true },
     { kind: 'categories', visible: true },
     { kind: 'products', visible: true },
     { kind: 'sessions', visible: true },
@@ -94,7 +95,24 @@ export function resolveStorefrontConfig(config: StorefrontConfig | null | undefi
           return { ...component, visible: false }
         return component
       })
-  return { ...base, theme, components, accentColor: base.accentColor || theme.accent }
+  // Badges are a fixed catalogue; coerce whatever was stored (ids, legacy
+  // free-form chips, or junk) into valid ids so no consumer ever renders a
+  // broken badge.
+  const normalized = components.map((component) => {
+    if (component.kind === 'badges') {
+      return { ...component, badges: normalizeStorefrontBadges(component.badges) }
+    }
+    if (component.kind === 'testimonials') {
+      // Older configs predate the carousel-control toggles: absent means on.
+      return {
+        ...component,
+        showArrows: component.showArrows !== false,
+        showAll: component.showAll !== false,
+      }
+    }
+    return component
+  })
+  return { ...base, theme, components: normalized, accentColor: base.accentColor || theme.accent }
 }
 
 /**
@@ -150,19 +168,7 @@ export function groupSlotsByDate(slots: SessionSlot[]): SlotDayGroup[] {
 }
 
 /**
- * Renders a testimonial date for the carousel chip ("15th Apr"). Calendar-aware
- * ordinal suffix, never fabricated content.
- */
-export function dayMonthLabel(dateIso: string): string {
-  const d = new Date(dateIso)
-  const day = d.getDate()
-  const suffix =
-    day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'
-  const month = d.toLocaleDateString('en-GB', { month: 'short' })
-  return `${day}${suffix} ${month}`
-}
-
-/** Renders an average rating with a single decimal, trimming a trailing ".0". */
+ * Renders an average rating with a single decimal, trimming a trailing ".0". */
 export function formatRating(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return ''
   const rounded = Math.round(value * 10) / 10

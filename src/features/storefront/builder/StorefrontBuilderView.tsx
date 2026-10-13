@@ -143,6 +143,15 @@ export function StorefrontBuilderView() {
     return statsQuery.data ?? derived
   }, [previewTestimonials, statsQuery.data])
 
+  // A creator who has never saved has no `creator_storefront` row yet, and the
+  // `creator_apply_theme` RPC (correctly) refuses with `storefront_not_found`.
+  // Materialize the row first by saving the current draft (never publishes, so
+  // it can't take a live storefront offline), then let the theme apply merge in.
+  const ensureStorefront = useCallback(async () => {
+    if (storefront.data) return
+    await save.mutateAsync({ config: { ...draft }, publish: false })
+  }, [storefront.data, save, draft])
+
   async function handleSave(publish: boolean) {
     if (!user) return
     const snapshot = JSON.stringify(draft)
@@ -303,7 +312,7 @@ export function StorefrontBuilderView() {
     )
   }
 
-  const liveProducts: StorefrontProduct[] = (productsQuery.data ?? [])
+const liveProducts: StorefrontProduct[] = (productsQuery.data ?? [])
     .filter((product) => product.status === 'published')
     .map((product) => ({
       id: product.id,
@@ -314,6 +323,7 @@ export function StorefrontBuilderView() {
       pricing_type: product.pricing_type,
       minimum_price: product.minimum_price,
       suggested_price: product.suggested_price,
+      compare_at_price: product.compare_at_price,
       thumbnail_url: product.thumbnail_url,
       status: product.status,
       is_featured: product.is_featured,
@@ -506,6 +516,7 @@ aria-label="Storefront visual builder"
         isOpen={themesOpen}
         onOpenChange={setThemesOpen}
         currentAppliedThemeId={storefront.data?.applied_theme_id ?? null}
+        ensureStorefront={ensureStorefront}
       />
     </div>
   )

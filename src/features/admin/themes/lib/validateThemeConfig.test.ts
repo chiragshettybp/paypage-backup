@@ -109,4 +109,27 @@ describe('validateThemeConfig', () => {
     const result = validateThemeConfig(baseConfig({ backgroundUrl: 'https://evil.example/x' }))
     expect(result).toMatchObject({ ok: false })
   })
+
+  it('accepts testimonial carousel-control booleans', () => {
+    const { ok } = validateThemeConfig(
+      baseConfig({
+        components: [
+          { kind: 'testimonials', visible: true, showArrows: false, showAll: true },
+        ] as StorefrontConfig['components'],
+      }),
+    )
+    expect(ok).toBe(true)
+  })
+
+  it('rejects non-boolean testimonial carousel-control flags', () => {
+    const errors = invalidErrors(
+      baseConfig({
+        components: [
+          { kind: 'testimonials', visible: true, showArrows: 'no', showAll: 1 },
+        ] as unknown as StorefrontConfig['components'],
+      }),
+    )
+    expect(errors).toContain('testimonials.showArrows must be a boolean')
+    expect(errors).toContain('testimonials.showAll must be a boolean')
+  })
 })

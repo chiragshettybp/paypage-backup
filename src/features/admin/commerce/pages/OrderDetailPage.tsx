@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { safeHref } from '../../../../lib/safeUrl'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, BadgeCheck, CheckCircle2, Download, Link2, Receipt, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
+import { BadgeCheck, CheckCircle2, Download, Link2, Receipt, ShieldCheck, TriangleAlert, Users } from 'lucide-react'
 import { Button } from '@heroui/react'
 import { PageHeader } from '../../../../components/ui/PageHeader'
 import { StatGrid } from '../../../../components/ui/StatGrid'
@@ -12,7 +11,7 @@ import { Amount } from '../../../../components/ui/Amount'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { ListSkeleton, StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { StatCard } from '../../../dashboard/components/StatCard'
-import { formatDateTime } from '../../../../lib/format'
+import { formatDateTime, formatInr } from '../../../../lib/format'
 import {
   formatPaidAmount,
   formatPricingMode,
@@ -22,6 +21,7 @@ import { fetchOrderDelivery } from '../../../../lib/api'
 import { useAdminOrder } from '../hooks/useAdminCommerce'
 import { orderStatusMeta, verifyFeeSnapshot } from '../lib/commerceMeta'
 import { TraceChain } from '../components/TraceChain'
+import { DetailBackLink, InfoRow } from '../components/DetailHelpers'
 import type { AdminOrderDetail } from '../../lib/types'
 
 export function OrderDetailPage() {
@@ -41,7 +41,7 @@ export function OrderDetailPage() {
   if (detail.isLoading) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=orders" label="Back to orders" />
         <StatGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
@@ -56,7 +56,7 @@ export function OrderDetailPage() {
   if (detail.isError || !detail.data || !order) {
     return (
       <div className="space-y-6">
-        <DetailBackLink />
+        <DetailBackLink to="/admin?view=orders" label="Back to orders" />
         <ErrorState
           title="We couldn’t load this order"
           description="It may no longer exist, or something went wrong while fetching the record. Please go back and try again."
@@ -104,7 +104,7 @@ function OrderDetailContent({
 
   return (
     <div className="space-y-6">
-      <DetailBackLink />
+      <DetailBackLink to="/admin?view=orders" label="Back to orders" />
 
       <PageHeader
         title={detail.item?.title ?? '(deleted item)'}
@@ -310,30 +310,5 @@ function FeeBreakdown({ detail }: { detail: AdminOrderDetail }) {
         <InfoRow label="Fee config version" value={String(order.fee_config_version)} />
       </dl>
     </section>
-  )
-}
-
-function formatInr(value: number): string {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value)
-}
-
-function DetailBackLink() {
-  return (
-    <Link
-      to="/admin?view=orders"
-      className="inline-flex items-center gap-2 text-sm leading-5 text-muted transition-colors hover:text-foreground"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      Back to orders
-    </Link>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0 text-right font-medium text-foreground">{value ?? '—'}</dd>
-    </div>
   )
 }

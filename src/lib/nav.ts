@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CreditCard,
   LayoutDashboard,
+  LayoutTemplate,
   MessageCircle,
   Package,
   Palette,
@@ -62,6 +63,7 @@ export const creatorNavSections: NavSection[] = [
       { key: 'products', label: 'Products', to: '/dashboard?view=products', icon: Package, view: 'products' },
       { key: 'sessions', label: 'Sessions', to: '/dashboard?view=sessions', icon: CalendarClock, view: 'sessions' },
 { key: 'storefront', label: 'Link In Bio', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
+      { key: 'pages', label: 'Page Studio', to: '/dashboard?view=pages', icon: LayoutTemplate, view: 'pages' },
     ],
   },
   {
@@ -143,6 +145,7 @@ export const creatorMobileNav: NavLinkItem[] = [
 
 export const creatorMoreNav: NavItem[] = [
   { key: 'storefront', label: 'Link In Bio', to: '/dashboard?view=storefront', icon: Palette, view: 'storefront' },
+  { key: 'pages', label: 'Page Studio', to: '/dashboard?view=pages', icon: LayoutTemplate, view: 'pages' },
   { key: 'autodm', label: 'AutoDM', to: '/autodm', icon: MessageCircle },
   { key: 'orders', label: 'Orders', to: '/dashboard?view=orders', icon: ShoppingBag, view: 'orders' },
   { key: 'bookings', label: 'Bookings', to: '/dashboard?view=bookings', icon: CalendarCheck, view: 'bookings' },

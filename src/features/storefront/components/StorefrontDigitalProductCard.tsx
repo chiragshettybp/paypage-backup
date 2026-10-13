@@ -29,8 +29,8 @@ export function StorefrontDigitalProductCard({
         <div
           className={
             compact
-              ? 'relative mb-2 h-16 w-full overflow-hidden rounded-lg shadow-xs'
-              : 'relative mb-2.5 h-24 w-full overflow-hidden rounded-xl shadow-xs'
+              ? 'relative mb-2 aspect-video w-full overflow-hidden rounded-lg shadow-xs'
+              : 'relative mb-2.5 aspect-video w-full overflow-hidden rounded-xl shadow-xs'
           }
           style={usesGradient ? { backgroundImage: productGradient(product.id) } : undefined}
         >

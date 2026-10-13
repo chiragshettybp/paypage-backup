@@ -10,6 +10,7 @@ const pwywl: PricingConfig = {
   fixedPrice: 0,
   minimumPrice: 100,
   suggestedPrice: 300,
+  compareAtPrice: null,
 }
 
 describe('PricingLabel', () => {

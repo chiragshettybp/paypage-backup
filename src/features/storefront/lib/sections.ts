@@ -58,7 +58,7 @@ export const SECTION_META: Record<ComponentKind, SectionMeta> = {
     kind: 'badges',
     label: 'Badges',
     shortLabel: 'Badges',
-    description: 'Chips shown beside your name.',
+    description: 'Badges shown beside your name.',
     icon: Award,
     removable: false,
     anchor: 'profile',

@@ -101,6 +101,12 @@ export function StorefrontRenderer({ data, config, interactive = true, editor }:
     return badges?.kind === 'badges' ? badges.badges : []
   }, [resolved.components])
 
+  const testimonialOptions = useMemo(() => {
+    const testimonials = resolved.components.find((c) => c.kind === 'testimonials')
+    if (testimonials?.kind !== 'testimonials') return { showArrows: true, showAll: true }
+    return { showArrows: testimonials.showArrows !== false, showAll: testimonials.showAll !== false }
+  }, [resolved.components])
+
   const visible = (kind: string): boolean => {
     const component = resolved.components.find((c) => c.kind === kind)
     return component?.visible !== false
@@ -127,7 +133,14 @@ export function StorefrontRenderer({ data, config, interactive = true, editor }:
   const body = (
     <main className="flex-1 space-y-4 px-4 pb-14 pt-4">
       {visible('testimonials') && testimonials.length > 0
-        ? frame('testimonials', <TestimonialsCarousel items={testimonials} />)
+        ? frame(
+            'testimonials',
+            <TestimonialsCarousel
+              items={testimonials}
+              showArrows={testimonialOptions.showArrows}
+              showAll={testimonialOptions.showAll}
+            />,
+          )
         : null}
 
       {categoryFromData && (hasProducts || hasSessions)

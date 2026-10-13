@@ -66,3 +66,28 @@ describe('default storefront theme (Golden Yellow × Soft White)', () => {
     expect(resolved.theme.pageBackground).toBe('#faf7f0')
   })
 })
+
+describe('resolveStorefrontConfig testimonials controls', () => {
+  it('defaults both carousel controls on in the default component set', () => {
+    const testimonials = defaultComponents().find((c) => c.kind === 'testimonials')
+    expect(testimonials).toMatchObject({ showArrows: true, showAll: true })
+  })
+
+  it('treats absent flags on a saved config as on', () => {
+    const resolved = resolveStorefrontConfig({
+      ...DEFAULT_STOREFRONT_CONFIG,
+      components: [{ kind: 'testimonials', visible: true }],
+    })
+    const testimonials = resolved.components.find((c) => c.kind === 'testimonials')
+    expect(testimonials).toMatchObject({ showArrows: true, showAll: true })
+  })
+
+  it('preserves explicitly disabled carousel controls', () => {
+    const resolved = resolveStorefrontConfig({
+      ...DEFAULT_STOREFRONT_CONFIG,
+      components: [{ kind: 'testimonials', visible: true, showArrows: false, showAll: false }],
+    })
+    const testimonials = resolved.components.find((c) => c.kind === 'testimonials')
+    expect(testimonials).toMatchObject({ showArrows: false, showAll: false })
+  })
+})

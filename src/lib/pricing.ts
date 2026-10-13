@@ -39,18 +39,26 @@ export interface PricingFields {
   price?: number | string | null
   minimum_price?: number | string | null
   suggested_price?: number | string | null
+  /**
+   * Optional "compare-at" / original price (products.compare_at_price). When set
+   * and strictly higher than the selling price, the public page shows it struck
+   * through next to the real price. It NEVER affects the amount charged.
+   */
+  compare_at_price?: number | string | null
 }
 
 /**
  * Normalised pricing config. `fixedPrice` is only meaningful for `fixed`, and
  * `minimumPrice`/`suggestedPrice` only for `customer_decides` — the same
- * invariant the database CHECK constraints enforce.
+ * invariant the database CHECK constraints enforce. `compareAtPrice` is the
+ * presentation-only original price and is never used for charging.
  */
 export interface PricingConfig {
   type: PricingType
   fixedPrice: number
   minimumPrice: number
   suggestedPrice: number | null
+  compareAtPrice: number | null
 }
 
 /** Empty (unsaved) config used by both creator forms. */
@@ -59,9 +67,15 @@ export const EMPTY_PRICING_CONFIG: PricingConfig = {
   fixedPrice: 0,
   minimumPrice: 0,
   suggestedPrice: null,
+  compareAtPrice: null,
 }
 
-export type PricingErrorField = 'pricing_type' | 'fixed_price' | 'minimum_price' | 'suggested_price'
+export type PricingErrorField =
+  | 'pricing_type'
+  | 'fixed_price'
+  | 'minimum_price'
+  | 'suggested_price'
+  | 'compare_at_price'
 
 export type PricingErrors = Partial<Record<PricingErrorField, string>>
 
@@ -107,12 +121,19 @@ export function isPricingType(value: unknown): value is PricingType {
  */
 export function toPricingConfig(fields: PricingFields): PricingConfig {
   const type: PricingType = isPricingType(fields.pricing_type) ? fields.pricing_type : 'fixed'
+  const rawCompare = fields.compare_at_price
+  const compareAtPrice =
+    // A compare-at price only ever belongs to a fixed-price item.
+    type !== 'fixed' || rawCompare === null || rawCompare === undefined || rawCompare === ''
+      ? null
+      : toAmount(rawCompare)
   if (type === 'fixed') {
     return {
       type,
       fixedPrice: toAmount(fields.price),
       minimumPrice: 0,
       suggestedPrice: null,
+      compareAtPrice,
     }
   }
   const suggested = fields.suggested_price
@@ -125,6 +146,7 @@ export function toPricingConfig(fields: PricingFields): PricingConfig {
     suggestedPrice: suggested === null || suggested === undefined || suggested === ''
       ? null
       : toAmount(suggested),
+    compareAtPrice,
   }
 }
 
@@ -134,8 +156,10 @@ export function pricingConfigFromStrings(values: {
   fixed_price: string
   minimum_price: string
   suggested_price: string
+  compare_at_price?: string
 }): PricingConfig {
   const type: PricingType = isPricingType(values.pricing_type) ? values.pricing_type : 'fixed'
+  const compareRaw = values.compare_at_price?.trim() ?? ''
   return {
     type,
     fixedPrice: type === 'fixed' ? (parseMoney(values.fixed_price) ?? 0) : 0,
@@ -144,6 +168,7 @@ export function pricingConfigFromStrings(values: {
       type === 'customer_decides' && values.suggested_price.trim()
         ? (parseMoney(values.suggested_price) ?? 0)
         : null,
+    compareAtPrice: type === 'fixed' && compareRaw ? (parseMoney(compareRaw) ?? 0) : null,
   }
 }
 
@@ -164,6 +189,19 @@ export function validatePricingConfig(
 
   const max = options.maxAmount
   const checkMax = (value: number) => max !== undefined && value > max
+
+  // The compare-at (original) price is a fixed-price-only concept. It is
+  // ignored entirely for customer_decides, where there is no single selling
+  // price to compare against.
+  if (config.type === 'fixed' && config.compareAtPrice !== null) {
+    if (config.compareAtPrice < 0) {
+      errors.compare_at_price = 'Original price cannot be negative.'
+    } else if (config.compareAtPrice <= config.fixedPrice) {
+      errors.compare_at_price = 'Original price must be higher than the selling price.'
+    } else if (checkMax(config.compareAtPrice)) {
+      errors.compare_at_price = `Original price can't exceed ₹${max!.toLocaleString('en-IN')}.`
+    }
+  }
 
   if (config.type === 'fixed') {
     if (config.fixedPrice < 0) errors.fixed_price = 'Price cannot be negative.'
@@ -202,6 +240,40 @@ export function getMinimumPrice(config: PricingConfig): number {
 export function getSuggestedPrice(config: PricingConfig): number | null {
   if (config.type === 'fixed') return config.fixedPrice === 0 ? null : config.fixedPrice
   return config.suggestedPrice
+}
+
+/**
+ * The amount the buyer actually pays. Only meaningful for `fixed` (a
+ * customer_decides item has no single price). Distinct from the display string.
+ */
+export function getSellingPrice(config: PricingConfig): number {
+  return config.type === 'fixed' ? config.fixedPrice : config.minimumPrice
+}
+
+/**
+ * The valid compare-at (original) price, or null. Only a fixed-price item can
+ * carry one, and it must be strictly higher than the selling price — otherwise
+ * it is not a discount and must never be shown.
+ */
+export function getCompareAtPrice(config: PricingConfig): number | null {
+  if (config.type !== 'fixed') return null
+  const compareAt = config.compareAtPrice
+  if (compareAt === null) return null
+  if (!(compareAt > config.fixedPrice)) return null
+  return compareAt
+}
+
+/**
+ * Whole-percent discount implied by a compare-at price, or null when there is
+ * no genuine discount. Divides by the original price (never the selling price,
+ * which could be ₹0) so there is no division-by-zero, and rounds with integer
+ * arithmetic.
+ */
+export function getDiscountPercent(sellingPrice: number, compareAtPrice: number | null): number | null {
+  if (compareAtPrice === null || compareAtPrice <= 0) return null
+  if (!(compareAtPrice > sellingPrice)) return null
+  const percent = Math.round(((compareAtPrice - sellingPrice) / compareAtPrice) * 100)
+  return percent > 0 ? percent : null
 }
 
 /** True when a customer may legitimately pay ₹0. */

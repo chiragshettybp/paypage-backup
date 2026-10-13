@@ -190,11 +190,11 @@ export type ComponentKind =
 export type StorefrontComponent =
   | { kind: 'profile'; visible: boolean }
   | { kind: 'stats'; visible: boolean }
-  | { kind: 'badges'; visible: boolean; badges: StorefrontBadgeConfig[] }
+  | { kind: 'badges'; visible: boolean; badges: StorefrontBadgeId[] }
   | { kind: 'categories'; visible: boolean }
   | { kind: 'products'; visible: boolean }
   | { kind: 'sessions'; visible: boolean }
-  | { kind: 'testimonials'; visible: boolean }
+  | { kind: 'testimonials'; visible: boolean; showArrows?: boolean; showAll?: boolean }
   | { kind: 'custom_card'; visible: boolean; card: CustomCardContent }
   | { kind: 'text'; visible: boolean; text: TextContent }
   | { kind: 'button'; visible: boolean; button: ButtonContent }
@@ -202,11 +202,12 @@ export type StorefrontComponent =
   | { kind: 'faq'; visible: boolean }
   | { kind: 'footer'; visible: boolean }
 
-export interface StorefrontBadgeConfig {
-  label: string
-  icon: string
-  kind: 'accent' | 'outline' | 'gold'
-}
+/**
+ * A selectable storefront badge. Badges are a small, fixed catalogue of
+ * artwork (the Featured / Bestseller PNGs) rather than free-form text chips:
+ * creators pick which ones to show beside their name.
+ */
+export type StorefrontBadgeId = 'featured' | 'bestseller'
 
 export interface CustomCardContent {
   title: string
@@ -308,6 +309,8 @@ export interface StorefrontProduct {
   pricing_type: PricingType
   minimum_price: number | null
   suggested_price: number | null
+  /** Presentation-only original price (fixed-price products only). */
+  compare_at_price: number | null
   thumbnail_url: string | null
   status: ProductStatus
   is_featured: boolean
@@ -398,6 +401,8 @@ export interface Product {
   pricing_type: PricingType
   minimum_price: number | null
   suggested_price: number | null
+  /** Presentation-only original price (fixed-price products only). */
+  compare_at_price: number | null
   thumbnail_url: string | null
   file_path: string | null
   status: ProductStatus
@@ -650,4 +655,192 @@ export interface TransactionRow extends LedgerEntry {
 export interface Paged<T> {
   rows: T[]
   total: number
+}
+
+// ---------------------------------------------------------------------------
+// Page Customizer — per-entity (Digital Product / Session) page design.
+//
+// This is a SEPARATE system from the creator storefront (StorefrontConfig /
+// ComponentKind above). A page customization belongs to exactly one entity
+// (a product or a session) and changes only presentation: section layout,
+// ordering, visibility, design tokens and one optional cover asset. It never
+// stores authoritative price, availability, status or entitlement data.
+// ---------------------------------------------------------------------------
+
+/** Which owning entity a page customization belongs to. */
+export type PageEntityType = 'product' | 'session'
+
+/** Section types offered on a Digital Product page. */
+export type ProductSectionType =
+  | 'cover'
+  | 'title'
+  | 'price'
+  | 'description'
+  | 'whats_included'
+  | 'what_you_learn'
+  | 'audience'
+  | 'creator'
+  | 'faq'
+  | 'support'
+  | 'related'
+  | 'cta'
+  | 'custom_text'
+  | 'custom_card'
+
+/** Section types offered on a 1:1 Session page. */
+export type SessionSectionType =
+  | 'cover'
+  | 'title'
+  | 'price'
+  | 'description'
+  | 'agenda'
+  | 'schedule'
+  | 'delivery_format'
+  | 'audience'
+  | 'creator'
+  | 'faq'
+  | 'support'
+  | 'related'
+  | 'cta'
+  | 'custom_text'
+  | 'custom_card'
+
+export type PageSectionType = ProductSectionType | SessionSectionType
+
+/**
+ * Creator-authored settings for one section. Every field is optional; the
+ * validator clamps lengths and drops unknown values, so a stored section can
+ * never carry a value the renderer cannot understand.
+ */
+export interface PageSectionSettings {
+  content?: string
+  align?: 'left' | 'center' | 'right'
+  heading?: string
+  items?: string[]
+  title?: string
+  description?: string
+  linkLabel?: string | null
+  linkUrl?: string | null
+  height?: 'compact' | 'standard' | 'tall'
+  showTitle?: boolean
+  label?: string
+  note?: string
+}
+
+export interface PageSection {
+  id: string
+  type: PageSectionType
+  visible: boolean
+  settings: PageSectionSettings
+}
+
+/**
+ * The design tokens a creator can tune for one page. All values are enum-like
+ * on purpose: there is no free-form CSS, so an injected value can never escape
+ * the token whitelist (contrast + clone-safety).
+ */
+export interface PageDesignTokens {
+  pageBackground: string
+  surface: string
+  primary: string
+  secondary: string
+  accent: string
+  text: string
+  muted: string
+  fontFamily: string
+  headingWeight: '600' | '700' | '800'
+  bodyWeight: '400' | '500'
+  headingScale: 'sm' | 'md' | 'lg'
+  bodyScale: 'sm' | 'md' | 'lg'
+  contentWidth: 'narrow' | 'standard' | 'wide'
+  sectionSpacing: 'compact' | 'standard' | 'relaxed'
+  radius: 'none' | 'sm' | 'md' | 'lg' | 'full'
+  border: 'none' | 'subtle' | 'strong'
+  buttonStyle: 'solid' | 'outline' | 'soft'
+  buttonSize: 'sm' | 'md' | 'lg'
+  buttonRadius: 'sm' | 'md' | 'lg' | 'full'
+  buttonAlign: 'left' | 'center' | 'right'
+  imageRadius: 'none' | 'sm' | 'md' | 'lg' | 'full'
+  imageLayout: 'cover' | 'contain'
+  sectionAlign: 'left' | 'center'
+  cardLayout: 'elevated' | 'outlined' | 'flat'
+}
+
+/**
+ * The animated hero backgrounds a creator can choose for a page. `'bars'` is
+ * the platform default (the gradient-bar hero); the remaining ten are the
+ * Animated Background Library. Every id maps to a fixed CSS effect — a stored
+ * config can never carry arbitrary CSS/HTML/JS.
+ */
+export type PageAnimationPreset =
+  | 'bars'
+  | 'diagonal-grid-wipe'
+  | 'radial-halftone'
+  | 'concentric-dot-waves'
+  | 'diagonal-crosshatch'
+  | 'moving-circles'
+  | 'rotating-checker'
+  | 'radial-checker-reveal'
+  | 'diagonal-stripe-flow'
+  | 'radial-sunburst'
+  | 'diamond-grid'
+
+/** How strongly the animated background reads against the hero. */
+export type PageAnimationIntensity = 'subtle' | 'standard' | 'bold'
+
+/**
+ * The animation choice for one page. Decorative only: it never affects layout,
+ * price or availability, and is always rendered behind the header content.
+ */
+export interface PageAnimationSetting {
+  preset: PageAnimationPreset
+  enabled: boolean
+  intensity: PageAnimationIntensity
+}
+
+/** The full draft/published payload for one page. */
+export interface PageCustomizationConfig {
+  schemaVersion: number
+  design: PageDesignTokens
+  sections: PageSection[]
+  /** Hero animated background (behind the back link + creator header). */
+  animation: PageAnimationSetting
+  /** Custom cover override; null falls back to the entity's own image. */
+  cover: { url: string | null }
+}
+
+/** One row of `page_customizations` (owner view). */
+export interface PageCustomization {
+  id: string
+  owner_id: string
+  entity_type: PageEntityType
+  entity_id: string
+  schema_version: number
+  draft_config: PageCustomizationConfig | null
+  published_config: PageCustomizationConfig | null
+  draft_version: number
+  published_version: number
+  status: 'draft' | 'published'
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Lightweight row used by the customizer home/list. */
+export interface PageCustomizationSummary {
+  entity_type: PageEntityType
+  entity_id: string
+  status: 'draft' | 'published'
+  has_draft: boolean
+  updated_at: string
+  published_at: string | null
+}
+
+/** A published config as read through the public view. */
+export interface PublishedPageCustomization {
+  entity_type: PageEntityType
+  entity_id: string
+  published_config: PageCustomizationConfig
+  published_version: number
+  updated_at: string
 }

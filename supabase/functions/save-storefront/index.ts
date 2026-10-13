@@ -24,7 +24,6 @@ const STOREFRONT_LIMITS = {
   tagline: 140,
   bannerText: 120,
   fontFamily: 80,
-  badgeLabel: 40,
   badgeIcon: 24,
   cardTitle: 80,
   cardDescription: 280,
@@ -37,6 +36,9 @@ const STOREFRONT_LIMITS = {
 
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 const DEFAULT_ACCENT = '#f5b301'
+
+// The fixed badge catalogue (ids only). Mirrors src/lib/badges.ts.
+const STOREFRONT_BADGE_IDS = new Set(['featured', 'bestseller'])
 
 const COMPONENT_KINDS = new Set([
   'profile',
@@ -207,19 +209,29 @@ function normalizeComponent(entry: unknown, errors: string[], index: number): St
   const component: StoredComponent = { kind, visible }
 
   if (kind === 'badges') {
-    const badges: Array<{ label: string; icon: string; kind: string }> = []
+    // Badges are now a fixed catalogue: store ids only, de-duplicated, in
+    // catalogue order. Unknown/legacy entries (e.g. old {label,icon,kind}
+    // chips or hand-edited junk) are dropped rather than persisted.
+    const badges: string[] = []
     if (Array.isArray(entry.badges)) {
       for (const raw of entry.badges) {
-        if (!isRecord(raw)) continue
-        const label = cleanStringValue(raw.label, 'badge label', STOREFRONT_LIMITS.badgeLabel, errors) ?? ''
-        if (!label) continue
-        const icon = cleanStringValue(raw.icon, 'badge icon', STOREFRONT_LIMITS.badgeIcon, errors) ?? 'sparkle'
-        const badgeKind = raw.kind === 'outline' || raw.kind === 'gold' || raw.kind === 'accent' ? raw.kind : 'accent'
-        badges.push({ label, icon, kind: badgeKind })
-        if (badges.length >= 8) break
+        const id = typeof raw === 'string' ? raw : isRecord(raw) && typeof raw.id === 'string' ? raw.id : null
+        if (!id || !STOREFRONT_BADGE_IDS.has(id) || badges.includes(id)) continue
+        badges.push(id)
       }
     }
     component.badges = badges
+  } else if (kind === 'testimonials') {
+    // Carousel-control toggles. Absent means on: configs saved before these
+    // controls existed must keep rendering arrows + the show-all button.
+    if (entry.showArrows !== undefined && typeof entry.showArrows !== 'boolean') {
+      errors.push(`components[${index}].showArrows must be a boolean`)
+    }
+    if (entry.showAll !== undefined && typeof entry.showAll !== 'boolean') {
+      errors.push(`components[${index}].showAll must be a boolean`)
+    }
+    component.showArrows = entry.showArrows !== false
+    component.showAll = entry.showAll !== false
   } else if (kind === 'custom_card') {
     if (isRecord(entry.card)) {
       const card: Record<string, unknown> = {}

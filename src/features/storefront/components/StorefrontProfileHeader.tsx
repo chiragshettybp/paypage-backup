@@ -2,15 +2,15 @@ import { Link } from 'react-router-dom'
 import { CalendarCheck, MessageSquareQuote, Star } from 'lucide-react'
 import { APP_NAME } from '../../../lib/constants'
 import { initials, formatRating } from '../lib/storefront'
-import { StorefrontBadges } from './StorefrontBadges'
-import type { StorefrontBadgeConfig, StorefrontProfile, StorefrontStats } from '../../../lib/types'
+import { StorefrontBadgeImages } from '../../../components/ui/StorefrontBadgeImages'
+import type { StorefrontBadgeId, StorefrontProfile, StorefrontStats } from '../../../lib/types'
 
 const EMPTY_STAT_VALUE = '0'
 
 interface StorefrontProfileHeaderProps {
   profile: StorefrontProfile
   stats: StorefrontStats
-  badges: StorefrontBadgeConfig[]
+  badges: StorefrontBadgeId[]
   interactive?: boolean
   showProfile?: boolean
   showStats?: boolean
@@ -76,7 +76,7 @@ export function StorefrontProfileHeader({
       <div className="mb-4 flex items-center gap-4" data-purpose="avatar-and-stats">
         {showProfile ? (
           <div className="relative flex-shrink-0">
-            <div className="h-16 w-16 overflow-hidden rounded-full border-2 shadow-md ring-2 ring-black/10" style={{ borderColor: 'var(--storefront-header-chip-border)' }}>
+            <div className="h-[4.8rem] w-[4.8rem] overflow-hidden rounded-full border-2 shadow-md ring-2 ring-black/10" style={{ borderColor: 'var(--storefront-header-chip-border)' }}>
               {profile.avatar_url ? (
                 <img
                   src={profile.avatar_url}
@@ -116,7 +116,11 @@ export function StorefrontProfileHeader({
                 className="inline-flex min-w-0 items-center justify-center gap-1 text-base font-bold leading-6 tracking-tight"
                 style={{ color: 'var(--storefront-header-text)' }}
               >
-                <Star className="size-3.5 shrink-0 fill-black text-black" aria-hidden="true" />
+                <Star
+                  className="size-3.5 shrink-0"
+                  style={{ color: 'var(--storefront-header-icon)', fill: 'var(--storefront-header-icon)' }}
+                  aria-hidden="true"
+                />
                 <span className="whitespace-nowrap">{ratingValue}</span>
               </span>
               <span
@@ -133,7 +137,7 @@ export function StorefrontProfileHeader({
               >
                 <CalendarCheck
                   className="size-3.5 shrink-0"
-                  style={{ color: 'var(--storefront-header-muted)' }}
+                  style={{ color: 'var(--storefront-header-icon)' }}
                   aria-hidden="true"
                 />
                 <span className="whitespace-nowrap">{bookingsValue}</span>
@@ -152,7 +156,7 @@ export function StorefrontProfileHeader({
               >
                 <MessageSquareQuote
                   className="size-3.5 shrink-0"
-                  style={{ color: 'var(--storefront-header-muted)' }}
+                  style={{ color: 'var(--storefront-header-icon)' }}
                   aria-hidden="true"
                 />
                 <span className="whitespace-nowrap">{stats.testimonials_count}</span>
@@ -174,14 +178,14 @@ export function StorefrontProfileHeader({
             {name}
           </h1>
           {profile.bio?.trim() ? (
-            <p className="text-sm font-normal leading-5" style={{ color: 'var(--storefront-header-bio)' }}>
+            <p className="whitespace-pre-line text-sm font-normal leading-5" style={{ color: 'var(--storefront-header-bio)' }}>
               {profile.bio}
             </p>
           ) : null}
         </div>
       ) : null}
 
-      {showBadges ? <StorefrontBadges badges={badges} /> : null}
+      {showBadges ? <StorefrontBadgeImages ids={badges} /> : null}
     </header>
   )
 }

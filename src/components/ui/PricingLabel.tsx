@@ -1,6 +1,9 @@
 import { formatInrWhole } from '../../lib/format'
 import {
+  getCompareAtPrice,
   getDisplayPrice,
+  getDiscountPercent,
+  getSellingPrice,
   getSuggestedPrice,
   toAmount,
   toPricingConfig,
@@ -16,6 +19,12 @@ interface PricingLabelProps {
   size?: PricingLabelSize
   /** Also show the creator's suggestion (detail pages, admin rows). */
   showSuggestion?: boolean
+  /**
+   * Also render a valid compare-at (original) price struck through next to the
+   * selling price, plus the discount it implies. Hidden automatically when the
+   * comparison price is missing, invalid or not a real discount.
+   */
+  showCompareAt?: boolean
   /**
    * Overrides the theme text colour, for surfaces (the storefront) that style
    * text with their own CSS variables instead of the dashboard tokens.
@@ -51,6 +60,7 @@ export function PricingLabel({
   fields,
   size = 'md',
   showSuggestion = false,
+  showCompareAt = false,
   color,
   className,
 }: PricingLabelProps) {
@@ -59,14 +69,45 @@ export function PricingLabel({
   const showHint = config.type === 'customer_decides' && suggestion !== null && suggestion > 0
   const valueStyle = color ? { color } : undefined
 
+  // Only a genuine discount is ever shown; getCompareAtPrice already rejects a
+  // missing, negative or non-discounted value.
+  const compareAt = showCompareAt ? getCompareAtPrice(config) : null
+  const sellingPrice = getSellingPrice(config)
+  const discount = compareAt !== null ? getDiscountPercent(sellingPrice, compareAt) : null
+
   return (
     <span className={cn('inline-flex flex-col items-start', className)}>
-      <span
-        className={cn('tabular-nums', color ? undefined : 'text-foreground', sizeClass[size])}
-        style={valueStyle}
-      >
-        {getDisplayPrice(config)}
-      </span>
+      {compareAt !== null ? (
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          {/* Screen readers get the full "original, now" sentence; the strikethrough
+              element itself is presentational and not announced as a price. */}
+          <span className="sr-only">Original price {formatInrWhole(compareAt)}, now </span>
+          <s className={cn('font-medium tabular-nums text-muted', hintClass[size])}>
+            {formatInrWhole(compareAt)}
+          </s>
+          <span
+            className={cn('tabular-nums', color ? undefined : 'text-foreground', sizeClass[size])}
+            style={valueStyle}
+          >
+            {getDisplayPrice(config)}
+          </span>
+          {discount !== null ? (
+            <span
+              className={cn('font-semibold', color ? undefined : 'text-foreground', hintClass[size])}
+              style={valueStyle}
+            >
+              {discount}% off
+            </span>
+          ) : null}
+        </span>
+      ) : (
+        <span
+          className={cn('tabular-nums', color ? undefined : 'text-foreground', sizeClass[size])}
+          style={valueStyle}
+        >
+          {getDisplayPrice(config)}
+        </span>
+      )}
       {showHint ? (
         <span className={cn('font-medium', color ? undefined : 'text-muted', hintClass[size])}>
           Suggested {formatInrWhole(toAmount(suggestion))}
