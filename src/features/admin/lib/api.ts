@@ -73,7 +73,22 @@ SettingsWriteResult,
   WithdrawalWriteResult,
 } from './types'
 import type { ClipSortDir, ClipSortKey } from './types'
-import type { ClipChecklist, ClipRejectionReason } from '../../../lib/types'
+import { STORAGE_BUCKETS } from '../../../lib/constants'
+import type {
+  ClipChecklist,
+  ClipRejectionReason,
+  SupportAttachment,
+  SupportCategory,
+  SupportFaqArticle,
+  SupportMacro,
+  SupportMessage,
+  SupportPriority,
+  SupportSettings,
+  SupportSuggestedQuestion,
+  SupportTicket,
+  SupportTicketEvent,
+  SupportTicketStatus,
+} from '../../../lib/types'
 import type { ClipClippedSummary } from '../../../features/clips/lib/types'
 
 /** The triage checklist a review action may carry. Optional everywhere: omitting
@@ -1444,3 +1459,437 @@ export async function adminApproveClip(input: {
   if (!payload?.ok) throw adminRpcError((payload as AdminClipApproveError)?.error)
   return payload
 }
+export interface CreateSupportTicketInput {
+  category_id?: string | null
+  subject: string
+  description: string
+  related_order_id?: string | null
+  related_transaction_id?: string | null
+}
+
+export interface SendSupportMessageInput {
+  ticket_id: string
+  body: string
+  message_type?: 'public' | 'internal_note'
+  client_message_id?: string | null
+}
+
+export interface AdminSupportTicketFilters {
+  status?: SupportTicketStatus
+  priority?: SupportPriority
+  assigned_agent_id?: string
+  search?: string
+  limit?: number
+  offset?: number
+}
+
+export interface AdminSupportTicketUpdate {
+  status?: SupportTicketStatus
+  priority?: SupportPriority
+  assigned_agent_id?: string | null
+  category_id?: string | null
+}
+
+export interface AdminSupportCategoryInput {
+  name: string
+  description?: string | null
+  icon?: string | null
+  is_active?: boolean
+  display_order?: number
+}
+
+export interface AdminSupportMacroInput {
+  name: string
+  content: string
+  category?: string | null
+  is_active?: boolean
+  display_order?: number
+}
+
+export interface AdminSupportFaqInput {
+  question: string
+  answer: string
+  category?: string | null
+  is_published?: boolean
+  display_order?: number
+}
+
+export async function adminFetchSupportTickets(
+  filters?: AdminSupportTicketFilters,
+): Promise<{ data: SupportTicket[]; count: number }> {
+  let query = supabase
+    .from('support_tickets')
+    .select('*, support_categories(name, icon)', { count: 'exact' })
+    .is('deleted_at', null)
+    .order('last_message_at', { ascending: false })
+    .order('created_at', { ascending: false })
+
+  if (filters?.status) query = query.eq('status', filters.status)
+  if (filters?.priority) query = query.eq('priority', filters.priority)
+  if (filters?.assigned_agent_id) {
+    if (filters.assigned_agent_id === 'unassigned') query = query.is('assigned_agent_id', null)
+    else query = query.eq('assigned_agent_id', filters.assigned_agent_id)
+  }
+  if (filters?.search) {
+    query = query.or(`subject.ilike.%${filters.search}%,ticket_number.ilike.%${filters.search}%`)
+  }
+  if (filters?.limit) query = query.limit(filters.limit)
+  if (filters?.offset) query = query.range(filters.offset, filters.offset + (filters.limit ?? 20) - 1)
+
+  const { data, error, count } = await query
+  if (error) throw error
+  return { data: (data ?? []) as SupportTicket[], count: count ?? 0 }
+}
+
+export async function adminFetchSupportTicket(id: string): Promise<SupportTicket> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select('*, support_categories(*), profiles:creator_id(id, name, username, email, avatar_url)')
+    .eq('id', id)
+    .single()
+  if (error) throw error
+  return data as SupportTicket
+}
+
+export async function adminFetchSupportMessages(ticketId: string): Promise<SupportMessage[]> {
+  const { data, error } = await supabase
+    .from('support_messages')
+    .select('*, sender:sender_id(id, name, username, avatar_url)')
+    .eq('ticket_id', ticketId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as SupportMessage[]
+}
+
+export async function adminSendSupportMessage(input: SendSupportMessageInput): Promise<SupportMessage> {
+  const { data, error } = await supabase
+    .from('support_messages')
+    .insert({
+      ticket_id: input.ticket_id,
+      body: input.body,
+      message_type: input.message_type || 'public',
+      client_message_id: input.client_message_id,
+      sender_id: (await supabase.auth.getUser()).data.user?.id,
+      sender_role: 'admin',
+    })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportMessage
+}
+
+export async function adminUpdateSupportTicket(
+  id: string,
+  updates: AdminSupportTicketUpdate,
+): Promise<SupportTicket> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .update(updates)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportTicket
+}
+
+export async function adminFetchSupportCategories(): Promise<SupportCategory[]> {
+  const { data, error } = await supabase
+    .from('support_categories')
+    .select('*')
+    .order('display_order')
+  if (error) throw error
+  return (data ?? []) as SupportCategory[]
+}
+
+export async function adminCreateSupportCategory(input: AdminSupportCategoryInput): Promise<SupportCategory> {
+  const { data, error } = await supabase
+    .from('support_categories')
+    .insert(input)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportCategory
+}
+
+export async function adminUpdateSupportCategory(
+  id: string,
+  updates: Partial<AdminSupportCategoryInput>,
+): Promise<SupportCategory> {
+  const { data, error } = await supabase
+    .from('support_categories')
+    .update(updates)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportCategory
+}
+
+export async function adminFetchSupportMacros(): Promise<SupportMacro[]> {
+  const { data, error } = await supabase
+    .from('support_macros')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order')
+  if (error) throw error
+  return (data ?? []) as SupportMacro[]
+}
+
+export async function adminFetchAllSupportMacros(): Promise<SupportMacro[]> {
+  const { data, error } = await supabase.from('support_macros').select('*').order('display_order')
+  if (error) throw error
+  return asSupportArray<SupportMacro>(data)
+}
+
+export async function adminUpdateSupportMacro(
+  id: string,
+  updates: Partial<AdminSupportMacroInput>,
+): Promise<SupportMacro> {
+  const { data, error } = await supabase
+    .from('support_macros')
+    .update(updates)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportMacro
+}
+
+export interface AdminSupportQuestionInput {
+  category_id: string
+  question: string
+  suggested_subject?: string | null
+  suggested_message?: string | null
+  is_active?: boolean
+  display_order?: number
+}
+
+export async function adminFetchSupportQuestions(categoryId?: string): Promise<SupportSuggestedQuestion[]> {
+  let query = supabase.from('support_suggested_questions').select('*').order('display_order')
+  if (categoryId) query = query.eq('category_id', categoryId)
+  const { data, error } = await query
+  if (error) throw error
+  return asSupportArray<SupportSuggestedQuestion>(data)
+}
+
+export async function adminCreateSupportQuestion(
+  input: AdminSupportQuestionInput,
+): Promise<SupportSuggestedQuestion> {
+  const { data, error } = await supabase
+    .from('support_suggested_questions')
+    .insert(input)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportSuggestedQuestion
+}
+
+export async function adminUpdateSupportQuestion(
+  id: string,
+  updates: Partial<AdminSupportQuestionInput>,
+): Promise<SupportSuggestedQuestion> {
+  const { data, error } = await supabase
+    .from('support_suggested_questions')
+    .update(updates)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportSuggestedQuestion
+}
+
+export async function adminCreateSupportMacro(input: AdminSupportMacroInput): Promise<SupportMacro> {
+  const { data, error } = await supabase
+    .from('support_macros')
+    .insert(input)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportMacro
+}
+
+export async function adminFetchSupportFaq(): Promise<SupportFaqArticle[]> {
+  const { data, error } = await supabase
+    .from('support_faq_articles')
+    .select('*')
+    .order('display_order')
+  if (error) throw error
+  return (data ?? []) as SupportFaqArticle[]
+}
+
+export async function adminCreateSupportFaq(input: AdminSupportFaqInput): Promise<SupportFaqArticle> {
+  const { data, error } = await supabase
+    .from('support_faq_articles')
+    .insert(input)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportFaqArticle
+}
+
+export async function adminUpdateSupportFaq(
+  id: string,
+  updates: Partial<AdminSupportFaqInput>,
+): Promise<SupportFaqArticle> {
+  const { data, error } = await supabase
+    .from('support_faq_articles')
+    .update(updates)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportFaqArticle
+}
+
+/** PostgREST list responses are arrays, but a misbehaving mock or proxy can
+ *  hand back a single object — normalise so a shape surprise can never crash
+ *  a render (`.map is not a function`). */
+function asSupportArray<T>(data: unknown): T[] {
+  return Array.isArray(data) ? (data as T[]) : []
+}
+
+export async function adminFetchSupportTicketEvents(ticketId: string): Promise<SupportTicketEvent[]> {
+  const { data, error } = await supabase
+    .from('support_ticket_events')
+    .select('*')
+    .eq('ticket_id', ticketId)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return asSupportArray<SupportTicketEvent>(data)
+}
+
+export interface SupportAgent {
+  id: string
+  name: string | null
+  username: string | null
+  email: string | null
+}
+
+export async function adminFetchSupportAgents(): Promise<SupportAgent[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, name, username, email')
+    .eq('role', 'admin')
+    .eq('is_suspended', false)
+    .order('username')
+  if (error) throw error
+  return asSupportArray<SupportAgent>(data)
+}
+
+export async function adminFetchSupportStats(): Promise<Record<string, number>> {
+  const statuses: SupportTicketStatus[] = [
+    'new',
+    'open',
+    'in_progress',
+    'waiting_for_support',
+    'waiting_for_creator',
+    'resolved',
+    'closed',
+  ]
+  const entries = await Promise.all(
+    statuses.map(async (status) => {
+      const { count, error } = await supabase
+        .from('support_tickets')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', status)
+        .is('deleted_at', null)
+      if (error) throw error
+      return [status, count ?? 0] as const
+    }),
+  )
+  return Object.fromEntries(entries)
+}
+
+export async function adminDeleteSupportTicket(id: string, spam = false): Promise<SupportTicket> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .update({ deleted_at: new Date().toISOString(), is_spam: spam })
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportTicket
+}
+
+export async function adminRestoreSupportTicket(id: string): Promise<SupportTicket> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .update({ deleted_at: null, is_spam: false })
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SupportTicket
+}
+
+export async function adminFetchSupportAttachments(ticketId: string): Promise<SupportAttachment[]> {
+  const { data, error } = await supabase
+    .from('support_attachments')
+    .select('*')
+    .eq('ticket_id', ticketId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return asSupportArray<SupportAttachment>(data)
+}
+
+export async function adminSupportAttachmentSignedUrl(storagePath: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKETS.supportAttachments)
+    .createSignedUrl(storagePath, 3600)
+  if (error) throw error
+  return data.signedUrl
+}
+
+export async function adminUploadSupportAttachment(input: {
+  file: File
+  ticket_id: string
+  message_id?: string | null
+}): Promise<SupportAttachment> {
+  const user = (await supabase.auth.getUser()).data.user
+  if (!user) throw new Error('Not signed in')
+  const safe = (input.file.name.split('/').pop()?.split('\\').pop() ?? 'file').replace(
+    /[^a-zA-Z0-9._-]+/g,
+    '-',
+  ).slice(0, 120) || 'file'
+  const path = `${user.id}/${input.ticket_id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`
+  const { error: uploadError } = await supabase.storage
+    .from(STORAGE_BUCKETS.supportAttachments)
+    .upload(path, input.file, { upsert: false, contentType: input.file.type })
+  if (uploadError) throw uploadError
+  const { data, error } = await supabase
+    .from('support_attachments')
+    .insert({
+      ticket_id: input.ticket_id,
+      message_id: input.message_id ?? null,
+      uploaded_by: user.id,
+      storage_path: path,
+      original_filename: input.file.name.slice(0, 200),
+      mime_type: input.file.type,
+      file_size: input.file.size,
+    })
+    .select('*')
+    .single()
+  if (error) {
+    await supabase.storage.from(STORAGE_BUCKETS.supportAttachments).remove([path]).catch(() => {})
+    throw error
+  }
+  return data as SupportAttachment
+}
+
+export async function adminFetchSupportSettings(): Promise<SupportSettings> {
+  const { data, error } = await supabase.from('support_settings').select('*').single()
+  if (error) throw error
+  return data as SupportSettings
+}
+
+export async function adminUpdateSupportSettings(
+  updates: Partial<Omit<SupportSettings, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<SupportSettings> {
+  const { data, error } = await supabase.from('support_settings').update(updates).eq('id', 1).select('*').single()
+  if (error) throw error
+  return data as SupportSettings
+}
+
+

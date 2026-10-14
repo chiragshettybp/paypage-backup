@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ExternalLink, LayoutDashboard, LogOut, MessageCircle, Settings, Shield } from 'lucide-react'
 import { Avatar, Dropdown, toast } from '@heroui/react'
-import { ExternalLink, LayoutDashboard, LogOut, Settings, Shield } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { publicUrl } from '../../lib/format'
 import { initials } from '../../lib/utils'
@@ -25,6 +25,9 @@ export function ProfileMenu() {
           break
         case 'settings':
           navigate('/dashboard?view=settings')
+          break
+        case 'support':
+          window.dispatchEvent(new CustomEvent('open-support'))
           break
         case 'signout':
           await signOut()
@@ -73,6 +76,10 @@ export function ProfileMenu() {
               Admin
             </Dropdown.Item>
           ) : null}
+          <Dropdown.Item id="support">
+            <MessageCircle className="size-4" aria-hidden="true" />
+            Support
+          </Dropdown.Item>
           <Dropdown.Item id="signout" className="text-danger">
             <LogOut className="size-4" aria-hidden="true" />
             Sign out
@@ -82,3 +89,5 @@ export function ProfileMenu() {
     </Dropdown>
   )
 }
+
+

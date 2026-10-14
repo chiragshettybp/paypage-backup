@@ -844,3 +844,137 @@ export interface PublishedPageCustomization {
   published_version: number
   updated_at: string
 }
+export type SupportTicketStatus = 'new' | 'open' | 'in_progress' | 'waiting_for_support' | 'waiting_for_creator' | 'resolved' | 'closed'
+export type SupportPriority = 'low' | 'normal' | 'high' | 'urgent'
+export type SupportMessageType = 'public' | 'internal_note' | 'system_event'
+export type SupportSenderRole = 'creator' | 'admin' | 'system'
+
+export interface SupportCategory {
+  id: string
+  name: string
+  description: string | null
+  icon: string | null
+  is_active: boolean
+  display_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface SupportSuggestedQuestion {
+  id: string
+  category_id: string
+  question: string
+  suggested_subject: string | null
+  suggested_message: string | null
+  display_order: number
+  is_active: boolean
+  created_at: string
+}
+
+export interface SupportTicket {
+  id: string
+  ticket_number: string
+  creator_id: string
+  category_id: string | null
+  subject: string
+  description: string
+  status: SupportTicketStatus
+  priority: SupportPriority
+  assigned_agent_id: string | null
+  assigned_team_id: string | null
+  related_ticket_id: string | null
+  related_order_id: string | null
+  related_transaction_id: string | null
+  last_message_at: string | null
+  first_response_at: string | null
+  resolved_at: string | null
+  closed_at: string | null
+  sla_due_at: string | null
+  is_spam: boolean | null
+  is_merged: boolean | null
+  merged_into_id: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+  support_categories?: SupportCategory | null
+}
+
+export interface SupportTicketEvent {
+  id: string
+  ticket_id: string
+  actor_id: string | null
+  action: string
+  details: Record<string, unknown>
+  created_at: string
+}
+
+export interface SupportMessage {
+  id: string
+  ticket_id: string
+  sender_id: string
+  sender_role: SupportSenderRole | null
+  message_type: SupportMessageType
+  body: string
+  client_message_id: string | null
+  edited_at: string | null
+  deleted_at: string | null
+  created_at: string
+  updated_at: string
+  sender?: Pick<Profile, 'id' | 'name' | 'username' | 'avatar_url'> | null
+}
+
+export interface SupportAttachment {
+  id: string
+  ticket_id: string
+  message_id: string | null
+  uploaded_by: string
+  storage_path: string
+  original_filename: string
+  mime_type: string
+  file_size: number
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface SupportTicketReadState {
+  id: string
+  ticket_id: string
+  user_id: string
+  last_read_at: string
+}
+
+export interface SupportMacro {
+  id: string
+  name: string
+  content: string
+  category: string | null
+  is_active: boolean
+  display_order: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SupportFaqArticle {
+  id: string
+  question: string
+  answer: string
+  category: string | null
+  is_published: boolean
+  display_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface SupportSettings {
+  id: number
+  allow_new_tickets: boolean
+  default_priority: SupportPriority
+  attachment_max_size_mb: number
+  attachment_allowed_types: string[]
+  require_email_verification: boolean
+  creator_can_reopen: boolean
+  auto_close_resolved_days: number
+  created_at: string
+  updated_at: string
+}

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { ArrowUpRight } from 'lucide-react'
 import { AppShell } from './AppShell'
+import { SupportUnreadBadge } from '../support/SupportUnreadBadge'
 import { creatorMobileNav, creatorMoreNav, creatorNavSections } from '../../lib/nav'
 import { useAuth } from '../../hooks/useAuth'
 import { useCreatorRealtime } from '../../features/finance/hooks/useCreatorRealtime'
@@ -25,18 +26,34 @@ export function CreatorLayout() {
         moreItems={creatorMoreNav}
         brandTo="/dashboard"
         headerActions={
-          <Button
-            variant="secondary"
-            size="md"
-            className="hidden min-h-11 sm:inline-flex"
-            onPress={() => navigate(viewHref)}
-          >
-            View PayPage
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </Button>
+          <>
+            <Button
+              variant='ghost'
+              size='md'
+              aria-label='Open support'
+              className='hidden min-h-11 sm:inline-flex'
+              onPress={() => window.dispatchEvent(new CustomEvent('open-support'))}
+            >
+              Support
+              <SupportUnreadBadge />
+            </Button>
+            <Button
+              variant='secondary'
+              size='md'
+              className='hidden min-h-11 sm:inline-flex'
+              onPress={() => navigate(viewHref)}
+            >
+              View PayPage
+              <ArrowUpRight className='size-4' aria-hidden='true' />
+            </Button>
+          </>
         }
       />
       <RealtimeNotice />
     </>
   )
 }
+
+
+
+

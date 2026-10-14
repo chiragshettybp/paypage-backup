@@ -255,3 +255,21 @@ adminClipCampaigns: (
   publicPageCustomization: (entityType: string, entityId: string) =>
     ['public-page-customization', entityType, entityId] as const,
 }
+
+
+// Support query keys. Creator caches are always scoped by user id so one
+// creator's tickets can never leak into another creator's view.
+export const supportKeys = {
+  all: ['support'] as const,
+  categories: () => [...supportKeys.all, 'categories'] as const,
+  faq: (published?: boolean) => [...supportKeys.all, 'faq', published ? 'published' : 'all'] as const,
+  tickets: (filters?: Record<string, unknown>) => [...supportKeys.all, 'tickets', filters ?? {}] as const,
+  ticketsMine: (userId: string | null) => [...supportKeys.all, 'tickets', 'mine', userId ?? 'signed-out'] as const,
+  ticket: (id: string, userId: string | null) => [...supportKeys.all, 'ticket', id, userId ?? 'signed-out'] as const,
+  messages: (ticketId: string) => [...supportKeys.all, 'messages', ticketId] as const,
+  readStates: (userId: string | null) => [...supportKeys.all, 'read-states', userId ?? 'signed-out'] as const,
+  unreadCount: () => [...supportKeys.all, 'unread-count'] as const,
+  macros: () => [...supportKeys.all, 'macros'] as const,
+  settings: () => [...supportKeys.all, 'settings'] as const,
+}
+

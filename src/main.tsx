@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toast } from '@heroui/react'
 import { queryClient } from './lib/queryClient'
 import { AuthProvider } from './hooks/useAuth'
+import { SupportProvider } from './hooks/useSupport'
+import { SupportPanel } from './components/support/SupportPanel'
 import { App } from './app/App'
 import { OfflineBanner } from './components/ui/OfflineBanner'
 import './index.css'
@@ -19,9 +21,12 @@ const renderApp = () => {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <OfflineBanner />
-            <App />
-            <Toast.Provider />
+            <SupportProvider>
+              <OfflineBanner />
+              <App />
+              <SupportPanel />
+              <Toast.Provider />
+            </SupportProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>
@@ -57,3 +62,4 @@ window.addEventListener('error', (event) => {
     event.preventDefault()
   }
 })
+

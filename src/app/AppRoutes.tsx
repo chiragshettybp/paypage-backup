@@ -69,6 +69,7 @@ const AdminPaymentDetailPage = lazy(() => import('../features/admin/commerce/pag
 const WithdrawalDetailPage = lazy(() => import('../features/admin/withdrawals/pages/WithdrawalDetailPage').then((m) => ({ default: m.WithdrawalDetailPage })))
 const AutoDMRequestsPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestsPage').then((m) => ({ default: m.AutoDMRequestsPage })))
 const AutoDMRequestDetailPage = lazy(() => import('../features/admin/autodm/pages/AutoDMRequestDetailPage').then((m) => ({ default: m.AutoDMRequestDetailPage })))
+const SupportTicketDetailPage = lazy(() => import('../features/admin/support/pages/SupportTicketDetailPage').then((m) => ({ default: m.SupportTicketDetailPage })))
 const ThemeWorkspacePage = lazy(() => import('../features/admin/themes/pages/ThemeWorkspacePage').then((m) => ({ default: m.ThemeWorkspacePage })))
 const PageCustomizerEditorPage = lazy(() => import('../features/pages/pages/PageCustomizerEditorPage').then((m) => ({ default: m.PageCustomizerEditorPage })))
 
@@ -272,6 +273,14 @@ export function AppRoutes() {
             element={
               <AdminForbiddenGate>
                 <WithdrawalDetailPage />
+              </AdminForbiddenGate>
+            }
+          />
+          <Route
+            path="/admin/support/:id"
+            element={
+              <AdminForbiddenGate>
+                <SupportTicketDetailPage />
               </AdminForbiddenGate>
             }
           />

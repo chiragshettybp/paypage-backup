@@ -21,6 +21,8 @@ import { AutoDMRequestsPage } from '../autodm/pages/AutoDMRequestsPage'
 import { BenchmarkPage } from '../benchmark/pages/BenchmarkPage'
 import { RealtimeSmokePage } from '../smoke/pages/RealtimeSmokePage'
 import { ClipsCampaignsPage } from '../clips/pages/ClipsCampaignsPage'
+import { SupportInboxPage } from '../support/pages/SupportInboxPage'
+import { SupportConfigPage } from '../support/pages/SupportConfigPage'
 
 interface StubCopy {
   description: string
@@ -147,6 +149,18 @@ export function AdminPage() {
           <ClipsCampaignsPage />
         </AdminForbiddenGate>
       )
+    case 'support':
+      return (
+        <AdminForbiddenGate>
+          <SupportInboxPage />
+        </AdminForbiddenGate>
+      )
+    case 'support-config':
+      return (
+        <AdminForbiddenGate>
+          <SupportConfigPage />
+        </AdminForbiddenGate>
+      )
     default:
       // Dev-only Phase 16 harnesses: unreachable unless the build is a dev
       // build (import.meta.env.DEV is compiled away in production).
@@ -196,6 +210,8 @@ function viewTitle(view: string): string {
     audit: 'Audit log',
     autodm: 'AutoDM access',
     clips: 'Clipping campaigns',
+    support: 'Support inbox',
+    'support-config': 'Support configuration',
     benchmark: 'Performance harness',
     smoke: 'Realtime smoke tool',
   }

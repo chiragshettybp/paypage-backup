@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { STORAGE_BUCKETS } from './constants'
+import { STORAGE_BUCKETS, SUPPORT_LIMITS } from './constants'
 import type {
   BalanceSummary,
   Booking,
@@ -31,6 +31,14 @@ import type {
   StorefrontSession,
   StorefrontStats,
   StorefrontTestimonial,
+  SupportAttachment,
+  SupportCategory,
+  SupportFaqArticle,
+  SupportMessage,
+  SupportSettings,
+  SupportSuggestedQuestion,
+  SupportTicket,
+  SupportTicketReadState,
   Testimonial,
   TransactionRow,
   VerifiedPayment,
@@ -1022,3 +1030,260 @@ export async function uploadPageAsset(userId: string, file: File): Promise<strin
   const { data } = supabase.storage.from(STORAGE_BUCKETS.pageAssets).getPublicUrl(path)
   return data.publicUrl
 }
+export async function fetchSupportCategories(): Promise<SupportCategory[]> {
+  const { data, error } = await supabase
+    .from('support_categories')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order')
+  if (error) throw error
+  return (data ?? []) as SupportCategory[]
+}
+
+export async function fetchSupportFaq(published = true): Promise<SupportFaqArticle[]> {
+  let query = supabase.from('support_faq_articles').select('*').order('display_order')
+  if (published) query = query.eq('is_published', true)
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as SupportFaqArticle[]
+}
+
+export async function fetchSupportSettings(): Promise<SupportSettings | null> {
+  const { data, error } = await supabase.from('support_settings').select('*').eq('id', 1).maybeSingle()
+  if (error) throw error
+  return (data ?? null) as SupportSettings | null
+}
+
+export async function fetchSupportSuggestedQuestions(categoryId?: string | null): Promise<SupportSuggestedQuestion[]> {
+  let query = supabase
+    .from('support_suggested_questions')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order')
+  if (categoryId) query = query.eq('category_id', categoryId)
+  const { data, error } = await query
+  if (error) throw error
+  return (Array.isArray(data) ? data : []) as SupportSuggestedQuestion[]
+}
+
+export async function createSupportTicket(input: {
+  category_id?: string | null
+  subject: string
+  description: string
+  priority?: string | null
+}): Promise<SupportTicket> {
+  const userId = (await supabase.auth.getUser()).data.user?.id
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .insert({
+      category_id: input.category_id,
+      subject: input.subject,
+      description: input.description,
+      priority: input.priority ?? undefined,
+      creator_id: userId,
+    })
+    .select('*')
+    .single()
+  if (error) throw error
+  const ticket = data as SupportTicket
+  // The description doubles as the opening message so a brand-new ticket
+  // never shows an empty conversation. The per-ticket client id makes a
+  // retried submit converge instead of duplicating the opener.
+  const { error: messageError } = await supabase.from('support_messages').insert({
+    ticket_id: ticket.id,
+    body: input.description,
+    client_message_id: `initial-${ticket.id}`,
+    sender_id: userId,
+    sender_role: 'creator',
+    message_type: 'public',
+  })
+  if (messageError && messageError.code !== '23505' && import.meta.env.DEV) {
+    console.warn('[support] createSupportTicket opener failed', messageError.code, messageError.message)
+  }
+  return ticket
+}
+
+export async function fetchMySupportTickets(): Promise<SupportTicket[]> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select('*, support_categories(name, icon)')
+    .is('deleted_at', null)
+    .order('last_message_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as SupportTicket[]
+}
+
+export async function fetchMySupportReadStates(): Promise<SupportTicketReadState[]> {
+  const { data, error } = await supabase.from('support_ticket_read_states').select('*')
+  if (error) throw error
+  return (data ?? []) as SupportTicketReadState[]
+}
+
+export async function fetchLatestTicketMessage(ticketId: string): Promise<SupportMessage | null> {
+  const { data, error } = await supabase
+    .from('support_messages')
+    .select('*, sender:sender_id(id, name, username, avatar_url)')
+    .eq('ticket_id', ticketId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+  return (data ?? null) as SupportMessage | null
+}
+
+export async function fetchSupportTicket(id: string): Promise<SupportTicket> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select('*, support_categories(*)')
+    .eq('id', id)
+    .single()
+  if (error) throw error
+  return data as SupportTicket
+}
+
+export async function fetchSupportMessages(ticketId: string): Promise<SupportMessage[]> {
+  const { data, error } = await supabase
+    .from('support_messages')
+    .select('*, sender:sender_id(id, name, username, avatar_url)')
+    .eq('ticket_id', ticketId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as SupportMessage[]
+}
+
+export async function sendSupportMessage(input: {
+  ticket_id: string
+  body: string
+  client_message_id?: string | null
+}): Promise<SupportMessage> {
+  const user = (await supabase.auth.getUser()).data.user
+  const clientId = input.client_message_id ?? (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
+  const { data, error } = await supabase
+    .from('support_messages')
+    .insert({
+      ticket_id: input.ticket_id,
+      body: input.body,
+      client_message_id: clientId,
+      sender_id: user?.id,
+      sender_role: 'creator',
+      message_type: 'public',
+    })
+    .select('*')
+    .single()
+  // Idempotent retry: the hardening migration uniques
+  // (ticket_id, client_message_id), so a retried send converges on the
+  // original row instead of duplicating the message.
+  if (error && error.code === '23505') {
+    const { data: existing, error: fetchError } = await supabase
+      .from('support_messages')
+      .select('*')
+      .eq('ticket_id', input.ticket_id)
+      .eq('client_message_id', clientId)
+      .maybeSingle()
+    if (fetchError) throw fetchError
+    if (existing) return existing as SupportMessage
+  }
+  if (error) throw error
+  return data as SupportMessage
+}
+
+export async function fetchSupportAttachments(ticketId: string): Promise<SupportAttachment[]> {
+  const { data, error } = await supabase
+    .from('support_attachments')
+    .select('*')
+    .eq('ticket_id', ticketId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return (Array.isArray(data) ? data : []) as SupportAttachment[]
+}
+
+export async function supportAttachmentSignedUrl(storagePath: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKETS.supportAttachments)
+    .createSignedUrl(storagePath, SUPPORT_LIMITS.attachmentUrlSeconds)
+  if (error) throw error
+  return data.signedUrl
+}
+
+function sanitizeSupportFilename(name: string): string {
+  const base = name.split('/').pop()?.split('\\').pop() ?? 'file'
+  return base.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 120) || 'file'
+}
+
+/** Uploads one file into the private support bucket and links it to the ticket. */
+export async function uploadSupportAttachment(input: {
+  file: File
+  ticket_id: string
+  message_id?: string | null
+}): Promise<SupportAttachment> {
+  const user = (await supabase.auth.getUser()).data.user
+  if (!user) throw new Error('Not signed in')
+  let maxBytes = SUPPORT_LIMITS.attachmentFallbackMaxBytes
+  let allowed: string[] = [...SUPPORT_LIMITS.attachmentFallbackTypes]
+  try {
+    const settings = await fetchSupportSettings()
+    if (settings) {
+      maxBytes = settings.attachment_max_size_mb * 1024 * 1024
+      if (settings.attachment_allowed_types.length > 0) allowed = settings.attachment_allowed_types
+    }
+  } catch {
+    // Offline or RLS failure: fall back to the client mirror rather than
+    // blocking the upload UI with a settings error.
+  }
+  if (input.file.size > maxBytes) {
+    throw new Error(`File is too large (max ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`)
+  }
+  if (!allowed.includes(input.file.type)) {
+    throw new Error('This file type is not allowed')
+  }
+  const safe = sanitizeSupportFilename(input.file.name)
+  const path = `${user.id}/${input.ticket_id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`
+  const { error: uploadError } = await supabase.storage
+    .from(STORAGE_BUCKETS.supportAttachments)
+    .upload(path, input.file, { upsert: false, contentType: input.file.type })
+  if (uploadError) throw uploadError
+  const { data, error } = await supabase
+    .from('support_attachments')
+    .insert({
+      ticket_id: input.ticket_id,
+      message_id: input.message_id ?? null,
+      uploaded_by: user.id,
+      storage_path: path,
+      original_filename: input.file.name.slice(0, 200),
+      mime_type: input.file.type,
+      file_size: input.file.size,
+    })
+    .select('*')
+    .single()
+  if (error) {
+    // Never leave an orphaned object behind a rejected metadata row.
+    await supabase.storage.from(STORAGE_BUCKETS.supportAttachments).remove([path]).catch(() => {})
+    throw error
+  }
+  return data as SupportAttachment
+}
+
+export async function markSupportTicketRead(ticketId: string) {
+  const user = (await supabase.auth.getUser()).data.user
+  if (!user) return
+  // onConflict targets the (ticket_id, user_id) unique pair so reopening a
+  // conversation updates the existing read state instead of stacking rows.
+  const { error } = await supabase
+    .from('support_ticket_read_states')
+    .upsert(
+      {
+        ticket_id: ticketId,
+        user_id: user.id,
+        last_read_at: new Date().toISOString(),
+      },
+      { onConflict: 'ticket_id,user_id' },
+    )
+  if (error && import.meta.env.DEV) {
+    console.warn('[support] markSupportTicketRead failed', error.code, error.message)
+  }
+}
+

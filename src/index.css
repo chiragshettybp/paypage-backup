@@ -1013,6 +1013,107 @@ img {
 }
 
 /*
+ * Support panel drawer — right-side panel on desktop (~420px). The desktop
+ * width MUST stay scoped to the right placement: an earlier revision set it
+ * unconditionally and it leaked into the mobile sheet as a right-side gap.
+ */
+.drawer__dialog.drawer__dialog--support {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawer__dialog.drawer__dialog--support.drawer__dialog--right {
+  width: min(92vw, 26.25rem);
+}
+
+/*
+ * Support bottom sheet (mobile) — edge-to-edge, full-viewport-height dialog
+ * positioned with translateY: collapsed shows ~65dvh, expanded shows all of
+ * it. Transform-driven so drags and snaps are GPU-cheap with no layout work.
+ * Later source order + higher specificity beat both HeroUI's unlayered base
+ * (.drawer__dialog[data-placement=bottom]: width 100%, max-height 85vh) and
+ * the generic sheet rules below.
+ */
+.drawer__content--bottom .drawer__dialog.drawer__dialog--support {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+}
+
+/*
+ * Snap transitions run only when settled. While HeroUI plays its enter/exit
+ * animation (translate + fade on [data-entering]/[data-exiting]), overriding
+ * `transition` here would cut the slide short and make the sheet pop in.
+ */
+.drawer__content--bottom:not([data-entering='true']):not([data-exiting='true'])
+  .drawer__dialog--support.support-sheet {
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.drawer__content--bottom .drawer__dialog--support.support-sheet--collapsed {
+  transform: translateY(35vh);
+  transform: translateY(35dvh);
+}
+
+.drawer__content--bottom .drawer__dialog--support.support-sheet--expanded {
+  transform: translateY(0);
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
+.drawer__content--bottom .drawer__dialog--support.support-sheet--dragging {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__content--bottom:not([data-entering='true']):not([data-exiting='true'])
+    .drawer__dialog--support.support-sheet {
+    transition: none;
+  }
+}
+
+/*
+ * Support drawer on desktop (right placement only): comfortable horizontal
+ * padding so panel content never touches the drawer edges. Mobile keeps its
+ * own tighter bottom-sheet rhythm above.
+ */
+.drawer__content--right .drawer__dialog.drawer__dialog--support .drawer__body {
+  padding-block: 1rem;
+  padding-inline: 1.25rem;
+}
+
+/* Desktop has no drag handle above the header, so the title row needs its
+   own top breathing room (otherwise it jams against the drawer edge). */
+.drawer__content--right .drawer__dialog.drawer__dialog--support .drawer__header {
+  padding: 1.25rem 1.25rem 0.5rem;
+}
+
+/* The sheet body is the only scroller: header/handle stay pinned while
+   ticket content scrolls independently, with keyboard + safe-area room. */
+.drawer__content--bottom .drawer__dialog--support .drawer__body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0.75rem 1rem max(env(safe-area-inset-bottom), 1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__dialog--support .drawer__body {
+    scrollbar-width: auto;
+  }
+}
+
+/*
  * "More" bottom sheet — native-quality mobile sheet (bottom placement only).
  * HeroUI's drawer motion/geometry is unlayered plain CSS, so these later,
  * higher-specificity rules refine it: slide + fade + scale(0.98 -> 1) on

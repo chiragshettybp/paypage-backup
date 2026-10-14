@@ -20,6 +20,27 @@ export const STORAGE_BUCKETS = {
   storefrontImages: 'storefront-images',
   clipBanners: 'clip-banners',
   pageAssets: 'page-assets',
+  supportAttachments: 'support-attachments',
+} as const
+
+/**
+ * Client-side mirrors for the support ticket composer. The server re-validates
+ * everything (support_settings for attachments, CHECK constraints for
+ * status/priority, RLS for ownership); these only shape the UI before submit.
+ */
+export const SUPPORT_LIMITS = {
+  subjectMin: 3,
+  subjectMax: 120,
+  descriptionMin: 10,
+  descriptionMax: 4000,
+  messageMax: 4000,
+  attachmentMaxCount: 5,
+  attachmentFallbackMaxBytes: 10 * 1024 * 1024,
+  attachmentFallbackTypes: ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain', 'text/csv'],
+  /** Signed URLs for private support attachments expire after one hour. */
+  attachmentUrlSeconds: 3600,
+  /** Transient typing broadcasts expire after this long without a refresh. */
+  typingExpiryMs: 3500,
 } as const
 
 /**

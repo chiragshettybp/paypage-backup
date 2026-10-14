@@ -6,6 +6,7 @@ import {
   CreditCard,
   LayoutDashboard,
   LayoutTemplate,
+  LifeBuoy,
   MessageCircle,
   Package,
   Palette,
@@ -36,6 +37,15 @@ interface NavItemBase {
 /** Internal item. Always has a `to`, so the router owns the destination. */
 export interface NavLinkItem extends NavItemBase {
   to: string
+  external?: undefined
+  action?: undefined
+}
+
+/** Action item. Fires an app-level action (e.g. opening the support panel)
+ *  instead of navigating — used for tabs that are controls, not routes. */
+export interface NavActionItem extends NavItemBase {
+  action: 'support'
+  to?: undefined
   external?: undefined
 }
 
@@ -105,6 +115,7 @@ export const adminNavSections: NavSection[] = [
       { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
       { key: 'clips', label: 'Clipping', to: '/admin?view=clips', icon: Video, view: 'clips' },
       { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
+      { key: 'support', label: 'Support', to: '/admin?view=support', icon: LifeBuoy, view: 'support' },
     ],
   },
   {
@@ -136,11 +147,12 @@ export const adminNavSections: NavSection[] = [
   },
 ]
 
-export const creatorMobileNav: NavLinkItem[] = [
+export const creatorMobileNav: (NavLinkItem | NavActionItem)[] = [
   { key: 'home', label: 'Home', to: '/dashboard', icon: LayoutDashboard },
   { key: 'products', label: 'Products', to: '/dashboard?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/dashboard?view=sessions', icon: CalendarClock, view: 'sessions' },
   { key: 'earnings', label: 'Money', to: '/dashboard?view=earnings', icon: Wallet, view: 'earnings' },
+  { key: 'support', label: 'Support', icon: LifeBuoy, action: 'support' },
 ]
 
 export const creatorMoreNav: NavItem[] = [
@@ -164,6 +176,7 @@ export const adminMobileNav: NavLinkItem[] = [
 export const adminMoreNav: NavLinkItem[] = [
   { key: 'clips', label: 'Clipping', to: '/admin?view=clips', icon: Video, view: 'clips' },
   { key: 'autodm', label: 'AutoDM access', to: '/admin?view=autodm', icon: MessageCircle, view: 'autodm' },
+  { key: 'support', label: 'Support', to: '/admin?view=support', icon: LifeBuoy, view: 'support' },
   { key: 'products', label: 'Products', to: '/admin?view=products', icon: Package, view: 'products' },
   { key: 'sessions', label: 'Sessions', to: '/admin?view=sessions', icon: CalendarClock, view: 'sessions' },
   { key: 'themes', label: 'Theme Library', to: '/admin?view=themes', icon: Palette, view: 'themes' },
@@ -199,3 +212,4 @@ export function isNavItemActive(item: NavItem, pathname: string, search: string)
   const targetView = item.view ?? 'overview'
   return currentView === targetView
 }
+

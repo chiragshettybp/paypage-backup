@@ -4,8 +4,9 @@ import { Drawer } from '@heroui/react'
 import { ArrowUpRight, Menu, MoreHorizontal, X } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { ProfileMenu } from './ProfileMenu'
+import { SupportUnreadDot } from '../support/SupportUnreadBadge'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
-import { isExternalNavItem, isNavItemActive, type NavItem, type NavLinkItem, type NavSection } from '../../lib/nav'
+import { isExternalNavItem, isNavItemActive, type NavActionItem, type NavItem, type NavLinkItem, type NavSection } from '../../lib/nav'
 import { cn } from '../../lib/utils'
 
 function useIsActive() {
@@ -99,7 +100,7 @@ function BottomNav({
   onMore,
   moreActive,
 }: {
-  items: NavLinkItem[]
+  items: (NavLinkItem | NavActionItem)[]
   onMore: () => void
   moreActive: boolean
 }) {
@@ -111,8 +112,30 @@ function BottomNav({
     >
       <ul className="mx-auto flex max-w-lg items-stretch justify-between px-3 pb-[env(safe-area-inset-bottom)] pt-1.5">
         {(items ?? []).map((item) => {
-          const active = isActive(item)
           const Icon = item.icon
+          const tabClass =
+            'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs leading-4 transition-[color,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[var(--press-strong)] motion-reduce:transform-none font-medium text-muted'
+          const pillClass =
+            'flex h-6 min-w-12 items-center justify-center rounded-full px-4 transition-colors duration-[var(--motion-fast)] bg-transparent'
+          if (item.action === 'support') {
+            return (
+              <li key={item.key} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-support'))}
+                  aria-label="Open support"
+                  className={cn(tabClass, 'relative')}
+                >
+                  <span className={cn(pillClass, 'relative')}>
+                    <Icon className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+                    <SupportUnreadDot className="absolute right-3 top-0.5" />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              </li>
+            )
+          }
+          const active = isActive(item)
           return (
             <li key={item.key} className="flex-1">
               <Link
@@ -220,7 +243,7 @@ function MoreSheetNav({ items, onNavigate }: { items: NavItem[]; onNavigate: () 
 
 interface AppShellProps {
   sections: NavSection[]
-  mobileItems: NavLinkItem[]
+  mobileItems: (NavLinkItem | NavActionItem)[]
   moreItems: NavItem[]
   brandTo: string
   headerActions?: ReactNode
