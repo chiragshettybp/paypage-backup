@@ -8,6 +8,8 @@ export interface SignUpInput {
   phone: string
   password: string
   acceptedTerms: boolean
+  /** C11 — present only when CAPTCHA is configured; validated by Supabase Auth. */
+  captchaToken?: string
 }
 
 export function useSignUp() {
@@ -23,6 +25,7 @@ export function useSignUp() {
             phone: input.phone,
             accepted_terms: input.acceptedTerms ? 'true' : 'false',
           },
+          ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}),
         },
       })
       if (error) throw error
@@ -34,6 +37,8 @@ export function useSignUp() {
 export interface LoginInput {
   email: string
   password: string
+  /** C11 — present only when CAPTCHA is configured; validated by Supabase Auth. */
+  captchaToken?: string
 }
 
 export function useLogin() {
@@ -42,6 +47,7 @@ export function useLogin() {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: input.email.trim().toLowerCase(),
         password: input.password,
+        options: input.captchaToken ? { captchaToken: input.captchaToken } : {},
       })
       if (error) throw error
       return data
@@ -49,12 +55,22 @@ export function useLogin() {
   })
 }
 
+export interface ForgotPasswordInput {
+  email: string
+  /** C11 — present only when CAPTCHA is configured; validated by Supabase Auth. */
+  captchaToken?: string
+}
+
 export function useForgotPassword() {
   return useMutation({
-    mutationFn: async (email: string) => {
-      const { data, error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: authRedirectUrl('/reset-password'),
-      })
+    mutationFn: async (input: ForgotPasswordInput) => {
+      const { data, error } = await supabase.auth.resetPasswordForEmail(
+        input.email.trim().toLowerCase(),
+        {
+          redirectTo: authRedirectUrl('/reset-password'),
+          ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}),
+        },
+      )
       if (error) throw error
       return data
     },
@@ -71,13 +87,22 @@ export function useResetPassword() {
   })
 }
 
+export interface ResendVerificationInput {
+  email: string
+  /** C11 — present only when CAPTCHA is configured; validated by Supabase Auth. */
+  captchaToken?: string
+}
+
 export function useResendVerification() {
   return useMutation({
-    mutationFn: async (email: string) => {
+    mutationFn: async (input: ResendVerificationInput) => {
       const { data, error } = await supabase.auth.resend({
         type: 'signup',
-        email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: authRedirectUrl('/auth/callback') },
+        email: input.email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: authRedirectUrl('/auth/callback'),
+          ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}),
+        },
       })
       if (error) throw error
       return data

@@ -15,14 +15,17 @@
 // never writes, so a retry can never create a duplicate version snapshot.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { serve } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import {
   normalizeAndValidatePageConfig,
   PAGE_SCHEMA_VERSION,
   type EntityType,
 } from './config.ts'
 
+// C7: no wildcard. The shared `serve()` wrapper stamps the correct
+// per-request Access-Control-Allow-Origin (allowlisted origins only).
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -41,7 +44,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
@@ -71,6 +74,10 @@ Deno.serve(async (req) => {
   if (!profile || profile.role !== 'creator' || profile.is_suspended) {
     return json({ ok: false, error: 'Forbidden' }, 403)
   }
+
+  // C4: bound page-design writes per creator (DB-backed, shared across instances).
+  const limited = await enforceRateLimit(service, 'save_page_customization', `user:${user.id}`, 60, 60)
+  if (limited) return limited
 
   let body: Record<string, unknown>
   try {

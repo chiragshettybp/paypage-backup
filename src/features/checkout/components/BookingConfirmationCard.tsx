@@ -53,9 +53,15 @@ export function BookingConfirmationCard({ delivery, isLoading }: BookingConfirma
       </div>
 
       <p className="rounded-xl bg-surface-secondary p-3 text-xs leading-5 text-muted">
-        The creator will email{' '}
-        <span className="font-medium text-foreground">{delivery.buyer_email}</span> with meeting
-        details.
+        {delivery.buyer_email ? (
+          <>
+            The creator will email{' '}
+            <span className="font-medium text-foreground">{delivery.buyer_email}</span> with meeting
+            details.
+          </>
+        ) : (
+          'The creator will email you with meeting details.'
+        )}
       </p>
 
       <p className="inline-flex items-center gap-2 text-xs leading-4 text-muted">

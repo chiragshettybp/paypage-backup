@@ -9,7 +9,7 @@
 // The frontend must never render success from the Razorpay popup callback.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { corsHeaders, isRecord, json, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import { razorpayRequest, gatewayFeeInr, verifyHmacSha256, type RazorpayPayment } from '../_shared/razorpay.ts'
 
@@ -26,7 +26,7 @@ interface PaymentRow {
   razorpay_payment_id: string | null
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
@@ -175,6 +175,9 @@ export async function buildState(service: ReturnType<typeof createClient>, payme
     // "Free" receipt instead of a payment summary.
     is_free: Number(payment.amount) === 0,
     item_title: null as string | null,
+    // C9/C2: buyer_email is PII and this endpoint is reachable with only the
+    // (URL-borne) payment id. It is never returned here; an authenticated owner
+    // re-reads it through get-delivery's authenticated mode instead.
     buyer_email: null as string | null,
     product_id: null as string | null,
     booking: null as { start_time?: string; end_time?: string } | null,
@@ -183,10 +186,9 @@ export async function buildState(service: ReturnType<typeof createClient>, payme
   if (payment.reference_type === 'order') {
     const { data: order } = await service
       .from('orders')
-      .select('id, product_id, buyer_email')
+      .select('id, product_id')
       .eq('id', payment.reference_id)
       .maybeSingle()
-    base.buyer_email = order?.buyer_email ?? null
     base.product_id = order?.product_id ?? null
     if (order?.product_id) {
       const { data: product } = await service
@@ -199,10 +201,9 @@ export async function buildState(service: ReturnType<typeof createClient>, payme
   } else {
     const { data: booking } = await service
       .from('bookings')
-      .select('id, session_id, slot_id, buyer_email')
+      .select('id, session_id, slot_id')
       .eq('id', payment.reference_id)
       .maybeSingle()
-    base.buyer_email = booking?.buyer_email ?? null
     if (booking?.session_id) {
       const { data: session } = await service
         .from('sessions')

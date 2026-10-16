@@ -4,6 +4,8 @@ import { Alert, Button } from '@heroui/react'
 import { ArrowRight, KeyRound, Mail, MailCheck } from 'lucide-react'
 import { errorMessage, validateEmail } from '../../../lib/validators'
 import { useForgotPassword } from '../hooks/useAuthMutations'
+import { captchaEnabled } from '../../../lib/captcha'
+import { Turnstile } from '../../../components/Turnstile'
 import { AuthScaffold } from './AuthScaffold'
 import { AuthHero } from './AuthHero'
 import { AuthCard } from './AuthCard'
@@ -17,6 +19,7 @@ export function ForgotPasswordForm() {
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -24,12 +27,19 @@ export function ForgotPasswordForm() {
       setFieldError('Enter a valid email address.')
       return
     }
+    if (captchaEnabled() && !captchaToken) {
+      setFormError('Please complete the CAPTCHA to continue.')
+      return
+    }
     setFieldError(null)
     setFormError(null)
-    forgot.mutate(email, {
-      onSuccess: () => setSubmitted(true),
-      onError: (mutationError: unknown) => setFormError(errorMessage(mutationError)),
-    })
+    forgot.mutate(
+      { email, captchaToken: captchaToken ?? undefined },
+      {
+        onSuccess: () => setSubmitted(true),
+        onError: (mutationError: unknown) => setFormError(errorMessage(mutationError)),
+      },
+    )
   }
 
   if (submitted) {
@@ -93,11 +103,14 @@ export function ForgotPasswordForm() {
               onClear={() => setEmail('')}
             />
 
+            <Turnstile onToken={setCaptchaToken} className="flex justify-center" />
+
             <Button
               type="submit"
               variant="primary"
               fullWidth
               isPending={forgot.isPending}
+              isDisabled={captchaEnabled() && !captchaToken}
               className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Send reset link

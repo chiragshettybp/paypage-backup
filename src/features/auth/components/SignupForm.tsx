@@ -10,6 +10,8 @@ import {
   validatePhone,
 } from '../../../lib/validators'
 import { useSignUp } from '../hooks/useAuthMutations'
+import { captchaEnabled } from '../../../lib/captcha'
+import { Turnstile } from '../../../components/Turnstile'
 import { AuthScaffold } from './AuthScaffold'
 import { AuthHero } from './AuthHero'
 import { AuthCard } from './AuthCard'
@@ -43,6 +45,7 @@ export function SignupForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const [phase, setPhase] = useState<'idle' | 'submitting' | 'success'>('idle')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const successTimer = useRef<number | null>(null)
 
   useEffect(
@@ -72,9 +75,14 @@ export function SignupForm() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
+    if (captchaEnabled() && !captchaToken) {
+      setFormError('Please complete the CAPTCHA to continue.')
+      return
+    }
+
     setPhase('submitting')
     signUp.mutate(
-      { name, email, phone, password, acceptedTerms },
+      { name, email, phone, password, acceptedTerms, captchaToken: captchaToken ?? undefined },
       {
         onSuccess: (data: { session: Session | null }) => {
           setPhase('success')
@@ -214,11 +222,13 @@ export function SignupForm() {
               ) : null}
             </div>
 
+            <Turnstile onToken={setCaptchaToken} className="flex justify-center" />
+
             <Button
               type="submit"
               variant="primary"
               fullWidth
-              isDisabled={phase === 'submitting'}
+              isDisabled={phase === 'submitting' || (captchaEnabled() && !captchaToken)}
               className="min-h-12 rounded-xl text-sm font-semibold"
             >
               {phase === 'submitting' ? (

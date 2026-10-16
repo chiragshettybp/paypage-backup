@@ -34,7 +34,7 @@ export function VerifyEmailPanel({ email }: { email: string }) {
 
   function handleResend() {
     if (cooldown > 0 || resend.isPending) return
-    resend.mutate(email, { onSuccess: () => setCooldown(COOLDOWN_SECONDS) })
+    resend.mutate({ email }, { onSuccess: () => setCooldown(COOLDOWN_SECONDS) })
   }
 
   async function handleContinue() {

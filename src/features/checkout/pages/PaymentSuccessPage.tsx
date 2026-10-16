@@ -170,9 +170,8 @@ export function PaymentSuccessPage() {
               Slot just taken
             </div>
             <p className="text-sm leading-5 text-warning-soft-foreground">
-              Paid, but that slot was just booked. The creator will email{' '}
-              <span className="font-medium text-foreground">{statusQuery.data?.buyer_email}</span> to
-              arrange a refund or a new time.
+              Paid, but that slot was just booked. The creator will email you to arrange a refund or
+              a new time.
             </p>
           </div>
         ) : isOrder ? (

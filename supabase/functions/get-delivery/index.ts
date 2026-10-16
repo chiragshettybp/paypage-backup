@@ -11,7 +11,7 @@
 // Public file URLs are never exposed.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { corsHeaders, isRecord, json, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -19,7 +19,7 @@ const SIGNED_URL_TTL = 300
 
 type Service = ReturnType<typeof createClient>
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
       if (order.status !== 'paid') {
         return json({ ok: false, error: 'This order is not available for download.' }, 409)
       }
-      return json({ ok: true, data: await orderDelivery(service, referenceId) })
+      return json({ ok: true, data: await orderDelivery(service, referenceId, true) })
     }
 
     const { data: booking } = await service
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     if (booking.status !== 'confirmed' && booking.status !== 'completed') {
       return json({ ok: false, error: 'This booking is no longer active.' }, 409)
     }
-    return json({ ok: true, data: await bookingDelivery(service, referenceId) })
+    return json({ ok: true, data: await bookingDelivery(service, referenceId, true) })
   }
 
   // --- Mode 1: unguessable payment id (anonymous success page) --------------
@@ -116,10 +116,12 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'This payment has not been confirmed yet.' }, 409)
   }
 
+  // C9/C2: anonymous mode is keyed only by the payment id, so the PII field
+  // (buyer_email) is withheld. An authenticated owner gets it via mode 2.
   if (payment.reference_type === 'order') {
-    return json({ ok: true, data: await orderDelivery(service, payment.reference_id) })
+    return json({ ok: true, data: await orderDelivery(service, payment.reference_id, false) })
   }
-  return json({ ok: true, data: await bookingDelivery(service, payment.reference_id) })
+  return json({ ok: true, data: await bookingDelivery(service, payment.reference_id, false) })
 })
 
 async function isAdmin(service: Service, userId: string): Promise<boolean> {
@@ -127,7 +129,7 @@ async function isAdmin(service: Service, userId: string): Promise<boolean> {
   return data?.role === 'admin'
 }
 
-async function orderDelivery(service: Service, orderId: string) {
+async function orderDelivery(service: Service, orderId: string, includeBuyerEmail: boolean) {
   const { data: access } = await service
     .from('product_access')
     .select('product_id, buyer_email, file_path')
@@ -174,14 +176,14 @@ async function orderDelivery(service: Service, orderId: string) {
   return {
     type: 'order' as const,
     item_title: title,
-    buyer_email: access?.buyer_email ?? order?.buyer_email ?? null,
+    buyer_email: includeBuyerEmail ? (access?.buyer_email ?? order?.buyer_email ?? null) : null,
     download_url: downloadUrl,
     expires_at: expiresAt,
     file_unavailable: fileUnavailable,
   }
 }
 
-async function bookingDelivery(service: Service, bookingId: string) {
+async function bookingDelivery(service: Service, bookingId: string, includeBuyerEmail: boolean) {
   const { data: booking } = await service
     .from('bookings')
     .select('id, session_id, slot_id, buyer_email, status')
@@ -213,7 +215,7 @@ async function bookingDelivery(service: Service, bookingId: string) {
   return {
     type: 'booking' as const,
     item_title: title,
-    buyer_email: booking?.buyer_email ?? null,
+    buyer_email: includeBuyerEmail ? (booking?.buyer_email ?? null) : null,
     duration_minutes: durationMinutes,
     booking_status: booking?.status ?? null,
     booking: slot,

@@ -15,9 +15,10 @@
 // Response: 200 { ok:true, data: CheckoutIntent }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, clientKey, isRecord, isValidEmail, json } from '../_shared/http.ts'
+import { corsHeaders, clientKey, isRecord, isValidEmail, json, serve } from '../_shared/http.ts'
 import { razorpayRequest, type RazorpayOrder } from '../_shared/razorpay.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
+import { verifyTurnstile } from '../_shared/turnstile.ts'
 import {
   parseClientAmount,
   pricingErrorMessage,
@@ -34,7 +35,7 @@ interface IntentItem {
   price: number
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
@@ -80,6 +81,18 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Invalid JSON body' }, 400)
   }
   if (!isRecord(body)) return json({ ok: false, error: 'Request body must be an object' }, 400)
+
+  // C11: verify the CAPTCHA only when the deployment has configured it.
+  const captcha = await verifyTurnstile(
+    typeof body.captcha_token === 'string' ? body.captcha_token : null,
+    clientKey(req),
+  )
+  if (!captcha.ok) {
+    return json(
+      { ok: false, error: 'CAPTCHA verification failed. Please try again.', code: 'captcha_failed' },
+      400,
+    )
+  }
 
   const type = body.type
   const id = typeof body.id === 'string' ? body.id.trim() : ''

@@ -6,6 +6,8 @@ import { Amount } from '../../../components/ui/Amount'
 import { ErrorState } from '../../../components/ui/ErrorState'
 import { FullPageLoader } from '../../../components/ui/LoadingState'
 import { PayWhatYouLikeField } from '../../../components/ui/PayWhatYouLikeField'
+import { Turnstile } from '../../../components/Turnstile'
+import { captchaEnabled } from '../../../lib/captcha'
 import { useAuth } from '../../../hooks/useAuth'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { ACCENT_COLOR_DEFAULT, APP_NAME } from '../../../lib/constants'
@@ -68,6 +70,7 @@ export function CheckoutPage() {
   const [prefilled, setPrefilled] = useState(false)
   const [stage, setStage] = useState<'idle' | 'creating' | 'awaiting' | 'verifying'>('idle')
   const [selectedAmount, setSelectedAmount] = useState('')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const payingRef = useRef(false)
 
   useDocumentTitle('Checkout')
@@ -179,6 +182,10 @@ export function CheckoutPage() {
       toast.danger('Choose an amount to continue.')
       return
     }
+    if (captchaEnabled() && !captchaToken) {
+      toast.danger('Please complete the CAPTCHA to continue.')
+      return
+    }
 
     payingRef.current = true
     setStage('creating')
@@ -193,6 +200,7 @@ export function CheckoutPage() {
       buyerName: name.trim(),
       buyerEmail: buyerEmail.trim().toLowerCase(),
       idempotencyKey: checkoutIdempotencyKey(idempotencyScope),
+      ...(captchaEnabled() && captchaToken ? { captcha_token: captchaToken } : {}),
     }
     const usernameParam = item.creator_username ? `&username=${item.creator_username}` : ''
 
@@ -349,12 +357,14 @@ export function CheckoutPage() {
           </p>
         ) : null}
 
+        <Turnstile onToken={setCaptchaToken} className="flex justify-center" />
+
         <Button
           fullWidth
           size="lg"
           className="min-h-12"
           isPending={isBusy}
-          isDisabled={!canPay || isBusy}
+          isDisabled={!canPay || isBusy || (captchaEnabled() && !captchaToken)}
           onPress={handlePay}
         >
           {isFreeAmount ? (

@@ -12,9 +12,13 @@
 //           500 { ok: false, error }            server error
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { serve } from '../_shared/http.ts'
+import { enforceRateLimit } from '../_shared/ratelimit.ts'
+import { safeLinkOrNull } from '../_shared/url.ts'
 
+// C7: no wildcard. The shared `serve()` wrapper stamps the correct
+// per-request Access-Control-Allow-Origin (allowlisted origins only).
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -194,6 +198,12 @@ function cleanStringValue(v: unknown, key: string, max: number, errors: string[]
   return cleaned
 }
 
+// C5: server-side scheme allowlist for user-supplied links. `safeLinkOrNull`
+// lives in _shared/url.ts (mirrors the render-side safeUrl() in
+// src/lib/safeUrl.ts) and enforces the allowlist at the trust boundary so a
+// `javascript:`/`data:`/protocol-relative value can never be persisted even if
+// a client is bypassed. Anything else is dropped to null.
+
 function normalizeComponent(entry: unknown, errors: string[], index: number): StoredComponent | null {
   if (!isRecord(entry)) {
     errors.push(`components[${index}] must be an object`)
@@ -245,7 +255,7 @@ function normalizeComponent(entry: unknown, errors: string[], index: number): St
       const linkLabel = cleanStringValue(entry.card.linkLabel, 'card link label', STOREFRONT_LIMITS.cardLinkLabel, errors)
       card.linkLabel = linkLabel ?? null
       const linkUrl = cleanStringValue(entry.card.linkUrl, 'card link url', STOREFRONT_LIMITS.cardLinkUrl, errors)
-      card.linkUrl = linkUrl ?? null
+      card.linkUrl = safeLinkOrNull(linkUrl)
       component.card = card
     } else {
       component.card = { title: '', description: '', icon: 'sparkle', linkLabel: null, linkUrl: null }
@@ -261,7 +271,7 @@ function normalizeComponent(entry: unknown, errors: string[], index: number): St
   } else if (kind === 'button') {
     if (isRecord(entry.button)) {
       const label = cleanStringValue(entry.button.label, 'button label', STOREFRONT_LIMITS.buttonLabel, errors) ?? ''
-      const url = cleanStringValue(entry.button.url, 'button url', STOREFRONT_LIMITS.buttonUrl, errors) ?? ''
+      const url = safeLinkOrNull(cleanStringValue(entry.button.url, 'button url', STOREFRONT_LIMITS.buttonUrl, errors)) ?? ''
       component.button = { label, url }
     } else {
       component.button = { label: '', url: '' }
@@ -352,7 +362,7 @@ function normalizeAndValidate(
   }
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
@@ -383,6 +393,10 @@ Deno.serve(async (req) => {
   if (!profile || profile.role !== 'creator' || profile.is_suspended) {
     return json({ ok: false, error: 'Forbidden' }, 403)
   }
+
+  // C4: bound storefront writes per creator (DB-backed, shared across instances).
+  const limited = await enforceRateLimit(service, 'save_storefront', `user:${user.id}`, 60, 60)
+  if (limited) return limited
 
   let body: Record<string, unknown>
   try {

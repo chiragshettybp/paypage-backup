@@ -11,7 +11,7 @@
 // (via the atomic reservation RPC) can debit the ledger.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, json } from '../_shared/http.ts'
+import { corsHeaders, isRecord, json, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 interface PayoutDetails {
@@ -37,7 +37,7 @@ function validatePayoutDetails(details: PayoutDetails): string | null {
   return null
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''

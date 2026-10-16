@@ -1,13 +1,100 @@
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-razorpay-signature, x-razorpay-event-id',
+// Shared HTTP helpers for PayPage Edge Functions.
+
+// ---------------------------------------------------------------------------
+// C7 — Lock Down CORS.
+//
+// These functions were previously served with `Access-Control-Allow-Origin: *`.
+// That let any website read the JSON responses cross-origin. We now echo the
+// request Origin back only when it is on an explicit allowlist, and never emit
+// a wildcard. Requests without an Origin header (server-to-server callers such
+// as the Razorpay webhook, and `curl`) are unaffected.
+//
+// Configure the production origin(s) with the ALLOWED_ORIGINS secret
+// (comma-separated), e.g. `supabase secrets set ALLOWED_ORIGINS=https://app.example.com`.
+// SITE_URL is also honoured when present. Vercel deployments (production +
+// preview `*.vercel.app` hosts) and local dev origins are allowed by default so
+// the shipped app keeps working without extra configuration.
+// ---------------------------------------------------------------------------
+
+import { defaultOrigins, isOriginAllowed, parseOrigins } from './corsPolicy.ts'
+
+const BASE_CORS: Record<string, string> = {
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-razorpay-signature, x-razorpay-event-id',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-export function json(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+let cachedOrigins: string[] | null = null
+
+function allowedOrigins(): string[] {
+  if (cachedOrigins === null) {
+    const raw = `${Deno.env.get('ALLOWED_ORIGINS') ?? ''},${Deno.env.get('SITE_URL') ?? ''}`
+    cachedOrigins = [...defaultOrigins(), ...parseOrigins(raw)]
+  }
+  return cachedOrigins
+}
+
+export function isAllowedOrigin(origin: string | null): boolean {
+  return isOriginAllowed(origin, allowedOrigins())
+}
+
+/** CORS headers for a single request. Emits Access-Control-Allow-Origin only
+ *  for allowlisted origins; always varies on Origin so caches stay correct. */
+export function corsHeadersFor(req: Request): Record<string, string> {
+  const headers: Record<string, string> = { ...BASE_CORS, Vary: 'Origin' }
+  const origin = req.headers.get('origin')
+  if (isAllowedOrigin(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin as string
+  }
+  return headers
+}
+
+/**
+ * Back-compat export. It intentionally carries NO Access-Control-Allow-Origin:
+ * the wildcard is gone. Handlers should prefer `serve()`, which applies the
+ * correct per-request origin. Keep this only for code that builds its own
+ * OPTIONS response; `serve()` still overwrites the CORS headers afterwards.
+ */
+export const corsHeaders: Record<string, string> = { ...BASE_CORS, Vary: 'Origin' }
+
+export function json(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+  req?: Request,
+): Response {
+  const cors = req ? corsHeadersFor(req) : corsHeaders
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, ...(extraHeaders ?? {}), 'Content-Type': 'application/json' },
+    headers: {
+      ...cors,
+      ...(extraHeaders ?? {}),
+      'Content-Type': 'application/json',
+      // These responses are always dynamic and several carry buyer PII; never
+      // let a browser or intermediary cache them.
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
+/**
+ * Wrapper around Deno.serve that answers CORS preflight and guarantees the
+ * per-request CORS headers are present on every response (200s, errors, 429s),
+ * without every handler having to thread `req` through its `json` calls.
+ */
+export function serve(
+  handler: (req: Request) => Response | Promise<Response>,
+): ReturnType<typeof Deno.serve> {
+  return Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') {
+      return new Response('ok', { headers: corsHeadersFor(req) })
+    }
+    const response = await handler(req)
+    const cors = corsHeadersFor(req)
+    for (const [key, value] of Object.entries(cors)) {
+      response.headers.set(key, value)
+    }
+    return response
   })
 }
 

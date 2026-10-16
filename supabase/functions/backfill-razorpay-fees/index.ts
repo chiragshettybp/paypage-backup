@@ -19,7 +19,7 @@
 //     -H "x-backfill-secret: <BACKFILL_FEES_SECRET>" | jq
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, json } from '../_shared/http.ts'
+import { corsHeaders, json, serve } from '../_shared/http.ts'
 import { gatewayFeeInr, razorpayRequest, type RazorpayPayment } from '../_shared/razorpay.ts'
 
 const PAGE_SIZE = 100
@@ -40,7 +40,7 @@ interface BackfillRow {
   amount: number
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405)
 

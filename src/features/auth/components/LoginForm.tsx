@@ -5,6 +5,8 @@ import { ArrowRight, Lock, Mail } from 'lucide-react'
 import { errorMessage, validateEmail } from '../../../lib/validators'
 import { useLogin, useResendVerification } from '../hooks/useAuthMutations'
 import { resolvePostAuthRedirect } from '../lib/redirect'
+import { captchaEnabled } from '../../../lib/captcha'
+import { Turnstile } from '../../../components/Turnstile'
 import { AuthScaffold } from './AuthScaffold'
 import { AuthHero } from './AuthHero'
 import { AuthCard } from './AuthCard'
@@ -26,6 +28,7 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
 
   const resetSuccess =
     (location.state as { passwordReset?: boolean } | null)?.passwordReset === true
@@ -40,8 +43,13 @@ export function LoginForm() {
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
+    if (captchaEnabled() && !captchaToken) {
+      setFormError('Please complete the CAPTCHA to continue.')
+      return
+    }
+
     login.mutate(
-      { email, password },
+      { email, password, captchaToken: captchaToken ?? undefined },
       {
         onSuccess: () => {
           const target = resolvePostAuthRedirect(location)
@@ -133,11 +141,14 @@ export function LoginForm() {
               required
             />
 
+            <Turnstile onToken={setCaptchaToken} className="flex justify-center" />
+
             <Button
               type="submit"
               variant="primary"
               fullWidth
               isPending={login.isPending}
+              isDisabled={captchaEnabled() && !captchaToken}
               className="min-h-12 rounded-xl text-sm font-semibold"
             >
               Log in
@@ -152,7 +163,9 @@ export function LoginForm() {
                 size="md"
                 className="min-h-11"
                 isPending={resend.isPending}
-                onPress={() => resend.mutate(email)}
+                onPress={() =>
+                  resend.mutate({ email, captchaToken: captchaToken ?? undefined })
+                }
               >
                 Resend email
               </Button>

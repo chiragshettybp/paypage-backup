@@ -812,6 +812,8 @@ export interface CreateCheckoutIntentInput {
   buyerName: string
   buyerEmail: string
   idempotencyKey: string
+  /** C11 — optional CAPTCHA token; verified server-side only when configured. */
+  captcha_token?: string
 }
 
 export async function createCheckoutIntent(
