@@ -7,7 +7,7 @@ import { ErrorState } from '../../../components/ui/ErrorState'
 import { FullPageLoader } from '../../../components/ui/LoadingState'
 import { StatusPill } from '../../../components/ui/StatusPill'
 import { useAuth } from '../../../hooks/useAuth'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { useSeo } from '../../../lib/seo'
 import { useDelivery, usePaymentStatus, useVerifyPayment } from '../hooks/useCheckout'
 import { clearPendingVerification, readPendingVerification } from '../lib/idempotency'
 import { BookingConfirmationCard } from '../components/BookingConfirmationCard'
@@ -20,7 +20,7 @@ export function PaymentSuccessPage() {
   const username = searchParams.get('username')
   const { profile } = useAuth()
 
-  useDocumentTitle('Payment successful')
+  useSeo({ title: 'Payment successful', noindex: true })
 
   const [poll, setPoll] = useState(true)
   const statusQuery = usePaymentStatus(paymentId, poll)

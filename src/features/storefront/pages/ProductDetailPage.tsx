@@ -24,7 +24,7 @@ import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 import { pageDesignTokensFromStorefrontTheme, storefrontThemeVars, withStorefrontColors } from '../lib/themeVars'
 import { isUUID } from '../../../lib/validators'
 import { useAuth } from '../../../hooks/useAuth'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { clipDescription, useSeo } from '../../../lib/seo'
 
 export function ProductDetailPage() {
   const { username: rawUsername, productId: rawProductId } = useParams()
@@ -50,7 +50,19 @@ export function ProductDetailPage() {
   const relatedQuery = useRelatedPublicItems(creatorId, 'product', productId ?? '', wantsRelated)
 
   const product = productQuery.data
-  useDocumentTitle(product ? `${product.title} · @${username}` : '@PayPage')
+  useSeo(
+    product
+      ? {
+          title: `${product.title} · @${username}`,
+          description: clipDescription(
+            product.description || `Buy ${product.title} from @${username} on PayPage.`,
+          ),
+          path: `/@${username}/product/${productId}`,
+          image: product.thumbnail_url ?? undefined,
+          type: 'product',
+        }
+      : { noindex: true },
+  )
 
   const isLoading =
     !username ||

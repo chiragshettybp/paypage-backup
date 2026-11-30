@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../hooks/useAuth'
 import { supabase } from '../../../lib/supabase'
+import { createRealtimeInvalidateBatcher, REALTIME_INVALIDATE_DEDUPE_MS } from '../../../lib/realtimeInvalidate'
 import { emitRealtimeNotice } from '../realtime'
 
 const NOTICE_BY_TABLE: Record<string, string> = {
@@ -21,6 +22,13 @@ const NOTICE_BY_TABLE: Record<string, string> = {
  * Single source of realtime truth for a signed-in creator. Mounted once in
  * CreatorLayout so every finance surface (overview, orders, bookings, earnings,
  * withdrawals) stays live without any manual refresh.
+ *
+ * One captured payment writes several rows (orders + payments + ledger_entries
+ * + possibly bookings) and therefore fires several postgres_changes events on
+ * different tables within a few hundred ms. Two things keep that burst calm:
+ *   - invalidations are queued into the shared trailing batcher, keyed by the
+ *     task function reference, so each surface refetches at most once per burst;
+ *   - notices are coalesced by `emitRealtimeNotice` (see ../realtime.ts).
  */
 export function useCreatorRealtime(): void {
   const { user } = useAuth()
@@ -31,8 +39,14 @@ export function useCreatorRealtime(): void {
     if (!userId) return
 
     const channel = supabase.channel(`creator-finance-${userId}`)
+    const batcher = createRealtimeInvalidateBatcher(REALTIME_INVALIDATE_DEDUPE_MS, {
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (handle) => window.clearTimeout(handle as number),
+    })
 
-    const invalidate = () => {
+    // Stable references: the batcher dedupes by task identity, so a burst of
+    // events must queue the SAME function, not a fresh closure per event.
+    const invalidateFinance = () => {
       client.invalidateQueries({ queryKey: ['overview'] })
       client.invalidateQueries({ queryKey: ['balance', userId] })
       client.invalidateQueries({ queryKey: ['transactions', userId] })
@@ -56,24 +70,24 @@ export function useCreatorRealtime(): void {
       client.invalidateQueries({ queryKey: ['transactions', userId] })
     }
 
-    const listen = (table: string, filter?: string, onEvent?: () => void) => {
+    const listen = (table: string, filter: string | undefined, task: () => void) => {
       channel.on(
         'postgres_changes',
         { event: '*', schema: 'public', table, ...(filter ? { filter } : {}) },
         () => {
-          ;(onEvent ?? invalidate)()
+          batcher.queue(task)
           emitRealtimeNotice(NOTICE_BY_TABLE[table] ?? 'Something just updated.')
         },
       )
     }
 
-    listen('orders', `seller_creator_id=eq.${userId}`)
-    listen('orders', `buyer_creator_id=eq.${userId}`)
-    listen('bookings', `seller_creator_id=eq.${userId}`)
-    listen('bookings', `buyer_creator_id=eq.${userId}`)
-    listen('payments', `seller_creator_id=eq.${userId}`)
-    listen('ledger_entries', `creator_id=eq.${userId}`)
-    listen('withdrawals', `creator_id=eq.${userId}`)
+    listen('orders', `seller_creator_id=eq.${userId}`, invalidateFinance)
+    listen('orders', `buyer_creator_id=eq.${userId}`, invalidateFinance)
+    listen('bookings', `seller_creator_id=eq.${userId}`, invalidateFinance)
+    listen('bookings', `buyer_creator_id=eq.${userId}`, invalidateFinance)
+    listen('payments', `seller_creator_id=eq.${userId}`, invalidateFinance)
+    listen('ledger_entries', `creator_id=eq.${userId}`, invalidateFinance)
+    listen('withdrawals', `creator_id=eq.${userId}`, invalidateFinance)
     // Clipping tables joined the realtime publication with the views-recalc
     // migration. Delivery is RLS-filtered, so a creator only receives their
     // own rows; campaigns arrive for published or joined campaigns only.
@@ -86,6 +100,7 @@ export function useCreatorRealtime(): void {
     channel.subscribe()
 
     return () => {
+      batcher.cancel()
       void supabase.removeChannel(channel)
     }
   }, [userId, client])

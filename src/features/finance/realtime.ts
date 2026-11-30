@@ -15,11 +15,23 @@ let counter = 0
 let lastMessage = ''
 let lastAt = 0
 
+/** Same wording repeated inside this window is treated as the same update. */
 const DEDUPE_WINDOW_MS = 1500
+/**
+ * Different wording inside this window is part of the same underlying burst
+ * (one capture writes orders + payments + ledger_entries, each with its own
+ * sentence). Collapsing to the first — keep the caption, drop the echo — turns
+ * a 3-toast cascade into one honest notice.
+ */
+const BURST_WINDOW_MS = 1200
 
 export function emitRealtimeNotice(message: string): void {
   const now = Date.now()
   if (message === lastMessage && now - lastAt < DEDUPE_WINDOW_MS) return
+  if (now - lastAt < BURST_WINDOW_MS) {
+    lastAt = now
+    return
+  }
   lastMessage = message
   lastAt = now
   counter += 1
@@ -32,4 +44,12 @@ export function subscribeRealtimeNotice(listener: Listener): () => void {
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** Test-only: clear dedupe state so suites do not leak into each other. */
+export function __resetRealtimeNoticeForTests(): void {
+  listeners.clear()
+  counter = 0
+  lastMessage = ''
+  lastAt = 0
 }

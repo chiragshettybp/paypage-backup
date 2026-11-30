@@ -9,7 +9,7 @@ import { PayWhatYouLikeField } from '../../../components/ui/PayWhatYouLikeField'
 import { Turnstile } from '../../../components/Turnstile'
 import { captchaEnabled } from '../../../lib/captcha'
 import { useAuth } from '../../../hooks/useAuth'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { useSeo } from '../../../lib/seo'
 import { ACCENT_COLOR_DEFAULT, APP_NAME } from '../../../lib/constants'
 import { env, isRazorpayConfigured } from '../../../lib/config'
 import { formatInrWhole } from '../../../lib/format'
@@ -73,7 +73,7 @@ export function CheckoutPage() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const payingRef = useRef(false)
 
-  useDocumentTitle('Checkout')
+  useSeo({ title: 'Checkout', noindex: true })
 
   useEffect(() => {
     if (prefilled) return

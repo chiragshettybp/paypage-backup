@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Static marketing + legal routes only. Storefront URLs (/@username and its
+  product/session children) are dynamic and therefore omitted; they are
+  indexable (robots.txt allows them) but cannot be enumerated at build time.
+  Regenerate when a public route is added to AppRoutes.tsx.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://paypage.app/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://paypage.app/features</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://paypage.app/pricing</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://paypage.app/about</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://paypage.app/contact</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://paypage.app/help</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://paypage.app/developers</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://paypage.app/status</loc><changefreq>daily</changefreq><priority>0.4</priority></url>
+  <url><loc>https://paypage.app/security</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://paypage.app/trust-safety</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://paypage.app/careers</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://paypage.app/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://paypage.app/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://paypage.app/refund</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://paypage.app/acceptable-use</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://paypage.app/merchant-agreement</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+</urlset>

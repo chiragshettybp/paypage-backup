@@ -1,0 +1,38 @@
+# PayPage — crawler policy.
+#
+# Marketing pages and public storefronts (`/@username`) are indexable; every
+# authenticated or transactional surface is not. Crawlers that cannot execute
+# JavaScript never see the client-rendered <meta name="robots"> tags, so this
+# file plus the X-Robots-Tag response headers in vercel.json are the server
+# side of the same policy.
+#
+# Storefront URLs are dynamic, so they cannot be listed in a static
+# sitemap.xml; they are indexable by following links from the marketing site
+# and from creators' own sharing (see docs/seo.md).
+
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /checkout
+Disallow: /payment
+Disallow: /onboarding
+Disallow: /autodm
+Disallow: /pages
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /auth
+Disallow: /403
+Disallow: /404
+Disallow: /500
+
+# Advertising crawlers do not need anything here either.
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+Sitemap: https://paypage.app/sitemap.xml

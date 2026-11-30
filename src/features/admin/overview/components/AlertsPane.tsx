@@ -1,5 +1,6 @@
 ﻿import { Link } from 'react-router-dom'
 import { Skeleton } from '@heroui/react'
+import { CheckCircle2 } from 'lucide-react'
 import { cn } from '../../../../lib/utils'
 import type { AlertSeverity, OverviewAlert } from '../lib/alerts'
 
@@ -57,6 +58,21 @@ export function AlertsPaneSkeleton() {
         {Array.from({ length: 3 }).map((_, index) => (
           <Skeleton key={index} className="skeleton-wash h-24 rounded-xl" />
         ))}
+      </div>
+    </section>
+  )
+}
+
+/** Terminal state once every source has loaded and nothing needs attention. */
+export function AlertsPaneEmpty() {
+  return (
+    <section aria-labelledby="overview-alerts-title" className="space-y-3">
+      <h2 id="overview-alerts-title" className="text-base font-semibold leading-6 tracking-tight text-foreground">
+        Needs attention
+      </h2>
+      <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success-soft p-4 text-sm text-foreground">
+        <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden="true" />
+        <p>All clear — nothing needs your attention right now.</p>
       </div>
     </section>
   )

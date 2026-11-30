@@ -9,6 +9,8 @@
 // is ever re-parsed from a float.
 
 /** Matches the creator-side ceiling so a client can never build an item the server rejects. */
+import { logError } from './logging.ts'
+
 export const MAX_ITEM_AMOUNT_INR = 10_000_000
 
 /** Append to any `.select()` that needs the pricing configuration of a catalogue row. */
@@ -87,6 +89,8 @@ export async function resolvePricingCharge(
   pricing: RawPricing,
   selectedAmount: number | null,
   maxAmount: number | null = MAX_ITEM_AMOUNT_INR,
+  /** Correlation id of the calling request, so a pricing failure is greppable. */
+  requestId?: string,
 ): Promise<PricingResolution> {
   const { data, error } = await service.rpc('resolve_pricing_charge', {
     p_pricing_type: pricing.pricing_type ?? 'fixed',
@@ -104,7 +108,9 @@ export async function resolvePricingCharge(
   })
 
   if (error || !data || typeof data !== 'object') {
-    console.error('resolve_pricing_charge failed:', error?.message ?? 'no data')
+    logError(requestId ?? 'shared-pricing', 'pricing', 'resolve_pricing_charge_failed', {
+      error: error?.message ?? 'no data',
+    })
     return {
       ok: false,
       error: 'pricing_unavailable',

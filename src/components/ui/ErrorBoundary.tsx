@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@heroui/react'
 import { Logo } from './Logo'
+import { captureError, flush } from '../../lib/observability'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -8,21 +9,32 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   error: Error | null
+  /** Support reference for the captured event, shown to the user. */
+  supportRef: string | null
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { error: null }
+  state: ErrorBoundaryState = { error: null, supportRef: null }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { error }
+    return { error, supportRef: null }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Unhandled render error', error, info)
+    // Captured as a redacted, correlated event (never a bare console dump) and
+    // the support reference is surfaced on screen so a buyer can quote it. The
+    // React component stack is the one piece of context a generic error report
+    // cannot recover, so it is attached (trimmed — it is long).
+    const reference = captureError(error, {
+      source: 'react',
+      componentStack: info.componentStack?.slice(0, 2000),
+    })
+    void flush()
+    this.setState({ supportRef: reference ?? null })
   }
 
   private handleReset = () => {
-    this.setState({ error: null })
+    this.setState({ error: null, supportRef: null })
   }
 
   private handleReload = () => {
@@ -52,6 +64,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Try again
               </Button>
             </div>
+            {this.state.supportRef ? (
+              <p className="text-xs leading-5 text-muted">
+                Reference <code className="font-mono">{this.state.supportRef}</code> — quote this to support so
+                we can find the exact error.
+              </p>
+            ) : null}
           </div>
         </main>
       </div>

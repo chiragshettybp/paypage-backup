@@ -4,6 +4,7 @@ import { toast } from '@heroui/react'
 import { ChevronLeft } from 'lucide-react'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { PageSkeleton } from '../../../../components/ui/LoadingState'
+import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
 import { deepTrim, resolveStorefrontConfig } from '../../../storefront/lib/storefront'
 import { useAdminTheme, useSaveTheme } from '../hooks/useAdminThemes'
 import { validateThemeConfig } from '../lib/validateThemeConfig'
@@ -34,6 +35,7 @@ export function ThemeWorkspacePage() {
   const [savedId, setSavedId] = useState<string | null>(themeId)
   const [savedConfig, setSavedConfig] = useState<StorefrontConfig | null>(null)
   const [status, setStatus] = useState<'new' | 'draft' | 'published'>(isNew ? 'new' : 'draft')
+  const [confirmUnpublish, setConfirmUnpublish] = useState(false)
 
   useEffect(() => {
     if (!isNew && themeQuery.isSuccess && !initialized) {
@@ -89,6 +91,34 @@ export function ThemeWorkspacePage() {
       toast.danger(errorMessage(error))
     })
   }, [applyWrite])
+
+  const handleUnpublish = useCallback(() => {
+    if (!title.trim()) {
+      toast.danger('Give the theme a name before saving.')
+      return
+    }
+    if (savedId === null) {
+      toast.danger('Save the theme before unpublishing it.')
+      return
+    }
+    void save
+      .mutateAsync({ id: savedId, name: title, description, theme_config: draft, status: 'draft' })
+      .then((result) => {
+        setSavedId(result.id ?? savedId)
+        setSavedConfig(deepTrim(draft) as StorefrontConfig)
+        setStatus('draft')
+        setConfirmUnpublish(false)
+        if (result.id && savedId !== result.id) {
+          navigate(`/admin/themes/${result.id}`, { replace: true })
+        }
+        toast.success('Theme unpublished.')
+      })
+      .catch((error: unknown) => {
+        setConfirmUnpublish(false)
+        if (error instanceof AdminUnlockCancelled) return
+        toast.danger(errorMessage(error))
+      })
+  }, [title, description, draft, savedId, save, navigate])
 
   const handleValidate = useCallback(() => {
     const result = validateThemeConfig(deepTrim(draft))
@@ -151,23 +181,42 @@ export function ThemeWorkspacePage() {
   }
 
   return (
-    <ThemeWorkspaceView
-      title={title}
-      onTitleChange={setTitle}
-      description={description}
-      onDescriptionChange={setDescription}
-      draft={draft}
-      onDraftChange={setDraft}
-      saved={savedId !== null}
-      status={status}
-      dirty={dirty}
-      isBusy={save.isPending}
-      isPublishing={false}
-      saveDetail={null}
-      onBack={() => navigate('/admin?view=themes')}
-      onValidate={handleValidate}
-      onSave={handleSave}
-      onPublish={handlePublish}
-    />
+    <>
+      <ThemeWorkspaceView
+        title={title}
+        onTitleChange={setTitle}
+        description={description}
+        onDescriptionChange={setDescription}
+        draft={draft}
+        onDraftChange={setDraft}
+        saved={savedId !== null}
+        status={status}
+        dirty={dirty}
+        isBusy={save.isPending}
+        isPublishing={false}
+        saveDetail={null}
+        onBack={() => navigate('/admin?view=themes')}
+        onValidate={handleValidate}
+        onSave={handleSave}
+        onPublish={handlePublish}
+        onUnpublish={() => {
+          if (status !== 'published') {
+            toast.info('This theme is not published.')
+            return
+          }
+          setConfirmUnpublish(true)
+        }}
+      />
+      <ConfirmDialog
+        isOpen={confirmUnpublish}
+        onOpenChange={setConfirmUnpublish}
+        title="Unpublish this theme?"
+        description="Creators will no longer be able to apply it from the Theme Library. You can publish it again later."
+        confirmLabel="Unpublish"
+        tone="danger"
+        isPending={save.isPending}
+        onConfirm={handleUnpublish}
+      />
+    </>
   )
 }

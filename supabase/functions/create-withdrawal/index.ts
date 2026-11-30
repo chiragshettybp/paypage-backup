@@ -11,7 +11,7 @@
 // (via the atomic reservation RPC) can debit the ledger.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, json, serve } from '../_shared/http.ts'
+import { corsHeaders, isRecord, json, logError, logEvent, requestIdFor, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 interface PayoutDetails {
@@ -39,6 +39,7 @@ function validatePayoutDetails(details: PayoutDetails): string | null {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -116,7 +117,7 @@ serve(async (req) => {
   })
 
   if (rpcError) {
-    console.error('create_withdrawal_reservation failed:', rpcError.message)
+    logError(rid, 'create-withdrawal', 'reservation_rpc_failed', { error: rpcError.message })
     return json({ ok: false, error: 'Could not create withdrawal. Please try again.' }, 500)
   }
 
@@ -156,6 +157,7 @@ serve(async (req) => {
 
   // If already exists (idempotent replay), return it without changes.
   if (result.already_exists) {
+    logEvent(rid, 'create-withdrawal', 'reservation_replay', { ref: withdrawalId, step: 'already_exists' })
     return json({ ok: true, data: { withdrawal_id: withdrawalId, status: 'pending', amount, already_exists: true } })
   }
 
@@ -172,10 +174,11 @@ serve(async (req) => {
     .eq('id', withdrawalId)
 
   if (snapshotError) {
-    console.error('withdrawal bank snapshot failed:', snapshotError.message)
+    logError(rid, 'create-withdrawal', 'payout_snapshot_failed', { ref: withdrawalId, error: snapshotError.message })
     // Non-fatal: the reservation and ledger debit already succeeded atomically.
   }
 
+  logEvent(rid, 'create-withdrawal', 'withdrawal_requested', { ref: withdrawalId, amount })
   return json({
     ok: true,
     data: {

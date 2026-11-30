@@ -15,7 +15,7 @@
 // never writes, so a retry can never create a duplicate version snapshot.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { serve } from '../_shared/http.ts'
+import { logError, logEvent, requestIdFor, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import {
   normalizeAndValidatePageConfig,
@@ -46,6 +46,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -243,9 +244,10 @@ serve(async (req) => {
       if (versionError) throw versionError
     }
 
+    logEvent(rid, 'save-page-customization', 'saved', { ref: updated?.id, step: 'ok' })
     return json({ ok: true, data: updated }, 200)
   } catch (error) {
-    console.error('save-page-customization error:', (error as Error)?.message)
+    logError(rid, 'save-page-customization', 'save_failed', { error: (error as Error)?.message })
     return json({ ok: false, error: 'Could not save page design' }, 500)
   }
 })

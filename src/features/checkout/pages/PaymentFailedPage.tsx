@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { Clock, Store, XCircle } from 'lucide-react'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { useSeo } from '../../../lib/seo'
 import { usePaymentStatus } from '../hooks/useCheckout'
 
 type FailureReason = 'cancelled' | 'failed' | 'timeout'
@@ -37,7 +37,7 @@ export function PaymentFailedPage() {
   const id = searchParams.get('id')
   const slot = searchParams.get('slot')
 
-  useDocumentTitle('Payment failed')
+  useSeo({ title: 'Payment failed', noindex: true })
 
   const statusQuery = usePaymentStatus(paymentId, false)
   const status = statusQuery.data?.status

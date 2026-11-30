@@ -12,7 +12,7 @@
 //           500 { ok: false, error }            server error
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { serve } from '../_shared/http.ts'
+import { logError, logEvent, requestIdFor, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import { safeLinkOrNull } from '../_shared/url.ts'
 
@@ -364,6 +364,7 @@ function normalizeAndValidate(
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -435,7 +436,7 @@ serve(async (req) => {
     .single()
 
   if (error) {
-    console.error('save-storefront upsert error:', error.message)
+    logError(rid, 'save-storefront', 'upsert_failed', { error: error.message })
     return json({ ok: false, error: 'Could not save storefront' }, 500)
   }
 

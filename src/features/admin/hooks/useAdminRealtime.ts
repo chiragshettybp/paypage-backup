@@ -8,7 +8,7 @@ import {
   REALTIME_INVALIDATE_DEDUPE_MS,
   adminRealtimeRegistry,
 } from '../lib/invalidation'
-import { createRealtimeInvalidateBatcher } from '../lib/realtimeInvalidate'
+import { createRealtimeInvalidateBatcher } from '../../../lib/realtimeInvalidate'
 
 /**
  * Realtime truth for platform admins. Mounted once in AdminLayout so

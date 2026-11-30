@@ -345,8 +345,10 @@ export function invalidateThemeApply(
 // ============================================================================
 
 /** Trailing dedupe window: a burst of events on a table coalesces into one
- *  flush, so each distinct watched table refetches at most once per burst. */
-export const REALTIME_INVALIDATE_DEDUPE_MS = 750
+ *  flush, so each distinct watched table refetches at most once per burst.
+ *  Re-exported from the shared realtime batcher so admin and creator windows
+ *  can never drift apart. */
+export { REALTIME_INVALIDATE_DEDUPE_MS } from '../../../lib/realtimeInvalidate'
 
 export const ADMIN_REALTIME_WATCHED_TABLES = [
   'profiles',

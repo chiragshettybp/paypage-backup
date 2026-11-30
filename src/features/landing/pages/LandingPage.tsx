@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@heroui/react'
 import { APP_NAME, TAGLINE } from '../../../lib/constants'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { useSeo } from '../../../lib/seo'
 import { PublicFooterWithGradient } from '../../../components/layout/PublicFooterWithGradient'
 import { CrowdSection } from '../../../components/ui/CrowdCanvas'
 import { LandingMascot } from '../components/LandingMascot'
@@ -20,7 +20,12 @@ import { StorefrontPreviewPhone } from '../components/StorefrontPreviewPhone'
  * so it only appears once the visitor scrolls. Short viewports scroll naturally.
  */
 export function LandingPage() {
-  useDocumentTitle(`${APP_NAME} — ${TAGLINE}`)
+  useSeo({
+    title: `${APP_NAME} — ${TAGLINE}`,
+    description:
+      'One link. Everything you sell. Sell digital products and 1:1 sessions with a PayPage storefront — paid by Indian and international customers, payouts straight to your bank.',
+    path: '/',
+  })
   const navigate = useNavigate()
 
   return (

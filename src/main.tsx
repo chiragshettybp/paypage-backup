@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { Toast } from '@heroui/react'
 import { queryClient } from './lib/queryClient'
+import { installGlobalHandlers } from './lib/observability'
 import { AuthProvider } from './hooks/useAuth'
 import { SupportProvider } from './hooks/useSupport'
 import { SupportPanel } from './components/support/SupportPanel'
@@ -41,25 +42,9 @@ if (document.readyState === 'loading') {
   renderApp()
 }
 
-// Graceful handling of unhandled promise rejections
-window.addEventListener('unhandledrejection', (event) => {
-  // Suppress unhandled rejections from React Router navigation during unmount
-  // Only log non-cancellation errors in development
-  if (import.meta.env.DEV) {
-    const reason = event.reason
-    if (reason?.message?.includes?.('Transition was cancelled') ||
-        reason?.message?.includes?.('Avoided redundant navigation')) {
-      event.preventDefault()
-    }
-  }
-})
-
-// Handle global errors for better debugging
-window.addEventListener('error', (event) => {
-  // Suppress React Router navigation errors
-  if (event.message?.includes?.('Transition was cancelled') ||
-      event.message?.includes?.('Avoided redundant navigation')) {
-    event.preventDefault()
-  }
-})
+// Observability (Workstream A): one place that swallows React Router's benign
+// cancellation noise and captures every other unhandled error / rejection as a
+// redacted, correlated event. Buffered events flush to VITE_TELEMETRY_ENDPOINT
+// when the operator configures one, and are discarded silently when they don't.
+installGlobalHandlers()
 

@@ -1,0 +1,120 @@
+# Continuous integration (Workstream K, extended by the CI/CD hardening task).
+#
+# Before Workstream K, the only gate was whatever a developer remembered to run
+# before pushing: no CI existed anywhere in the repo. This workflow runs the
+# local gates AGENTS.md names (`typecheck`, `lint`, `test`, `build`) plus the
+# Edge Function sanity check, migration/env/bundle integrity checks, the
+# credential-free Playwright smoke suite, and a dependency audit — on every push
+# and pull request.
+#
+# What it deliberately does NOT do:
+#   - deploy. Production deploys stay manual (`npm run deploy`, see
+#     docs/release.md) so a merge cannot silently ship a migration.
+#   - a build-time env gate. `scripts/validate-env.mjs` is a *deploy preflight*
+#     (see the `release` workflow); CI builds without real secrets by design.
+#   - SQL regression suites. They need SUPABASE_PROJECT_REF + a management
+#     token and hit a live project (supabase/tests/run-regression.mjs). They
+#     are run manually against a staging project per docs/regressiontest.md.
+#   - the credentialed Playwright journeys. The e2e journey fixtures are
+#     one-shot by design (a join is irreversible and consumes budget), so they
+#     are env-gated and run against a dedicated project, not on every push.
+#     Only the credential-free specs (smoke, seo-a11y) run here.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (typecheck · lint · test · build · checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Migrations are valid, ordered and non-destructive
+        run: npm run check:migrations
+      - name: .env.example documents every env var the code reads
+        run: npm run check:env-example
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: No server-only secret in the browser bundle
+        run: npm run check:bundle-secrets
+
+  edge:
+    name: Edge Functions (parse + logging policy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # Deno is not installed in CI, so Edge Functions cannot be typechecked
+      # here; this at least guarantees they parse and follow the shared
+      # serve()/structured-logging contract. See docs/release.md.
+      - run: npm run check:edge
+
+  e2e:
+    name: E2E smoke (credential-free Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Placeholder env: the smoke + seo-a11y specs render public routes and
+    # exercise client-side validation only. Real auth/checkout/withdrawal
+    # journeys stay env-gated in their own specs. supabase-js needs a
+    # URL + key to construct its client, so give it inert ones.
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Run credential-free specs
+        run: npx playwright test e2e/smoke.spec.ts e2e/seo-a11y.spec.ts --project=chromium
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: test-results
+          retention-days: 7
+
+  deps:
+    name: Dependency audit (production deps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # Prod-only and high+severity so a transitive dev-tool advisory cannot
+      # block a release. Verified clean (0 vulnerabilities) before gating.
+      - run: npm audit --omit=dev --audit-level=high

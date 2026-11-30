@@ -8,7 +8,7 @@ import { StatCardSkeleton } from '../../../../components/ui/LoadingState'
 import { PageHeader } from '../../../../components/ui/PageHeader'
 import { StatGrid } from '../../../../components/ui/StatGrid'
 import { useAdminOverview } from '../../hooks/useAdminOverview'
-import { AlertsPane, AlertsPaneSkeleton } from '../components/AlertsPane'
+import { AlertsPane, AlertsPaneEmpty, AlertsPaneSkeleton } from '../components/AlertsPane'
 import { ActivityPanels } from '../components/ActivityPanels'
 import { PeriodSelector } from '../components/PeriodSelector'
 import { StatsGrid } from '../components/StatsGrid'
@@ -88,7 +88,7 @@ function AlertsSection({
     }
     return <AlertsPaneSkeleton />
   }
-  if (alerts.length === 0) return <AlertsPaneSkeleton />
+  if (alerts.length === 0) return <AlertsPaneEmpty />
   return <AlertsPane alerts={alerts} />
 }
 

@@ -34,6 +34,7 @@ export interface ThemeWorkspaceViewProps {
   onValidate: () => void
   onSave: () => void
   onPublish: () => void
+  onUnpublish: () => void
 }
 
 /**
@@ -61,6 +62,7 @@ export function ThemeWorkspaceView({
   onValidate,
   onSave,
   onPublish,
+  onUnpublish,
 }: ThemeWorkspaceViewProps) {
   const [selectedKind, setSelectedKind] = useState<ComponentKind | null>('profile')
   const [focusSignal, setFocusSignal] = useState<{ kind: ComponentKind; n: number } | null>(null)
@@ -210,7 +212,7 @@ export function ThemeWorkspaceView({
         onBack={onBack}
         onCopyLink={handleCopy}
         onPrimary={onSave}
-        onUnpublish={() => {}}
+        onUnpublish={onUnpublish}
       />
 
       <div className="shrink-0 border-b border-separator bg-surface px-4 py-3">

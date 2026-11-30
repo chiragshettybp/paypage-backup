@@ -1,0 +1,67 @@
+# SQL regression suites, on demand (CI/CD hardening task).
+#
+# The `supabase/tests/*.sql` suites need a Supabase management token + a project
+# ref and hit a *live* project, so they cannot run in the default CI job (which
+# is credential-free). This workflow is therefore manual-only and bound to a
+# GitHub Environment, so running them against `production` can require a
+# reviewer. Suites are single-transaction and end in ROLLBACK.
+#
+# Run them against `staging` before promoting, then again against `production`
+# after the reviewed migration step. `scripts/run-sql-regression.mjs` runs every
+# suite and exits non-zero on the first failed assertion (the developer runner
+# `supabase/tests/run-regression.mjs` prints FAILS but exits 0; this wrapper is
+# the gate).
+#
+# Per-Environment secrets:
+#   secrets.SUPABASE_PROJECT_REF
+#   secrets.SUPABASE_MANAGEMENT_TOKEN
+
+name: SQL Regression
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Project to run the suites against
+        type: choice
+        required: true
+        options: [staging, production]
+      filter:
+        description: Optional filename substring (e.g. "clipping") — blank runs all
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-regression-${{ github.event.inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Run SQL suites (${{ github.event.inputs.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.event.inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Guard required secrets
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_PROJECT_REF" ] || [ -z "$SUPABASE_MANAGEMENT_TOKEN" ]; then
+            echo "::error::SUPABASE_PROJECT_REF / SUPABASE_MANAGEMENT_TOKEN are not set for this environment."
+            exit 1
+          fi
+      - name: Run regression suites
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.SUPABASE_MANAGEMENT_TOKEN }}
+          SUITE_FILTER: ${{ github.event.inputs.filter }}
+        run: node scripts/run-sql-regression.mjs

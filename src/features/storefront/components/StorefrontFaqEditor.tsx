@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { Button } from '@heroui/react'
 import { ChevronDown, ChevronUp, GripVertical, Plus, Save, Trash2 } from 'lucide-react'
 import { cn } from '../../../lib/utils'
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { FormField } from '../../../components/ui/FormField'
 import { TextareaField } from '../../../components/ui/TextareaField'
 import { createFaqItem, deleteFaqItem, fetchMyFaqItems, reorderFaqItems, updateFaqItem } from '../../../lib/api'
@@ -32,6 +33,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
   const { data, isLoading, isError } = useMyFaqItems(creatorId)
   const client = useQueryClient()
   const [showAdd, setShowAdd] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<FaqItem | null>(null)
 
   const invalidate = () => {
     client.invalidateQueries({ queryKey: ROWS_KEY(creatorId ?? '') })
@@ -161,7 +163,7 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
                   type="button"
                   aria-label="Delete"
                   title="Delete"
-                  onClick={() => remove.mutate(row.id)}
+                  onClick={() => setPendingDelete(row)}
                   className="inline-flex size-10 items-center justify-center rounded-md text-muted transition hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Trash2 className="size-4" />
@@ -171,6 +173,26 @@ export function FaqEditor({ creatorId }: FaqEditorProps) {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        isOpen={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        title="Delete this question?"
+        description={
+          pendingDelete
+            ? `"${pendingDelete.question}" will be removed from your storefront. This cannot be undone.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        tone="danger"
+        isPending={remove.isPending}
+        onConfirm={() => {
+          if (pendingDelete) remove.mutate(pendingDelete.id)
+          setPendingDelete(null)
+        }}
+      />
     </section>
   )
 }

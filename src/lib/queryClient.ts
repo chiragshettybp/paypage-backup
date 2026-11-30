@@ -1,4 +1,29 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryCache } from '@tanstack/react-query'
+import { captureError } from './observability'
+
+/**
+ * Every query/mutation that exhausts its retries is captured as a redacted,
+ * correlated observability event. React Query errors are swallowed by design
+ * (the UI renders an ErrorState), so without this hook they would be invisible
+ * in production. De-duplication and redaction happen inside `captureError`.
+ *
+ * Expected control-flow outcomes are filtered out so the channel stays
+ * actionable: "no rows" (PGRST116), 401/403/404 (not signed in / not allowed /
+ * not there) and aborted requests are routine, not incidents.
+ */
+const isExpectedFailure = (error: unknown): boolean => {
+  const e = error as { code?: string; status?: number; message?: string } | null
+  if (e?.code === 'PGRST116') return true
+  if (e?.status === 401 || e?.status === 403 || e?.status === 404) return true
+  const message = e?.message ?? ''
+  return message.includes('aborted') || message.includes('CancelledError')
+}
+
+const captureQueryFailure = (error: unknown, queryKey?: readonly unknown[]): void => {
+  if (isExpectedFailure(error)) return
+  const root = Array.isArray(queryKey) ? String(queryKey[0] ?? '') : ''
+  captureError(error, { source: 'query', op: root || undefined })
+}
 
 /**
  * The review queue's filter set (Phase 5).
@@ -22,6 +47,13 @@ export interface AdminClipQueueFilters {
 }
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => captureQueryFailure(error, query.queryKey),
+  }),
+  mutationCache: new MutationCache({
+    onError: (error, _vars, _ctx, mutation) =>
+      captureQueryFailure(error, mutation.options.mutationKey),
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

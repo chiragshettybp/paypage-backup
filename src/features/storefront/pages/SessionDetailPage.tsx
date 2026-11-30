@@ -26,7 +26,7 @@ import { parseUsernameParam, resolveStorefrontConfig } from '../lib/storefront'
 import { formatTime } from '../../../lib/format'
 import { isUUID } from '../../../lib/validators'
 import { useAuth } from '../../../hooks/useAuth'
-import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { clipDescription, useSeo } from '../../../lib/seo'
 import type { SessionSlot } from '../../../lib/types'
 
 /** The `session-slot-picker` anchor used by the sticky bar to reach the picker. */
@@ -147,7 +147,18 @@ export function SessionDetailPage() {
     }
   }, [slots, selectedSlotId])
 
-  useDocumentTitle(session ? `${session.title} · @${username}` : '@PayPage')
+  useSeo(
+    session
+      ? {
+          title: `${session.title} · @${username}`,
+          description: clipDescription(
+            session.description ||
+              `Book ${session.title} with @${username} on PayPage — ${session.duration_minutes} minutes, 1:1.`,
+          ),
+          path: `/@${username}/session/${sessionId}`,
+        }
+      : { noindex: true },
+  )
 
   const selectedSlot = selectedSlotId ? slots.find((slot) => slot.id === selectedSlotId) ?? null : null
   const slotLabel = selectedSlot ? `${slotDayLabel(selectedSlot.start_time)} · ${formatTime(selectedSlot.start_time)}` : null

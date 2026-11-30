@@ -54,6 +54,15 @@
       ]
     },
     {
+      "source": "/(dashboard|admin|checkout|payment|onboarding|autodm|pages|login|signup|forgot-password|reset-password|auth)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

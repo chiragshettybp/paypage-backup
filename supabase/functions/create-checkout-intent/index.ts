@@ -15,7 +15,7 @@
 // Response: 200 { ok:true, data: CheckoutIntent }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, clientKey, isRecord, isValidEmail, json, serve } from '../_shared/http.ts'
+import { corsHeaders, clientKey, isRecord, isValidEmail, json, logError, logEvent, requestIdFor, serve } from '../_shared/http.ts'
 import { razorpayRequest, type RazorpayOrder } from '../_shared/razorpay.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import { verifyTurnstile } from '../_shared/turnstile.ts'
@@ -37,6 +37,7 @@ interface IntentItem {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -138,7 +139,7 @@ serve(async (req) => {
       return json({ ok: false, error: 'This product is no longer available.' }, 404)
     }
     sellerId = product.creator_id
-    const resolution = await resolvePricingCharge(service, product as unknown as RawPricing, requestedAmount)
+    const resolution = await resolvePricingCharge(service, product as unknown as RawPricing, requestedAmount, undefined, rid)
     if (!resolution.ok) {
       return json(
         {
@@ -183,7 +184,7 @@ serve(async (req) => {
     }
 
     sellerId = session.creator_id
-    const resolution = await resolvePricingCharge(service, session as unknown as RawPricing, requestedAmount)
+    const resolution = await resolvePricingCharge(service, session as unknown as RawPricing, requestedAmount, undefined, rid)
     if (!resolution.ok) {
       return json(
         {
@@ -230,6 +231,7 @@ serve(async (req) => {
   if (existing) {
     if (existing.status === 'captured') {
       const capturedItem = await loadItemSummary(service, referenceType, existing.reference_id)
+      logEvent(rid, 'create-checkout-intent', 'intent_reuse_captured', { ref: existing.id, step: 'captured' })
       return json({
         ok: true,
         data: {
@@ -265,6 +267,7 @@ serve(async (req) => {
     }
     if (existing.razorpay_order_id) {
       const item2 = await loadItemSummary(service, referenceType, existing.reference_id)
+      logEvent(rid, 'create-checkout-intent', 'intent_reused', { ref: existing.id, rzp_order: existing.razorpay_order_id })
       return json({
         ok: true,
         data: {
@@ -299,7 +302,7 @@ serve(async (req) => {
       .select('id')
       .single()
     if (error || !order) {
-      console.error('order insert failed:', error?.message)
+      logError(rid, 'create-checkout-intent', 'order_insert_failed', { error: error?.message })
       return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
     }
     referenceId = order.id
@@ -319,7 +322,7 @@ serve(async (req) => {
       .select('id')
       .single()
     if (error || !booking) {
-      console.error('booking insert failed:', error?.message)
+      logError(rid, 'create-checkout-intent', 'booking_insert_failed', { error: error?.message })
       return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
     }
     referenceId = booking.id
@@ -340,7 +343,7 @@ serve(async (req) => {
     .single()
 
   if (paymentError || !payment) {
-    console.error('payment insert failed:', paymentError?.message)
+    logError(rid, 'create-checkout-intent', 'payment_insert_failed', { error: paymentError?.message, step: paymentError?.code === '23505' ? 'idempotent_race' : 'insert' })
     await rollbackReference(service, referenceType, referenceId)
     if (paymentError?.code === '23505') {
       const { data: raced } = await service
@@ -387,7 +390,7 @@ serve(async (req) => {
       },
     })
   } catch (error) {
-    console.error('razorpay order failed:', (error as Error).message)
+    logError(rid, 'create-checkout-intent', 'razorpay_order_failed', { ref: payment.id, error: (error as Error).message })
     await service.from('payments').update({ status: 'failed' }).eq('id', payment.id)
     await rollbackReference(service, referenceType, referenceId)
     return json({ ok: false, error: 'Could not reach the payment provider. Please try again.' }, 502)
@@ -398,10 +401,16 @@ serve(async (req) => {
     .update({ razorpay_order_id: razorpayOrder.id })
     .eq('id', payment.id)
   if (linkError) {
-    console.error('payment link failed:', linkError.message)
+    logError(rid, 'create-checkout-intent', 'payment_order_link_failed', { ref: payment.id, error: linkError.message })
     return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
   }
 
+  logEvent(rid, 'create-checkout-intent', 'intent_created', {
+    ref: payment.id,
+    rzp_order: razorpayOrder.id,
+    step: referenceType,
+    amount: amountPaise,
+  })
   return json({
     ok: true,
     data: {

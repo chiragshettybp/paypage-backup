@@ -11,7 +11,7 @@
 // Public file URLs are never exposed.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, isRecord, json, serve } from '../_shared/http.ts'
+import { corsHeaders, isRecord, json, serve, logError, requestIdFor } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -21,6 +21,7 @@ type Service = ReturnType<typeof createClient>
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -163,7 +164,7 @@ async function orderDelivery(service: Service, orderId: string, includeBuyerEmai
       .from('product-files')
       .createSignedUrl(filePath, SIGNED_URL_TTL)
     if (error || !signed?.signedUrl) {
-      console.error('signed url failed:', error?.message)
+      logError(rid, 'get-delivery', 'signed_url_failed', { error: error?.message })
       fileUnavailable = true
     } else {
       downloadUrl = signed.signedUrl

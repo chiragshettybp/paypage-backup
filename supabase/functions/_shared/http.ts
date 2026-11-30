@@ -17,6 +17,9 @@
 // ---------------------------------------------------------------------------
 
 import { defaultOrigins, isOriginAllowed, parseOrigins } from './corsPolicy.ts'
+import { logError, logEvent, requestIdFor } from './logging.ts'
+
+export { logError, logEvent, logWarn, redact, requestIdFor, withRequestId } from './logging.ts'
 
 const BASE_CORS: Record<string, string> = {
   'Access-Control-Allow-Headers':
@@ -78,9 +81,13 @@ export function json(
 }
 
 /**
- * Wrapper around Deno.serve that answers CORS preflight and guarantees the
- * per-request CORS headers are present on every response (200s, errors, 429s),
- * without every handler having to thread `req` through its `json` calls.
+ * Wrapper around Deno.serve that:
+ *   - answers CORS preflight and guarantees the per-request CORS headers are
+ *     present on every response (200s, errors, 429s), without every handler
+ *     having to thread `req` through its `json` calls;
+ *   - assigns a correlation id per request (echoed as `x-request-id`) and emits
+ *     one structured log line per request with method, path, status, and
+ *     duration_ms, so we can trace any buyer report to a single request.
  */
 export function serve(
   handler: (req: Request) => Response | Promise<Response>,
@@ -89,11 +96,30 @@ export function serve(
     if (req.method === 'OPTIONS') {
       return new Response('ok', { headers: corsHeadersFor(req) })
     }
-    const response = await handler(req)
+    const requestId = requestIdFor(req)
+    const startedAt = Date.now()
+    let response: Response
+    try {
+      response = await handler(req)
+    } catch (error) {
+      logError(requestId, 'serve', 'unhandled handler error', {
+        error: (error as Error).message,
+        path: new URL(req.url).pathname,
+        method: req.method,
+      })
+      response = json({ ok: false, error: 'Internal server error' }, 500)
+    }
     const cors = corsHeadersFor(req)
     for (const [key, value] of Object.entries(cors)) {
       response.headers.set(key, value)
     }
+    response.headers.set('x-request-id', requestId)
+    logEvent(requestId, 'serve', 'request', {
+      method: req.method,
+      path: new URL(req.url).pathname,
+      status: response.status,
+      duration_ms: Date.now() - startedAt,
+    })
     return response
   })
 }

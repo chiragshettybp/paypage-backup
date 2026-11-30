@@ -8,6 +8,7 @@ import { SupportUnreadDot } from '../support/SupportUnreadBadge'
 import { VerifyEmailNotice } from '../../features/auth/components/VerifyEmailNotice'
 import { isExternalNavItem, isNavItemActive, type NavActionItem, type NavItem, type NavLinkItem, type NavSection } from '../../lib/nav'
 import { cn } from '../../lib/utils'
+import { useSeo } from '../../lib/seo'
 
 function useIsActive() {
   const location = useLocation()
@@ -261,6 +262,9 @@ export function AppShell({
   const [navOpen, setNavOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
 
+  // Authenticated dashboard/admin shell — never indexed.
+  useSeo({ noindex: true })
+
   return (
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-separator bg-surface lg:flex">
@@ -292,7 +296,7 @@ export function AppShell({
 
         <VerifyEmailNotice />
 
-        <main className="shell-main">
+        <main id="main-content" tabIndex={-1} className="shell-main">
           <Outlet />
         </main>
       </div>

@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom'
+import { useSeo } from '../../lib/seo'
 import { Logo } from '../ui/Logo'
 import { PublicFooterWithGradient } from './PublicFooterWithGradient'
 import { CrowdSection } from '../ui/CrowdCanvas'
@@ -9,6 +10,11 @@ import { CrowdSection } from '../ui/CrowdCanvas'
  * clicked from. Width is owned per page by `LegalShell`.
  */
 export function LegalLayout() {
+  // Public, indexable frame: give each legal route a self-referential canonical
+  // (derived from the current location) and clear any stale noindex. Per-page
+  // titles/descriptions live on the individual page components.
+  useSeo({})
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-30 border-b border-separator bg-surface/90 backdrop-blur">
@@ -16,7 +22,7 @@ export function LegalLayout() {
           <Logo />
         </div>
       </header>
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         <Outlet />
       </main>
       <PublicFooterWithGradient />

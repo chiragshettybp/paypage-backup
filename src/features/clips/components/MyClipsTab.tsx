@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Megaphone, Video } from 'lucide-react'
 import {
-  Button,
   Label,
   ListBox,
   ListBoxItem,
@@ -13,6 +12,8 @@ import {
   SelectValue,
 } from '@heroui/react'
 import { EmptyState } from '../../../components/ui/EmptyState'
+import { ErrorState } from '../../../components/ui/ErrorState'
+import { ListSkeleton } from '../../../components/ui/LoadingState'
 import { useMyClipParticipations, useMyClips } from '../hooks/useMyClips'
 import { CLIP_STATUS_META } from '../lib/clipMeta'
 import type { ClipStatus } from '../../../lib/types'
@@ -68,20 +69,16 @@ export function MyClipsTab() {
   )
 
   if (participationsQuery.isLoading) {
-    return <EmptyState icon={Video} title="Loading your campaigns" description="One moment." />
+    return <ListSkeleton rows={3} />
   }
 
   if (participationsQuery.isError) {
     return (
-      <EmptyState
-        icon={Video}
+      <ErrorState
         title="We couldn't load your campaigns"
         description="Refresh the page to try again."
-        action={
-          <Button variant="outline" onPress={() => void participationsQuery.refetch()}>
-            Try again
-          </Button>
-        }
+        onRetry={() => void participationsQuery.refetch()}
+        isRetrying={participationsQuery.isFetching}
       />
     )
   }

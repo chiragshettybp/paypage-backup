@@ -1,4 +1,4 @@
-﻿import { useState, FormEvent } from 'react'
+﻿import { useState, useRef, FormEvent } from 'react'
 import { Info, Loader2, Lock, ShieldCheck, Wallet } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Label, TextField, toast } from '@heroui/react'
@@ -10,6 +10,7 @@ import { formatInr } from '../../../lib/format'
 import { cn } from '../../../lib/utils'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { insufficientBalanceMessage, withdrawalLockedLine } from '../lib/lockedMoneyCopy'
+import { clearWithdrawalIdempotencyKey, withdrawalIdempotencyKey } from '../lib/idempotency'
 
 const DEFAULT_MIN_WITHDRAWAL_AMOUNT = 100
 
@@ -42,6 +43,12 @@ export function WithdrawalRequestForm({
   const [amount, setAmount] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  /**
+   * The attempt currently in flight, captured so the success handler can
+   * release exactly the key that was submitted (the `amount` state may already
+   * have moved on by the time the response lands).
+   */
+  const submittedAttempt = useRef<{ userId: string; amount: number } | null>(null)
 
   // Minimum withdrawal is platform config (Phase 13). Server re-checks it at
   // reservation time via create_withdrawal_reservation; this is the client
@@ -61,6 +68,15 @@ export function WithdrawalRequestForm({
         toast.warning('This withdrawal was already submitted — no duplicate created.')
       } else {
         toast.success(`Withdrawal request for ${formatInr(Number(amount))} submitted for review.`)
+      }
+      // The attempt is settled server-side (new or replayed): release its key so
+      // a later withdrawal of the same amount is a genuinely new intent.
+      if (submittedAttempt.current) {
+        clearWithdrawalIdempotencyKey(
+          submittedAttempt.current.userId,
+          submittedAttempt.current.amount,
+        )
+        submittedAttempt.current = null
       }
       // Invalidate all finance queries (clips summary too: it carries the
       // spendable/locked figures this form quotes)
@@ -119,9 +135,13 @@ export function WithdrawalRequestForm({
       setConfirmOpen(false)
       return
     }
-    const idempotencyKey = `wd_${user?.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    // The key is derived from (creator, amount) and persisted, so a double
+    // submit, a retry after a timeout, or a stale second tab all reuse ONE key
+    // — and the server's idempotent reservation can only debit once.
+    const userId = user?.id ?? 'anonymous'
+    submittedAttempt.current = { userId, amount: numAmount }
     mutation.mutate(
-      { amount: numAmount, idempotencyKey },
+      { amount: numAmount, idempotencyKey: withdrawalIdempotencyKey(userId, numAmount) },
       { onSettled: () => setConfirmOpen(false) },
     )
   }

@@ -19,7 +19,7 @@
 // Response: 200 { ok:true, data: { ...CheckoutIntent, is_free:true, status:'captured' } }
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, clientKey, isRecord, isValidEmail, json, serve } from '../_shared/http.ts'
+import { corsHeaders, clientKey, isRecord, isValidEmail, json, logError, logEvent, requestIdFor, serve } from '../_shared/http.ts'
 import { enforceRateLimit } from '../_shared/ratelimit.ts'
 import { verifyTurnstile } from '../_shared/turnstile.ts'
 import {
@@ -40,6 +40,7 @@ interface IntentItem {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -138,7 +139,7 @@ serve(async (req) => {
       return json({ ok: false, error: 'This product is no longer available.' }, 404)
     }
     sellerId = product.creator_id
-    const resolution = await resolvePricingCharge(service, product as unknown as RawPricing, requestedAmount)
+    const resolution = await resolvePricingCharge(service, product as unknown as RawPricing, requestedAmount, undefined, rid)
     if (!resolution.ok) {
       return json(
         {
@@ -180,7 +181,7 @@ serve(async (req) => {
     }
 
     sellerId = session.creator_id
-    const resolution = await resolvePricingCharge(service, session as unknown as RawPricing, requestedAmount)
+    const resolution = await resolvePricingCharge(service, session as unknown as RawPricing, requestedAmount, undefined, rid)
     if (!resolution.ok) {
       return json(
         {
@@ -228,7 +229,7 @@ serve(async (req) => {
     // forward rather than duplicated.
     const rolled = await service.rpc('confirm_free_purchase', { p_payment_id: existing.id })
     if (rolled.error) {
-      console.error('confirm_free_purchase failed:', rolled.error.message)
+      logError(rid, 'complete-free-purchase', 'confirm_rollback_failed', { error: rolled.error.message })
       return json({ ok: false, error: 'Could not complete the purchase. Please retry.' }, 500)
     }
     const result = rolled.data as Record<string, unknown> | null
@@ -258,7 +259,7 @@ serve(async (req) => {
       .select('id')
       .single()
     if (error || !order) {
-      console.error('order insert failed:', error?.message)
+      logError(rid, 'complete-free-purchase', 'order_insert_failed', { error: error?.message })
       return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
     }
     referenceId = order.id
@@ -278,7 +279,7 @@ serve(async (req) => {
       .select('id')
       .single()
     if (error || !booking) {
-      console.error('booking insert failed:', error?.message)
+      logError(rid, 'complete-free-purchase', 'booking_insert_failed', { error: error?.message })
       return json({ ok: false, error: 'Could not start checkout. Please try again.' }, 500)
     }
     referenceId = booking.id
@@ -300,7 +301,7 @@ serve(async (req) => {
     .single()
 
   if (paymentError || !payment) {
-    console.error('payment insert failed:', paymentError?.message)
+    logError(rid, 'complete-free-purchase', 'payment_insert_failed', { error: paymentError?.message })
     await service
       .from(referenceType === 'order' ? 'orders' : 'bookings')
       .update({ status: 'failed' })
@@ -326,7 +327,7 @@ serve(async (req) => {
     p_payment_id: payment.id,
   })
   if (rpcError) {
-    console.error('confirm_free_purchase failed:', rpcError.message)
+    logError(rid, 'complete-free-purchase', 'confirm_free_purchase_failed', { error: rpcError.message })
     await failReference(service, referenceType, referenceId, payment.id)
     return json({ ok: false, error: 'Could not complete the purchase. Please retry.' }, 500)
   }
@@ -334,7 +335,7 @@ serve(async (req) => {
   const outcome = result as Record<string, unknown> | null
   if (!outcome || outcome.ok !== true) {
     const code = (outcome?.error as string) ?? 'unknown'
-    console.error('free purchase not completed:', code)
+    logError(rid, 'complete-free-purchase', 'free_purchase_not_completed', { step: code })
     if (code === 'slot_unavailable') {
       return json(
         { ok: false, error: 'That time slot was just booked. Please choose another.', code },
@@ -350,6 +351,7 @@ serve(async (req) => {
     .eq('id', payment.id)
     .maybeSingle()
 
+  logEvent(rid, 'complete-free-purchase', 'free_purchase_completed', { ref: payment.id, step: referenceType })
   return json({
     ok: true,
     data: {

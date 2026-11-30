@@ -20,19 +20,20 @@
 // and idempotent.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders, json, serve } from '../_shared/http.ts'
+import { corsHeaders, json, logError, logEvent, logWarn, requestIdFor, serve } from '../_shared/http.ts'
 import { gatewayFeeInr, verifyHmacSha256 } from '../_shared/razorpay.ts'
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405)
+  const rid = requestIdFor(req)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET') ?? ''
   if (!supabaseUrl || !serviceKey) return json({ ok: false, error: 'Server misconfigured' }, 500)
   if (!webhookSecret) {
-    console.error('RAZORPAY_WEBHOOK_SECRET is not set')
+    logError(rid, 'razorpay-webhook', 'webhook_secret_missing')
     return json({ ok: false, error: 'Webhook not configured' }, 500)
   }
 
@@ -41,8 +42,8 @@ serve(async (req) => {
   const signature = req.headers.get('x-razorpay-signature') ?? ''
   const signatureValid = await verifyHmacSha256(webhookSecret, rawBody, signature)
   if (!signatureValid) {
-    // Structured security signal with correlation time — no secret, token, or raw payload is logged.
-    console.warn(JSON.stringify({ evt: 'razorpay.webhook.invalid_signature', at: new Date().toISOString() }))
+    // Structured security signal with correlation — no secret, token, or raw payload is logged.
+    logWarn(rid, 'razorpay-webhook', 'invalid_signature')
     return json({ ok: false, error: 'Invalid signature' }, 401)
   }
 
@@ -77,38 +78,41 @@ serve(async (req) => {
   // Claim the event id first; a conflict means we've already handled it.
   const { error: claimError } = await service.from('payment_events').insert({ id: eventId, event_type: eventType })
   if (claimError) {
-    if (claimError.code === '23505') return json({ ok: true, duplicate: true })
-    console.error('payment_events insert failed:', claimError.message)
+    if (claimError.code === '23505') {
+      logEvent(rid, 'razorpay-webhook', 'duplicate_event', { step: eventType })
+      return json({ ok: true, duplicate: true })
+    }
+    logError(rid, 'razorpay-webhook', 'event_claim_failed', { step: eventType, error: claimError.message })
     return json({ ok: false, error: 'Could not record event' }, 500)
   }
 
   try {
     if (eventType === 'order.paid') {
-      await handleOrderPaid(service, payload.order?.entity as Record<string, unknown> | undefined)
+      await handleOrderPaid(rid, service, payload.order?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.authorized') {
       await handlePaymentAuthorized(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.captured') {
-      await handlePaymentCaptured(service, payload.payment?.entity as Record<string, unknown> | undefined)
+      await handlePaymentCaptured(rid, service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'payment.failed') {
       await handlePaymentFailed(service, payload.payment?.entity as Record<string, unknown> | undefined)
     } else if (eventType === 'refund.created') {
       // Non-terminal: the refund exists but money has not moved yet.
       // Logged via the event claim; the terminal refund.processed applies it.
-      console.log('webhook refund.created: awaiting refund.processed')
+      logEvent(rid, 'razorpay-webhook', 'refund_created_awaiting_processed')
     } else if (eventType === 'refund.processed') {
       await handleRefundProcessed(service, payload.refund?.entity as Record<string, unknown> | undefined)
     } else if (eventType.startsWith('payout')) {
       // Payout automation was removed. Never act on these; acknowledge so a
       // stale dashboard configuration cannot error-loop or disable delivery.
-      console.warn(`webhook ${eventType}: payout automation disabled, acknowledged without effect`)
+      logWarn(rid, 'razorpay-webhook', 'payout_event_ignored', { step: eventType })
     } else {
       // Unknown future events must still ack 200 (docs: non-2xx triggers
       // retries for 24h and can disable the webhook).
-      console.log(`webhook ${eventType || '(missing type)'}: no handler, acknowledged`)
+      logEvent(rid, 'razorpay-webhook', 'unhandled_event_acknowledged', { step: eventType || 'missing' })
     }
     return json({ ok: true })
   } catch (error) {
-    console.error(`webhook ${eventType} failed:`, (error as Error).message)
+    logError(rid, 'razorpay-webhook', 'handler_failed', { step: eventType, error: (error as Error).message })
     // Release the claim so Razorpay's retry can process it.
     await service.from('payment_events').delete().eq('id', eventId)
     return json({ ok: false, error: 'Processing failed' }, 500)
@@ -118,6 +122,7 @@ serve(async (req) => {
 // --- Handlers (all order-independent; RPCs are state-checked + idempotent) ---
 
 async function handleOrderPaid(
+  rid: string,
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
@@ -131,7 +136,7 @@ async function handleOrderPaid(
     .eq('razorpay_order_id', razorpayOrderId)
     .maybeSingle()
   if (!payment) {
-    console.warn('webhook order.paid: no payment for order', razorpayOrderId)
+    logWarn(rid, 'razorpay-webhook', 'order_paid_no_payment', { rzp_order: razorpayOrderId })
     return
   }
 
@@ -175,6 +180,7 @@ async function handlePaymentAuthorized(
 }
 
 async function handlePaymentCaptured(
+  rid: string,
   service: ReturnType<typeof createClient>,
   entity: Record<string, unknown> | undefined,
 ) {
@@ -195,7 +201,10 @@ async function handlePaymentCaptured(
     )
     .maybeSingle()
   if (!payment) {
-    console.warn('webhook capture: no payment for order', razorpayOrderId)
+    logWarn(rid, 'razorpay-webhook', 'capture_no_payment', {
+      rzp_order: razorpayOrderId,
+      rzp_payment: razorpayPaymentId,
+    })
     return
   }
 
@@ -213,15 +222,13 @@ async function handlePaymentCaptured(
     (gatewayAmount !== null && gatewayAmount !== expectedPaise) ||
     (gatewayCurrency !== null && gatewayCurrency.toUpperCase() !== String(payment.currency).toUpperCase())
   ) {
-    console.error(
-      JSON.stringify({
-        evt: 'razorpay.webhook.capture_amount_mismatch',
-        payment: payment.id,
-        gateway_amount: gatewayAmount,
-        expected_amount: expectedPaise,
-        at: new Date().toISOString(),
-      }),
-    )
+    logError(rid, 'razorpay-webhook', 'capture_amount_mismatch', {
+      ref: payment.id,
+      rzp_payment: razorpayPaymentId,
+      step: 'no_credit',
+      gateway_amount: gatewayAmount,
+      expected_amount: expectedPaise,
+    })
     return
   }
 
@@ -231,6 +238,11 @@ async function handlePaymentCaptured(
     p_razorpay_order_id: razorpayOrderId || null,
   })
   if (error) throw new Error(error.message)
+  logEvent(rid, 'razorpay-webhook', 'captured', {
+    ref: payment.id,
+    rzp_order: razorpayOrderId || undefined,
+    rzp_payment: razorpayPaymentId,
+  })
 
   // Record the ACTUAL Razorpay gateway fee (fee + tax, paise) from the capture
   // event so profit reports can subtract real numbers. Set-if-null RPC: a
@@ -244,7 +256,7 @@ async function handlePaymentCaptured(
       p_payment_id: payment.id,
       p_fee_inr: feeInr,
     })
-    if (feeError) console.error('webhook capture: record_payment_gateway_fee failed:', feeError.message)
+    if (feeError) logError(rid, 'razorpay-webhook', 'record_fee_failed', { ref: payment.id, error: feeError.message })
   }
 }
 

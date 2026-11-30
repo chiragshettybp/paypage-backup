@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { ScrollToTop } from './ScrollToTop'
+import { SkipLink } from '../components/ui/SkipLink'
 import { PageSkeleton } from '../components/ui/LoadingState'
 import { GuestOnly, RedirectIfAuthenticated, RequireAdmin, RequireCompleteProfile, RequireCreator } from './guards'
 import { PublicLayout } from '../components/layout/PublicLayout'
@@ -10,7 +11,6 @@ import { AuthLayout } from '../components/layout/AuthLayout'
 import { LegalLayout } from '../components/layout/LegalLayout'
 import { CreatorLayout } from '../components/layout/CreatorLayout'
 import { AdminLayout } from '../components/layout/AdminLayout'
-import { AutoDMPage } from '../features/autodm/pages/AutoDMPage'
 import { ForbiddenPage } from '../pages/errors/ForbiddenPage'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
 import { ServerErrorPage } from '../pages/errors/ServerErrorPage'
@@ -19,36 +19,86 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { AuthCallbackPage } from '../features/auth/pages/AuthCallbackPage'
-import {
-  AboutPage,
-  AcceptableUsePage,
-  CareersPage,
-  ContactPage,
-  DevelopersPage,
-  FeaturesPage,
-  HelpPage,
-  MerchantAgreementPage,
-  PricingPage,
-  RefundPage,
-  SecurityPage,
-  StatusPage,
-  TermsPage,
-  PrivacyPage,
-  TrustSafetyPage,
-} from '../features/legal/pages'
 import { OnboardingPage } from '../features/onboarding/pages/OnboardingPage'
-import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
-import { ProductNewPage } from '../features/products/pages/ProductNewPage'
-import { ProductEditPage } from '../features/products/pages/ProductEditPage'
-import { SessionNewPage } from '../features/sessions/pages/SessionNewPage'
-import { SessionEditPage } from '../features/sessions/pages/SessionEditPage'
 import { LandingPage } from '../features/landing/pages/LandingPage'
-import { StorefrontPage } from '../features/storefront/pages/StorefrontPage'
-import { ProductDetailPage } from '../features/storefront/pages/ProductDetailPage'
-import { SessionDetailPage } from '../features/storefront/pages/SessionDetailPage'
-import { CheckoutPage } from '../features/checkout/pages/CheckoutPage'
-import { PaymentSuccessPage } from '../features/checkout/pages/PaymentSuccessPage'
-import { PaymentFailedPage } from '../features/checkout/pages/PaymentFailedPage'
+
+/**
+ * Route-level code splitting (Workstream E).
+ *
+ * The eager set is deliberately tiny: the layouts, guards, auth screens
+ * (sign-in is a first paint for many users), the error pages the guards render
+ * directly, and the landing page (the marketing LCP entry). Everything else is
+ * fetched on first visit to its route:
+ *
+ *   - the 15 legal pages (~the single largest block of prose in the app) are
+ *     never needed by a shopper mid-checkout;
+ *   - a buyer landing on a storefront or checkout no longer downloads the
+ *     creator CRUD editors or the AutoDM surface;
+ *   - admin was already split.
+ *
+ * The <Suspense fallback={<PageSkeleton />}> below covers every chunk fetch.
+ */
+const DashboardPage = lazy(() =>
+  import('../features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
+const ProductNewPage = lazy(() =>
+  import('../features/products/pages/ProductNewPage').then((m) => ({ default: m.ProductNewPage })),
+)
+const ProductEditPage = lazy(() =>
+  import('../features/products/pages/ProductEditPage').then((m) => ({ default: m.ProductEditPage })),
+)
+const SessionNewPage = lazy(() =>
+  import('../features/sessions/pages/SessionNewPage').then((m) => ({ default: m.SessionNewPage })),
+)
+const SessionEditPage = lazy(() =>
+  import('../features/sessions/pages/SessionEditPage').then((m) => ({ default: m.SessionEditPage })),
+)
+const StorefrontPage = lazy(() =>
+  import('../features/storefront/pages/StorefrontPage').then((m) => ({ default: m.StorefrontPage })),
+)
+const ProductDetailPage = lazy(() =>
+  import('../features/storefront/pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+)
+const SessionDetailPage = lazy(() =>
+  import('../features/storefront/pages/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })),
+)
+const CheckoutPage = lazy(() =>
+  import('../features/checkout/pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })),
+)
+const PaymentSuccessPage = lazy(() =>
+  import('../features/checkout/pages/PaymentSuccessPage').then((m) => ({ default: m.PaymentSuccessPage })),
+)
+const PaymentFailedPage = lazy(() =>
+  import('../features/checkout/pages/PaymentFailedPage').then((m) => ({ default: m.PaymentFailedPage })),
+)
+const AutoDMPage = lazy(() =>
+  import('../features/autodm/pages/AutoDMPage').then((m) => ({ default: m.AutoDMPage })),
+)
+
+/**
+ * The legal/marketing-copy pages are the single largest block of prose in the
+ * app and share one chunk: a buyer never needs them mid-checkout, and a creator
+ * only pays for them if they open one from the footer.
+ */
+type LegalModule = typeof import('../features/legal/pages')
+const legalPage = <K extends keyof LegalModule>(name: K) =>
+  lazy(async () => ({ default: (await import('../features/legal/pages'))[name] }))
+
+const AboutPage = legalPage('AboutPage')
+const AcceptableUsePage = legalPage('AcceptableUsePage')
+const CareersPage = legalPage('CareersPage')
+const ContactPage = legalPage('ContactPage')
+const DevelopersPage = legalPage('DevelopersPage')
+const FeaturesPage = legalPage('FeaturesPage')
+const HelpPage = legalPage('HelpPage')
+const MerchantAgreementPage = legalPage('MerchantAgreementPage')
+const PricingPage = legalPage('PricingPage')
+const RefundPage = legalPage('RefundPage')
+const SecurityPage = legalPage('SecurityPage')
+const StatusPage = legalPage('StatusPage')
+const TermsPage = legalPage('TermsPage')
+const PrivacyPage = legalPage('PrivacyPage')
+const TrustSafetyPage = legalPage('TrustSafetyPage')
 
 /**
  * Admin is a large, admins-only surface. Splitting it (and its detail pages)
@@ -77,6 +127,7 @@ export function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <SkipLink />
       <Suspense fallback={<PageSkeleton />}>
       <Routes>
       {/* Status pages */}

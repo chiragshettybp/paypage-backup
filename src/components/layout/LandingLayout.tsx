@@ -14,7 +14,7 @@ export function LandingLayout() {
     <div className="flex min-h-svh flex-col bg-[#F5F6F7]">
       <VerifyEmailNotice />
       <PublicNavbar />
-      <main className="flex flex-1 flex-col">
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
         <Outlet />
       </main>
     </div>
